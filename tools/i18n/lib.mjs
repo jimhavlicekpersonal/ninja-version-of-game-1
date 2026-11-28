@@ -248,6 +248,8 @@ const SUFFIXING = new Set(['tr', 'hu', 'fi']);
 export function suffixAfterPlaceholder(text) { return /(?:\{(?!t\d+\})[A-Za-z0-9_]+\}|#)(?:['’\-]\p{L}|[\p{L}--\p{Lu}])/v.test(text); }
 
 const DENSE = new Set(['Hans', 'Hant', 'Jpan', 'Kore']);
+/** Scripts written without spaces between words: a glued fragment needs no edge space there (LOC-2). */
+const LOST_SPACE_OK = new Set(['Hans', 'Hant', 'Jpan']);
 /** Share of letters (outside placeholders) written in the expected script. */
 export function scriptShare(texts, script) {
   const re = SCRIPT[script];
@@ -307,6 +309,13 @@ export function checkWorksheet(lang, ns, src, ws) {
       if (rich(t) !== rich(en)) errors.push(`${ns}: ${k} must preserve every rich-text token exactly once`);
     }
     if ((/^\s/.test(t) && !/^\s/.test(en)) || (/\s$/.test(t) && !/\s$/.test(en))) errors.push(`${ns}: ${k} has leading or trailing spaces absent in English`);
+    // LOC-2 (blueprint 2026-11-27): a fragment the code glues to a value keeps its edge space in languages written with
+    // spaces (Arabic lost 36). Exempt: scripts written without spaces, a leading comma that attaches to the word before,
+    // and a trailing Hebrew maqaf (ב־ joins the next word).
+    if (!LOST_SPACE_OK.has(lang.script)) {
+      if (/^\s/.test(en) && !/^\s/.test(t) && !/^[,،、]/u.test(t)) errors.push(`${ns}: ${k} lost the leading space the English has (the code joins it to the text before)`);
+      if (/\s$/.test(en) && !/\s$/.test(t) && !/\u05BE$/u.test(t)) errors.push(`${ns}: ${k} lost the trailing space the English has (the code joins it to the value after)`);
+    }
     if (t.includes('\n') && !en.includes('\n')) errors.push(`${ns}: ${k} has a line break the English does not`);
     if (/[<>]/.test(t) && !/[<>]/.test(en)) errors.push(`${ns}: ${k} contains < or >`);
     if (t !== t.normalize('NFC')) errors.push(`${ns}: ${k} is not NFC-normalized`);
