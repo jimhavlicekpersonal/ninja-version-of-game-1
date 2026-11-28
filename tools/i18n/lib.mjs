@@ -234,6 +234,8 @@ const TURKISH_SUFFIX = /(?:\}|#)['’]\p{L}/u;
 export function turkishSuffixAfterPlaceholder(text) { return TURKISH_SUFFIX.test(text); }
 // The game formats numbers itself with Western digits (locales/languages.json); Arabic-Indic digits in a string would mix two digit sets.
 export function easternArabicDigits(text) { return /[٠-٩۰-۹]/u.test(text); }
+/** Decimal digits other than 0-9 in `text` (Bengali ১, Devanagari १, Thai ๑ …), or '' when there are none. */
+export function nativeDigits(text) { return [...new Set(text.match(/(?![0-9])\p{Nd}/gu) ?? [])].join(''); }
 // CLDR plural categories a counted noun needs in these languages: without them, Russian 2–4 and 5–20 and Arabic 3–10 and
 // 11–99 fall to `other`, which has the wrong noun form (# воина for 5, # محارب for 3).
 const NEEDED_PLURALS = { ru: ['one', 'few', 'many'], ar: ['few', 'many'] };
@@ -248,6 +250,8 @@ const SUFFIXING = new Set(['tr', 'hu', 'fi']);
 export function suffixAfterPlaceholder(text) { return /(?:\{(?!t\d+\})[A-Za-z0-9_]+\}|#)(?:['’\-]\p{L}|[\p{L}--\p{Lu}])/v.test(text); }
 
 const DENSE = new Set(['Hans', 'Hant', 'Jpan', 'Kore']);
+/** Scripts written without spaces between words: a glued fragment needs no edge space there (LOC-2). */
+const LOST_SPACE_OK = new Set(['Hans', 'Hant', 'Jpan']);
 /** Share of letters (outside placeholders) written in the expected script. */
 export function scriptShare(texts, script) {
   const re = SCRIPT[script];
@@ -307,6 +311,13 @@ export function checkWorksheet(lang, ns, src, ws) {
       if (rich(t) !== rich(en)) errors.push(`${ns}: ${k} must preserve every rich-text token exactly once`);
     }
     if ((/^\s/.test(t) && !/^\s/.test(en)) || (/\s$/.test(t) && !/\s$/.test(en))) errors.push(`${ns}: ${k} has leading or trailing spaces absent in English`);
+    // LOC-2 (blueprint 2026-11-27): a fragment the code glues to a value keeps its edge space in languages written with
+    // spaces (Arabic lost 36). Exempt: scripts written without spaces, a leading comma that attaches to the word before,
+    // and a trailing Hebrew maqaf (ב־ joins the next word).
+    if (!LOST_SPACE_OK.has(lang.script)) {
+      if (/^\s/.test(en) && !/^\s/.test(t) && !/^[,،、]/u.test(t)) errors.push(`${ns}: ${k} lost the leading space the English has (the code joins it to the text before)`);
+      if (/\s$/.test(en) && !/\s$/.test(t) && !/\u05BE$/u.test(t)) errors.push(`${ns}: ${k} lost the trailing space the English has (the code joins it to the value after)`);
+    }
     if (t.includes('\n') && !en.includes('\n')) errors.push(`${ns}: ${k} has a line break the English does not`);
     if (/[<>]/.test(t) && !/[<>]/.test(en)) errors.push(`${ns}: ${k} contains < or >`);
     if (t !== t.normalize('NFC')) errors.push(`${ns}: ${k} is not NFC-normalized`);
@@ -335,6 +346,11 @@ export function checkWorksheet(lang, ns, src, ws) {
     if (lang.code === 'vi' && vietnameseGendered(t).length) errors.push(`${ns}: ${k} uses ${vietnameseGendered(t).join(', ')}, which name a gender and an age; use bạn, người chơi, đối thủ or the name`);
     if (lang.code === 'vi' && oldStyleTones(t).length) errors.push(`${ns}: ${k} places the tone the old way (${oldStyleTones(t).join(', ')}); write the modern form (hòa, khỏe, thủy)`);
     if (lang.code === 'ar' && easternArabicDigits(t)) errors.push(`${ns}: ${k} uses Arabic-Indic digits; the game writes Western digits 0-9`);
+    // LOC-3 (blueprint 2026-11-27): the game formats every number with Western digits (numberingSystem 'latn'), so text
+    // with its own digits mixed two sets in one sentence (Bangla). Every script's own decimal digits fail.
+    else if (nativeDigits(t)) errors.push(`${ns}: ${k} uses native digits (${nativeDigits(t)}); the game writes Western digits 0-9 in every language`);
+    // LOC-5 (blueprint 2026-11-27): right-to-left text reads from the right, so "from -> to" is written with \u2190.
+    if (lang.dir === 'rtl' && t.includes('\u2192')) errors.push(`${ns}: ${k} has a left-to-right arrow \u2192; right-to-left text writes \u2190`);
     if (missingPluralForms(lang.code, t).length) errors.push(`${ns}: ${k} has no ${missingPluralForms(lang.code, t).join(', ')} plural branch, so those counts get the wrong noun form`);
     // Ukrainian and Russian are separate translations; each refuses the other's own letters.
     if (lang.code === 'uk' && /[ыэъёЫЭЪЁ]/u.test(t)) errors.push(`${ns}: ${k} uses ${t.match(/[ыэъёЫЭЪЁ]/u)[0]}, a Russian letter; write Ukrainian (translate from English, never from Russian)`);

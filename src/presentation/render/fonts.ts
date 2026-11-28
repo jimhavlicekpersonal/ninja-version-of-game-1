@@ -39,3 +39,33 @@ export async function loadInterfaceFonts(timeoutMs = 1500): Promise<void> {
   ]).then(() => undefined, () => undefined);
   await Promise.race([all, new Promise<void>((r) => setTimeout(r, timeoutMs))]);
 }
+
+/**
+ * LOC-1 (blueprint 2026-11-27): Phaser sizes a text label from the ink of a Latin test string ('|MÉqgy'), so marks
+ * above and below the line in taller scripts were cut (Arabic up to ~6 px at the top, Malayalam and Kannada ~4 px at
+ * the bottom). Each script with marks taller or deeper than Latin adds a sample of its own tallest stacks to the test
+ * string, and a little padding as a margin for each phone's fonts. Latin, Cyrillic, Greek, Hebrew, Han, kana and
+ * Hangul measured fine and keep Phaser's default.
+ */
+const SCRIPT_SAMPLES: Record<string, string> = {
+  Arab: 'لإآأًٍّـكَُ',
+  Beng: 'ক্ষুঁর্জ্ঞৃ',
+  Deva: 'क्षुँर्ज्ञृ',
+  Gujr: 'ક્ષુઁર્જ્ઞૃ',
+  Guru: 'ਖ਼ੁੰਕ੍ਰਿੱ',
+  Knda: 'ಕ್ಷೃಂಗ್ರೈಜ್ಞ',
+  Mlym: 'ക്ഷ്യൂൃന്റ',
+  Orya: 'କ୍ଷୃଁଗ୍ରୈ',
+  Taml: 'க்ஷூஞ்ஜெ',
+  Telu: 'క్ష్యృఁగ్రై',
+  Thai: 'ญุ้ปฎั๊ฐู',
+  Ethi: 'ፍጪቇ',
+};
+const LATIN_TEST = '|MÉqgy';
+/** Phaser text style for a canvas label, with the active script's test string and padding (the five label sites use it). */
+export function canvasTextStyle<T extends object>(style: T): T & { testString?: string; padding?: { top: number; bottom: number } } {
+  const script = typeof document === 'undefined' ? '' : document.documentElement.getAttribute('data-script') ?? '';
+  const sample = SCRIPT_SAMPLES[script];
+  if (!sample) return style;
+  return { ...style, testString: LATIN_TEST + sample, padding: { top: 3, bottom: 3 } };
+}

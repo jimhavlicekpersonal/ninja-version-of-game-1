@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "Vittoria" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "Vittoria!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "Villaggio caricato!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "Mappa del villaggio. Trascina per guardarti intorno, avvicina le dita o scorri per lo zoom, tocca un edificio per selezionarlo. Ogni azione è anche sui pulsanti intorno alla mappa." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "Mappa del villaggio. Trascina per guardarti intorno, avvicina le dita o scorri per lo zoom, tocca un edificio per selezionarlo." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "Villaggio sul server (beta)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "Visita il negozio" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} contro {arg2}" },

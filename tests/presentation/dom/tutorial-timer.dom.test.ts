@@ -1,0 +1,84 @@
+// @vitest-environment happy-dom
+/**
+ * X-2 (blueprint 2026-11-27): the tutorial's 400 ms timer was cleared only when the tutorial finished, so a test that
+ * left it running failed the whole Vitest run with "document is not defined" after its page was torn down.
+ * RUN-4: three fast taps on "Skip tutorial" opened three stacked confirmation dialogs.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Tutorial } from '../../../src/presentation/ui/tutorial';
+import { buildHud } from './harness';
+
+let tut: Tutorial | null = null;
+afterEach(() => {
+  tut?.stop();
+  tut = null;
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('the tutorial timer (X-2)', () => {
+  it('stop() clears the interval, and start() never leaves two', async () => {
+    const { controller, analytics } = await buildHud();
+    vi.useFakeTimers();
+    tut = new Tutorial(controller, analytics, document.body);
+    controller.dispatch({ type: 'tutorial', step: 2, done: false });
+    const before = vi.getTimerCount();
+    tut.start();
+    tut.start();
+    expect(vi.getTimerCount()).toBe(before + 1);
+    tut.stop();
+    expect(vi.getTimerCount()).toBe(before);
+  });
+
+  it('a tick after the page is gone returns quietly', async () => {
+    const { controller, analytics } = await buildHud();
+    tut = new Tutorial(controller, analytics, document.body);
+    controller.dispatch({ type: 'tutorial', step: 2, done: false });
+    tut.start();
+    vi.stubGlobal('document', undefined);
+    expect(() => (tut as unknown as { tick(): void }).tick()).not.toThrow();
+  });
+});
+
+describe('step 6 never rings a +1 that cannot be tapped (RUN-2, partial)', () => {
+  it('a disabled +1 (Courtyard still being built) gets no ring; an enabled one does', async () => {
+    const { controller, analytics } = await buildHud();
+    tut = new Tutorial(controller, analytics, document.body);
+    controller.dispatch({ type: 'tutorial', step: 5, done: false });
+    tut.start();
+    const row = document.createElement('div');
+    row.className = 'troop-row';
+    const plus = document.createElement('button');
+    plus.className = 'btn primary';
+    plus.disabled = true;
+    plus.getBoundingClientRect = () => ({ left: 10, top: 300, width: 60, height: 44, right: 70, bottom: 344, x: 10, y: 300, toJSON: () => ({}) }) as DOMRect;
+    row.append(plus);
+    document.body.append(row);
+    const ring = document.querySelector('.tut-ring') as HTMLElement;
+    (tut as unknown as { tick(): void }).tick();
+    expect(ring.hidden).toBe(true);
+    plus.disabled = false;
+    (tut as unknown as { tick(): void }).tick();
+    expect(ring.hidden).toBe(false);
+    row.remove();
+  });
+});
+
+describe('Skip tutorial asks once however fast it is tapped (RUN-4)', () => {
+  it('three taps open one question; after the answer, a tap asks again', async () => {
+    const { controller, analytics } = await buildHud();
+    const pending: ((yes: boolean) => void)[] = [];
+    tut = new Tutorial(controller, analytics, document.body, () => new Promise<boolean>((r) => pending.push(r)));
+    controller.dispatch({ type: 'tutorial', step: 2, done: false });
+    tut.start();
+    const skip = () => (document.querySelector('[data-id="tutorial-skip"]') as HTMLButtonElement).click();
+    skip();
+    skip();
+    skip();
+    expect(pending).toHaveLength(1);
+    pending[0](false);
+    await new Promise((r) => setTimeout(r, 0));
+    skip();
+    expect(pending).toHaveLength(2);
+  });
+});

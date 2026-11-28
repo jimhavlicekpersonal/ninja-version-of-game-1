@@ -173,9 +173,13 @@ async function cached(req, opts) {
   return usable(hit) ? hit : undefined;
 }
 
-/** The known-good page for a navigation: its own cached copy, else the app shell. */
+/**
+ * The known-good page for a navigation: its own cached copy, else the app shell, but the shell only for the game's
+ * own address (SOAK-2, blueprint 2026-11-27): a mistyped, stale or folder link gets the server's not-found answer
+ * (or the browser's offline page) instead of a game page that blames the connection.
+ */
 async function shellFor(req) {
-  return (await cached(req, { ignoreSearch: true })) || (await cached(abs(SHELL)));
+  return (await cached(req, { ignoreSearch: true })) || (appPage(req) ? await cached(abs(SHELL)) : undefined);
 }
 
 /** The game's own page: the scope root or its index.html, whatever the query string. */

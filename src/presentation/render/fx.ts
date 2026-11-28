@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BUILDING_SCALE, HD_SCALE, Keys, TEX_SCALE, paintArtTexture } from './assets';
 import { quality } from './quality';
-import { DISPLAY_FONT } from './fonts';
+import { DISPLAY_FONT, canvasTextStyle } from './fonts';
 import { TILE_H, TILE_W, depthFor, footprintCenter, mapBounds, worldToTile } from './iso';
 import { paintBird, paintRuins, paintStreamer, paintVillager, type RuinFamily } from '../art/ninja';
 import { paintFogBand, paintRidge, paintSun } from '../art/ground';
@@ -329,7 +329,7 @@ export function keepCollapse(scene: Phaser.Scene, x: number, y: number, size: nu
 function stamp(scene: Phaser.Scene, text: string, color: string, sizePx: number, yFrac: number): Phaser.GameObjects.Text {
   const cam = scene.cameras.main;
   const t = scene.add
-    .text(cam.width / 2, cam.height * yFrac, text, { fontFamily: DISPLAY_FONT, fontSize: `${Math.round(sizePx)}px`, color, stroke: '#26303d', strokeThickness: Math.round(sizePx / 7) })
+    .text(cam.width / 2, cam.height * yFrac, text, canvasTextStyle({ fontFamily: DISPLAY_FONT, fontSize: `${Math.round(sizePx)}px`, color, stroke: '#26303d', strokeThickness: Math.round(sizePx / 7) }))
     .setOrigin(0.5)
     .setScrollFactor(0)
     .setDepth(2_000_000);

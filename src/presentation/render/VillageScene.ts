@@ -3,7 +3,7 @@ import { provideBuildingLocator, type ScreenRect } from './anchors';
 import { scaledPx } from './textScale';
 import { panSpeed, pinchFactor, wheelMode, wheelPinch, wheelZoomFactor, zoomStep } from './cameraSpeed';
 import Phaser from 'phaser';
-import { BODY_FONT, DISPLAY_FONT } from './fonts';
+import { BODY_FONT, DISPLAY_FONT, canvasTextStyle } from './fonts';
 import { queueArt } from './artManifest';
 import type { GameController } from '../../gameplay/control/controller';
 import { buildingDef } from '../../gameplay/sim/data';
@@ -238,7 +238,7 @@ export class VillageScene extends Phaser.Scene {
     if (!view.timer) {
       const bar = this.add.graphics();
       const label = this.add
-        .text(0, -15, '', {
+        .text(0, -15, '', canvasTextStyle({
           fontFamily: BODY_FONT,
           fontSize: scaledPx(14),
           fontStyle: 'bold',
@@ -246,7 +246,7 @@ export class VillageScene extends Phaser.Scene {
           stroke: '#26303d',
           strokeThickness: 4,
           resolution: Math.max(2, this.renderScale),
-        })
+        }))
         .setOrigin(0.5, 0.5);
       const box = this.add.container(0, 0, [bar, label]).setDepth(OVERLAY_DEPTH);
       view.timer = { box, bar, label, lastText: '', lastFill: -1 };
@@ -402,7 +402,7 @@ export class VillageScene extends Phaser.Scene {
     if (!view) return;
     const top = view.image.y - view.image.displayHeight * view.image.originY;
     const t = this.add
-      .text(view.image.x, top, ownedText(text), {
+      .text(view.image.x, top, ownedText(text), canvasTextStyle({
         fontFamily: DISPLAY_FONT,
         fontSize: scaledPx(19),
         fontStyle: 'normal',
@@ -411,7 +411,7 @@ export class VillageScene extends Phaser.Scene {
         strokeThickness: 5,
         shadow: { offsetX: 0, offsetY: 2, color: 'rgba(15,20,30,0.45)', blur: 3, stroke: true, fill: true },
         resolution: Math.max(2, this.renderScale),
-      })
+      }))
       .setOrigin(0.5, 1)
       .setDepth(OVERLAY_DEPTH + 1)
       .setScale(1 / this.userZoom);
