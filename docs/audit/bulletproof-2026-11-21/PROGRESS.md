@@ -173,3 +173,37 @@ built server on a migrated Postgres with UPLOAD_ACCOUNT_AGE=0: 23 passed. previo
 
 Not run in this pass: devices, store sandboxes, Xcode/Gradle builds, android.yml and ios-testflight.yml on GitHub
 (main-only or manual), players. Machine translations are not native-reviewed.
+
+## 2026-11-28 blueprint pass (docs/audit/blueprint-2026-11-27/)
+
+The 73 findings of `docs/audit/blueprint-2026-11-27/FINDINGS.md` (audited `4b79711`) were worked on branch
+`claude/amazing-feynman-jzww6u` by one integration session and four lane sessions (simulation, server data, server
+routes, interface/translations), each revalidating first and writing a failing test before the fix. Per-finding
+rows, commits, tests and limits: `docs/audit/blueprint-2026-11-27/closure/{SIM,DB,API,UI,INTEGRATION}.md`; what is
+still open: `docs/OPEN.md`.
+
+- **62 done, 6 partial, 5 open.** Partial: FUZ-2 (CPU cost fixed with identical results; walls touching a building
+  still protect nothing: needs a `SIM_RULES` bump, best made on top of the unmerged rules-10 branch), API-1 (no
+  leader remove-member; blocks do not hide system lines), API-3 (no notice to the author: needs new text), API-6 (no
+  bulk staff actions or queue alert), RUN-2 (the "Courtyard ready in N" line needs new text; the sim's refusal
+  wording is the gameplay lane's), A11Y-2 (keyboard play at the map not built; the label no longer promises it).
+  Open, owner: X-1 (three unmerged branches; this branch adds to the divergence), X-4, REPO-1, REPO-2, REPO-12.
+- **Changes to deploy:** migrations 0050 (`players.grove_left_at`) and 0051 (indexes, built concurrently,
+  no-transaction); no save, `SIM_RULES` or protocol-version change; additive protocol notes in `docs/PROTOCOL.md`
+  (API lane; `purchase.minor_cap` / `over_cap_held` send `params.limit` as a number). Deploy the server before the
+  game. No new string keys; one English sentence changed (A11Y-2) with its 49 translations edited to match
+  (machine-edited, not native-reviewed), and existing translations corrected (LOC-2/3/5/7).
+- **Behaviour changes worth knowing:** the server refuses command batches it used to accept with a poisoned army or
+  malformed commands (FUZ-1/6); a fresh iOS install starts signed out (NAT-7, owner may reverse); Android WebView
+  floor 88 with an update page (NAT-2/5); a 30-minute Alliance rejoin wait (API-1); Western digits in every language
+  (LOC-3/4); the slow suite no longer gates the web deploy (REPO-3); the runtime dependency audit blocks (REPO-9).
+
+Checks on the merged tree (container, 2026-11-28): `npm test` with TEST_DATABASE_URL (Postgres 16) and
+TEST_REDIS_URL: 368 files, 2972 passed, 5 expected fail, 1 skipped, plus one unused-exports failure fixed after the
+run (that file re-run green). `npm run lint`, `tsc --noEmit`, `npm run typecheck:server`, `npm run build`, bundle
+budget (637 KB of 645 KB gzip; index.html 12 KB), `npm run smoke:built` (first village frame in headless
+Chromium), `npm run server:build`, `npm run i18n:check`, `check-version.mjs` (0.2.0, save 24, rules 9, protocol 11,
+migrations 51): pass. `npm run test:contract` against the built server on a migrated Postgres with
+UPLOAD_ACCOUNT_AGE=0: 23 passed. Not run: `npm run test:slow` and the balance campaigns (DATA-2 lowered one
+achievement step; no cost, loot or combat number changed; FUZ-2's change keeps four pinned battles identical),
+Android/Xcode builds, GitHub runs of the changed workflows, devices, store sandboxes, players.

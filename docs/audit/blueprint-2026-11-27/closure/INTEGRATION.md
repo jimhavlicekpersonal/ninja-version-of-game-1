@@ -23,11 +23,11 @@ Xcode, GitHub run, device or store was available: native and workflow rows are c
 | REPO-9 | done | 60822c76 | workflows-blueprint.test.ts REPO-9 | Runtime audit blocking (0 advisories on 2026-11-28); dev audit reported (11, 1 high, on 2026-11-28); `.github/dependabot.yml` for npm, Actions, Gradle. Not done: a dated allowlist tool (the comment says how to record an exception) |
 | REPO-10 | done | 29a9e8bb | tests/architecture/status.test.ts 'blueprint REPO-10' | The status check ignores counts that only grow (test files, string counts); `npm run status` still writes them |
 | X-3 | done | f61a50a5 | — (docs) | BEAST_MODE_2026-11-21.md says the lane reports and evidence were never committed and what to read instead; AGENTS.md Workflow 6: evidence is committed with the document that cites it. Whether the writing session still holds them: not checked |
-| X-1 | open | — | — | Owner decision: land the rules-10, Jade-batch/tutorial and music branches in a fixed order or park them in writing. This branch adds to the divergence; it was not merged with them. **FUZ-2's behaviour fix needs a rules bump and should land on top of rules 10** |
-| X-4 | open | — | — | Owner decision (English-only until Gate 1, or a per-key English fallback). Lanes in this pass added English only for new strings |
-| REPO-1 | open | — | — | Owner (GitHub settings): a ruleset on `main` requiring `build` and `server` |
-| REPO-2 | open | — | — | Owner decision: repository visibility and Actions artifacts; record in DECISIONS.md |
-| REPO-12 | open | — | — | Owner/legal: a LICENSE needs the legal entity; the Play libraries' notices need their actual licence terms checked before they are added to `tools/release/licenses.mjs` |
+| X-1 | blocked-owner | — | — | Owner decision: land the rules-10, Jade-batch/tutorial and music branches in a fixed order or park them in writing. This branch adds to the divergence; it was not merged with them. **FUZ-2's behaviour fix needs a rules bump and should land on top of rules 10** |
+| X-4 | blocked-owner | — | — | Owner decision (English-only until Gate 1, or a per-key English fallback). Lanes in this pass added English only for new strings |
+| REPO-1 | blocked-owner | — | — | Owner (GitHub settings): a ruleset on `main` requiring `build` and `server` |
+| REPO-2 | blocked-owner | — | — | Owner decision: repository visibility and Actions artifacts; record in DECISIONS.md |
+| REPO-12 | blocked-owner | — | — | Owner/legal: a LICENSE needs the legal entity; the Play libraries' notices need their actual licence terms checked before they are added to `tools/release/licenses.mjs` |
 
 ## Checks run
 

@@ -1576,3 +1576,22 @@ Six independent auditors re-checked current code lane by lane and listed only de
 | N24-UX-1..3 | report reason translated; names isolated in moderation; Settings selects keep their value | label-tables, moderation-names, toggle-select tests | Graphics "Automatic (now: Sharp)" too long at 130 % on phones; ICU plurals (N24-UX-4) |
 
 Checks on the merged tree: see the ledger section (npm test with Postgres and Redis, lint, both typechecks, build, bundle budget, server build, i18n check, version guard). Not run: devices, store sandboxes, Xcode/Gradle, players. Nothing here establishes release readiness.
+
+### 2026-11-28 blueprint pass (the 2026-11-27 development blueprint, `docs/audit/blueprint-2026-11-27/`), branch `claude/amazing-feynman-jzww6u`
+
+73 new findings against `4b79711`: 62 fixed with regression tests that fail before the fix, 6 partly fixed, 5 left
+for the owner. Ledger section "2026-11-28 blueprint pass" in `docs/audit/bulletproof-2026-11-21/PROGRESS.md`;
+per-finding closure tables in `docs/audit/blueprint-2026-11-27/closure/`; everything still open in the generated
+`docs/OPEN.md` (new, REPO-8), which `CLAUDE.md` now points at first. Migrations 0050-0051 (additive); no save,
+battle-rules or protocol-version change. Deploy the server before the game.
+
+| Lane | What changed | Still open |
+|---|---|---|
+| Simulation (FUZ, TIME, DATA) | own-key lookups and a command shape check (no poisoned army); damaged-shape saves kept and offered back; drill order by code units; clock set ahead repaired on load; Trial catch-up counts its tiers; Master Artisan reachable | FUZ-2 rule (walls touching a building): `SIM_RULES` bump on top of rules 10; TIME-1 notice text |
+| Server data (DB) | deletion by index + metrics/alerts; one board rebuild under a lock; leases start only when lapsed; migration lock timeout; alerts that can fire; Redis breaker on OOM/READONLY/auth; restored stats watermark; lock order; war/pairing/name-hold/empty-Alliance pruning (PRIVACY.md); due Gang War reminders | timings on a production-size database; hosted Redis |
+| Server routes (API, REPO-11) | Alliance rejoin wait and rate rules; chat sanitised (bidi, invisible, tags); report-hiding needs established reporters; browse filters before the limit; request timeouts; staff queue order and caps; reserved Alliance names; idempotent answer limits; open-route keys; push limits; nosniff/no-store; Apple root override refused in production | leader remove-member, author notice, bulk staff actions |
+| Interface and translations (RUN, SOAK, A11Y, LOC) | battle dialogs above the squad strip; tutorial timer and Skip; Store memory; service-worker fallbacks; update notice after a battle; early no-save notice; contrast and forced colours; tall-script canvas labels; Arabic spaces, Western digits, Urdu arrows, Portuguese terms; under-18 limit in US dollars | RUN-2 text, keyboard play at the map (A11Y-2) |
+| Native, CI, repository (NAT, REPO, X) | iOS privacy manifest; old-WebView page and floor 88; bounded renderer rebuilds; low memory on Android 14+; fresh iOS install signed out; notification icon; slow suite beside the deploy; loud missing backups; signing secrets in two steps; built-game smoke test; .gitignore; OPEN.md; blocking runtime audit and Dependabot; additive status counts; evidence rule | owner: X-1 branch integration, X-4, REPO-1 ruleset, REPO-2 visibility, REPO-12 licence |
+
+Not run: devices, store sandboxes, Android/Xcode builds, GitHub runs of the changed workflows, the slow suite,
+players. Nothing here establishes release readiness.
