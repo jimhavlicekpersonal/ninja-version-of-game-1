@@ -32,6 +32,8 @@ export { nodeContext } from './nodeContext';
 
 export interface ServerOptions {
   repo: Repo;
+  /** Time to receive a request body on ordinary routes (API-5; default BODY_TIMEOUT_MS). Tests shorten it. */
+  bodyTimeoutMs?: number;
   data: GameData;
   now?: () => number;
   corsOrigin?: string;
@@ -94,6 +96,16 @@ export const COMPRESS_MIN_BYTES = 1024;
 // HTTP tuning (quality Q20): named once, unchanged values.
 /** Browsers keep to HTTPS for a year once they saw it here (step 45). */
 const HSTS_MAX_AGE_S = 31_536_000;
+/**
+ * Blueprint audit 2026-11-27 (API-5): Fastify's defaults (0) replace Node's own request timeout, so a request
+ * with complete headers and a few body bytes was held forever. Node cuts any request not fully received in
+ * REQUEST_TIMEOUT_MS (the game's largest upload deadline) and any socket idle for CONNECTION_TIMEOUT_MS
+ * (above the 72 s keep-alive); a body on an ordinary route must arrive within BODY_TIMEOUT_MS, on the
+ * large-body routes (bases, battle reports, shared replays) within REQUEST_TIMEOUT_MS.
+ */
+export const REQUEST_TIMEOUT_MS = 120_000;
+export const CONNECTION_TIMEOUT_MS = 90_000;
+export const BODY_TIMEOUT_MS = 30_000;
 /** Longer Idempotency-Key headers are ignored (the write runs as without one). */
 const IDEMPOTENCY_KEY_MAX = 100;
 /** Each GET /readyz dependency must answer within this. */
@@ -209,6 +221,8 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
         }
       : false,
     bodyLimit: BODY_LIMITS.default,
+    requestTimeout: REQUEST_TIMEOUT_MS,
+    connectionTimeout: CONNECTION_TIMEOUT_MS,
     trustProxy: trustProxyOption(opts.trustProxy) as boolean,
     // Backend A33: the server always makes its own request id (a client cannot forge or collide log lines);
     // a caller's own x-request-id is echoed back as x-client-request-id and logged beside it.
@@ -228,6 +242,29 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
   const core: ServerCore = createCore(ctx);
   const app = Object.assign(fastify, { core, metrics });
   const started = Date.now();
+
+  // API-5: a body that stops arriving is cut (the socket closes) after the route's body time. Armed only for a
+  // request that announces a body, and cleared when it ends or the answer goes, so keep-alive is untouched.
+  const bodyTimers = new WeakMap<FastifyRequest, NodeJS.Timeout>();
+  app.addHook('preParsing', async (req, _reply, payload) => {
+    if (!req.headers['content-length'] && !req.headers['transfer-encoding']) return payload;
+    const large = (req.routeOptions?.bodyLimit ?? BODY_LIMITS.default) > BODY_LIMITS.default;
+    const ms = large ? REQUEST_TIMEOUT_MS : (opts.bodyTimeoutMs ?? BODY_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      req.log.warn({ route: req.routeOptions?.url, ms }, 'request body too slow: connection closed');
+      req.raw.socket?.destroy();
+    }, ms);
+    timer.unref();
+    bodyTimers.set(req, timer);
+    const done = () => clearTimeout(timer);
+    payload.on('end', done);
+    payload.on('close', done);
+    payload.on('error', done);
+    return payload;
+  });
+  const clearBodyTimer = async (req: FastifyRequest) => clearTimeout(bodyTimers.get(req));
+  app.addHook('onResponse', clearBodyTimer);
+  app.addHook('onRequestAbort', clearBodyTimer);
 
   // Beast Mode SAV-06 (hello feature `gzip-requests`): a gzip request body is inflated before parsing. The body
   // limit applies to what comes out (no zip bomb), and the bytes received are what the content length counts.
