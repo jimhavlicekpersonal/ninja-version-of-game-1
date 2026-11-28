@@ -3,6 +3,7 @@ import { checkSignificantUpdate, significantUpdateBuild } from './backend/platfo
 import { t as i18nText } from './presentation/ui/i18n';
 import { listText as i18nList, fmtNumber, initLanguage, labelText as i18nLabel, t } from './presentation/ui/i18n';
 import { RES_LABEL } from './presentation/ui/chips';
+import { whenShown } from './presentation/ui/whenShown';
 import { RESOURCE_KINDS, type Cost } from './gameplay/sim/types';
 import Phaser from 'phaser';
 import './presentation/ui/styles.css';
@@ -1006,7 +1007,8 @@ async function boot(): Promise<void> {
       [{ label: i18nText("ui.ok_565339bc4d"), primary: true, onClick: () => hud.closeAllModals() }],
     );
   }
-  if (!isNative()) registerServiceWorker((text) => hud.toast(text, 'info'));
+  // SOAK-3: an update found during a battle is said when the village HUD is back, not inside the hidden one.
+  if (!isNative()) registerServiceWorker((text) => whenShown(document.getElementById('hud')!, 'sw-update', () => hud.toast(text, 'info')));
 }
 
 // ---------------------------------------------------------------- boot() helpers (quality 18)
