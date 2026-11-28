@@ -15,6 +15,10 @@ on:
         options: [staging, production]
         default: staging
 
+# Blueprint REPO-5: the token can read the code and nothing else.
+permissions:
+  contents: read
+
 jobs:
   testflight:
     # P7-06 (PUB-09): the image with Xcode 26 / the iOS 26 SDK that App Store Connect requires in 2026.

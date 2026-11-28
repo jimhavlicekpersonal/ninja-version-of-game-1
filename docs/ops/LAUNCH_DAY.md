@@ -52,7 +52,10 @@ receipt image with card details, or a date of birth.
 
 ## Hotfix path
 
-1. Branch from the release tag (`git checkout -b hotfix/1.0.1 v1.0.0`) and fix there; merge the fix back to `main`.
+1. **Web game:** `deploy.yml` publishes only from `main` (blueprint REPO-3), so a web hotfix is a commit on `main`
+   (stop other pushes to `main` meanwhile). **Store builds** may come from a hotfix branch made from the release tag
+   (`git checkout -b hotfix/1.0.1 v1.0.0`) through `android.yml` / `ios-testflight.yml` run by hand on that branch;
+   merge the fix back to `main` the same day.
 2. Bump the patch version in `package.json`. `tools/release/check-version.mjs` (OPS-01) refuses the build if the
    save format, battle rules, protocol or migrations changed without their own bump; a hotfix should change none of
    them (if it must, it is a full release, not a hotfix).
