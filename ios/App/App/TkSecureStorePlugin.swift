@@ -19,6 +19,26 @@ public class TkSecureStorePlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     private let service = "kagemura.tokens"
+    /// Blueprint NAT-7: iOS keeps Keychain items when the app is deleted, but removes UserDefaults. A missing flag
+    /// means a fresh install, so tokens left by a deleted copy are cleared before the game reads them: a reinstall
+    /// starts signed out, as on Android (a linked sign-in brings the online village back).
+    static let installedKey = "tk_secure.installed"
+
+    override public func load() {
+        let defaults = UserDefaults.standard
+        if !defaults.bool(forKey: TkSecureStorePlugin.installedKey) {
+            clearService()
+            defaults.set(true, forKey: TkSecureStorePlugin.installedKey)
+        }
+    }
+
+    private func clearService() {
+        let match: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+        ]
+        SecItemDelete(match as CFDictionary)
+    }
 
     @objc func getAll(_ call: CAPPluginCall) {
         let query: [String: Any] = [

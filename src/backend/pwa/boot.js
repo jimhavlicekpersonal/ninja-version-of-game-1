@@ -131,11 +131,15 @@
     var missing = [];
     var s = d && d.createElement ? d.createElement('script') : null;
     if (!s || !('noModule' in s)) missing.push('JavaScript modules');
+    // Blueprint NAT-2: the built page's CSP has no 'unsafe-eval', so the eval probe below can never fire there.
+    // String.prototype.replaceAll came after `?.`/`??` in every engine (Chrome 85, Safari 13.1, Firefox 77) and
+    // the bundle uses it, so its absence means the module cannot run. It is not polyfilled above.
+    if (typeof String.prototype.replaceAll !== 'function') missing.push('modern JavaScript');
     try {
       new Function('var a = { b: 1 }; return a?.b ?? 0;');
     } catch (e) {
       // Only a syntax error counts: a page policy that forbids eval must not lock players out.
-      if (e && e.name === 'SyntaxError') missing.push('modern JavaScript');
+      if (e && e.name === 'SyntaxError' && missing.indexOf('modern JavaScript') < 0) missing.push('modern JavaScript');
     }
     if (typeof Promise !== 'function' || typeof Map !== 'function' || typeof Set !== 'function' || typeof WeakMap !== 'function' || typeof Symbol !== 'function') missing.push('Promise, Map and Set');
     if (typeof w.requestAnimationFrame !== 'function') missing.push('animation frames');

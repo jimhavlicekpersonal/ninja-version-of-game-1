@@ -66,6 +66,13 @@ public class TkBillingPlugin extends Plugin implements PurchasesUpdatedListener 
             .build();
     }
 
+    /** Blueprint NAT-3: a rebuilt activity loads the plugin again; close this client so it does not leak. */
+    @Override
+    protected void handleOnDestroy() {
+        if (client != null) client.endConnection();
+        super.handleOnDestroy();
+    }
+
     /** Run once the billing service is connected (or reject the call). */
     private void connected(PluginCall call, Runnable then) {
         if (client.isReady()) {

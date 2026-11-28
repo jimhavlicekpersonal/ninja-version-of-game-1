@@ -51,7 +51,7 @@ describe('Android build configuration', () => {
     expect(main).toContain('registerPlugin(TkAgePlugin.class)');
     // Beast Mode OPS-03 / STB-04: a renderer death rebuilds the activity instead of killing the app, and is recorded.
     expect(main).toContain('registerPlugin(TkNativePlugin.class)');
-    expect(main).toMatch(/addWebViewListener\(new WebViewListener\(\) \{[\s\S]*public boolean onRenderProcessGone\(WebView view, RenderProcessGoneDetail detail\) \{[\s\S]*recreate\(\);\s*return true;/);
+    expect(main).toMatch(/addWebViewListener\(new WebViewListener\(\) \{[\s\S]*public boolean onRenderProcessGone\(WebView view, RenderProcessGoneDetail detail\) \{[\s\S]*recreate\(\);[\s\S]*rebuildPending = true;\s*\}\s*return true;/);
   });
 });
 

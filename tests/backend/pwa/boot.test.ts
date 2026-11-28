@@ -319,9 +319,9 @@ describe('ES5 only (it must run on browsers too old for the game)', () => {
 });
 
 describe('Android WebView floor (device F12)', () => {
-  it('the app refuses WebViews older than the bundle needs (Chrome 80: optional chaining, ??)', () => {
+  it('the app refuses WebViews older than the bundle needs (Chrome 88: replaceAll, :is(), inset; blueprint NAT-5)', () => {
     const config = readFileSync(new URL('../../../capacitor.config.ts', import.meta.url), 'utf8');
-    expect(config).toMatch(/minWebViewVersion:\s*80\b/);
+    expect(config).toMatch(/minWebViewVersion:\s*88\b/);
     const vite = readFileSync(new URL('../../../vite.config.ts', import.meta.url), 'utf8');
     expect(vite).toMatch(/target:\s*'es2020'/);
   });
