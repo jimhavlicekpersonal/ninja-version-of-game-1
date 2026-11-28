@@ -76,8 +76,15 @@ export class MemoryRepo extends MemoryBase implements Repo {
   }
   async claimJob(name: string, holder: string, now: number, leaseMs: number): Promise<boolean> {
     const l = this.jobLeases.get(name);
-    if (l && l.until > now && l.holder !== holder) return false;
+    if (l && l.until > now) return false;
     this.jobLeases.set(name, { holder, until: now + leaseMs });
+    return true;
+  }
+
+  async renewJob(name: string, holder: string, until: number): Promise<boolean> {
+    const l = this.jobLeases.get(name);
+    if (!l || l.holder !== holder) return false;
+    l.until = Math.max(l.until, until);
     return true;
   }
 }

@@ -27,17 +27,39 @@ export type StillHeld = () => Promise<boolean>;
 /** Thrown inside a job when its lease was lost; `runLeased` stops the run quietly. */
 export class LeaseLost extends Error {}
 
-/** Run `run` if this instance holds (or can take) the job's lease. Resolves whether it ran (to the end). */
+/**
+ * Blueprint DB-3: how far ahead a renewal keeps a running job's lease. Short, so a run's renewals never push the lease
+ * past its next scheduled start (a full lease from the last renewal skipped every other hourly run); long enough
+ * that a run checking its lease between units of work keeps it.
+ */
+export const LEASE_RENEW_MS = 5 * 60_000;
+
+/** Jobs running in this process (by repo, holder and job name): a run still going at its next tick is not started again. */
+const running = new WeakMap<Repo, Set<string>>();
+
+/**
+ * Run `run` if this instance can take the job's lease (no lease, or a lapsed one; DB-3: also not its own lease still
+ * running, so a daily lease on an hourly timer runs once a day). Resolves whether it ran (to the end).
+ */
 export async function runLeased(repo: Repo, holder: string, now: number, name: string, everyMs: number, run: (stillHeld: StillHeld) => Promise<unknown>, clock: () => number = Date.now): Promise<boolean> {
-  if (!(await repo.claimJob(name, holder, now, leaseFor(everyMs)))) return false;
-  const stillHeld: StillHeld = () => repo.claimJob(name, holder, clock(), leaseFor(everyMs));
+  const mine = running.get(repo) ?? new Set<string>();
+  running.set(repo, mine);
+  const id = `${holder}\u0000${name}`;
+  if (mine.has(id)) return false;
+  mine.add(id);
   try {
-    await run(stillHeld);
-  } catch (e) {
-    if (e instanceof LeaseLost) return false;
-    throw e;
+    if (!(await repo.claimJob(name, holder, now, leaseFor(everyMs)))) return false;
+    const stillHeld: StillHeld = () => repo.renewJob(name, holder, clock() + Math.min(LEASE_RENEW_MS, leaseFor(everyMs)));
+    try {
+      await run(stillHeld);
+    } catch (e) {
+      if (e instanceof LeaseLost) return false;
+      throw e;
+    }
+    return true;
+  } finally {
+    mine.delete(id);
   }
-  return true;
 }
 
 /** For jobs: throw LeaseLost unless the lease is still this instance's. */
