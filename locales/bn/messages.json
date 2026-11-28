@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "জয়" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "জয়!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "গ্রাম লোড হয়েছে!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "গ্রামের মানচিত্র। চারপাশ দেখতে টেনে নিন, জুম করতে চিমটি কাটুন বা স্ক্রল করুন, বাছতে কোনো ভবনে ট্যাপ করুন। প্রতিটি কাজ মানচিত্রের চারপাশের বোতামেও আছে।" },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "গ্রামের মানচিত্র। চারপাশ দেখতে টেনে নিন, জুম করতে চিমটি কাটুন বা স্ক্রল করুন, বাছতে কোনো ভবনে ট্যাপ করুন।" },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "সার্ভারে গ্রাম (বেটা)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "স্টোরে যান" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} বনাম {arg2}" },

@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "Mmeri" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "Mmeri!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "Ebunyela obodo!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "Map obodo. Dọrọ iji legharịa anya, mechie mkpịsị aka ma ọ bụ kpọgharịa iji bulie ma ọ bụ belata, pịa ụlọ iji họrọ ya. Omume ọ bụla dịkwa na bọtịn ndị dị gburugburu map ahụ." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "Map obodo. Dọrọ iji legharịa anya, mechie mkpịsị aka ma ọ bụ kpọgharịa iji bulie ma ọ bụ belata, pịa ụlọ iji họrọ ya." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "Obodo na sava (beta)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "Gaa n'ụlọ ahịa" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} megide {arg2}" },

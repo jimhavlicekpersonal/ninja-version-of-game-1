@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "승리" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "승리!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "마을을 불러왔어요!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "마을 지도. 끌어서 둘러보고, 두 손가락이나 스크롤로 확대·축소하고, 건물을 탭해 선택하세요. 모든 작업은 지도 주변 버튼으로도 할 수 있어요." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "마을 지도. 끌어서 둘러보고, 두 손가락이나 스크롤로 확대·축소하고, 건물을 탭해 선택하세요." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "서버의 마을(베타)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "상점 방문" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} vs {arg2}" },

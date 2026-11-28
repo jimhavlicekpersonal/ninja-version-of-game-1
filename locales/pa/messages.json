@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "ਜਿੱਤ" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "ਜਿੱਤ!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "ਪਿੰਡ ਲੋਡ ਹੋ ਗਿਆ!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "ਪਿੰਡ ਦਾ ਨਕਸ਼ਾ। ਆਲੇ-ਦੁਆਲੇ ਵੇਖਣ ਲਈ ਖਿੱਚੋ, ਜ਼ੂਮ ਲਈ ਚੂੰਢੀ ਭਰੋ ਜਾਂ ਸਕ੍ਰੋਲ ਕਰੋ, ਚੁਣਨ ਲਈ ਇਮਾਰਤ ਨੂੰ ਛੂਹੋ। ਹਰ ਕਾਰਵਾਈ ਨਕਸ਼ੇ ਦੁਆਲੇ ਦੇ ਬਟਨਾਂ 'ਤੇ ਵੀ ਹੈ।" },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "ਪਿੰਡ ਦਾ ਨਕਸ਼ਾ। ਆਲੇ-ਦੁਆਲੇ ਵੇਖਣ ਲਈ ਖਿੱਚੋ, ਜ਼ੂਮ ਲਈ ਚੂੰਢੀ ਭਰੋ ਜਾਂ ਸਕ੍ਰੋਲ ਕਰੋ, ਚੁਣਨ ਲਈ ਇਮਾਰਤ ਨੂੰ ਛੂਹੋ।" },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "ਸਰਵਰ 'ਤੇ ਪਿੰਡ (ਬੀਟਾ)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "ਸਟੋਰ 'ਤੇ ਜਾਓ" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} ਬਨਾਮ {arg2}" },

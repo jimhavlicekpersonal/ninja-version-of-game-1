@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "Zmaga" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "Zmaga!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "Vas naložena!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "Zemljevid vasi. Povleci za razgled, uščipni ali drsaj za povečavo, tapni stavbo, da jo izbereš. Vsako dejanje je tudi na gumbih okoli zemljevida." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "Zemljevid vasi. Povleci za razgled, uščipni ali drsaj za povečavo, tapni stavbo, da jo izbereš." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "Vas na strežniku (beta)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "Obišči trgovino" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} proti {arg2}" },

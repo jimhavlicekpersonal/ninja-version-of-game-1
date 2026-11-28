@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "Zwycięstwo" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "Zwycięstwo!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "Wioska wczytana!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "Mapa wioski. Przeciągnij, aby się rozejrzeć, uszczypnij lub przewiń, aby powiększyć, dotknij budynku, aby go zaznaczyć. Każda czynność jest też dostępna na przyciskach wokół mapy." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "Mapa wioski. Przeciągnij, aby się rozejrzeć, uszczypnij lub przewiń, aby powiększyć, dotknij budynku, aby go zaznaczyć." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "Wioska na serwerze (beta)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "Odwiedź sklep" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} kontra {arg2}" },
