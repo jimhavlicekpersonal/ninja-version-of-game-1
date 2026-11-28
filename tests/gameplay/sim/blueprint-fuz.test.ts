@@ -1,0 +1,137 @@
+/**
+ * Blueprint audit 2026-11-27, fuzz lane (docs/audit/blueprint-2026-11-27/FINDINGS.md FUZ-1, FUZ-3 to FUZ-6):
+ * each case is the auditor's reproduction, held as a test.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { armyHousing, housingCapacity, takeFromArmy } from '../../../src/gameplay/sim/army';
+import { defaultData as data } from '../../../src/gameplay/sim/data';
+import { deserialize } from '../../../src/gameplay/sim/save';
+import type { VillageState } from '../../../src/gameplay/sim/types';
+import { applyCommand, type Command } from '../../../src/gameplay/sim/village';
+
+const PROTO_KEYS = ['hasOwnProperty', 'constructor', 'toString', 'valueOf', '__proto__'];
+
+function fixture(name: string): VillageState {
+  return deserialize(JSON.parse(readFileSync(resolve(__dirname, `../../fixtures/saves/${name}.json`), 'utf8')), data);
+}
+
+function allFinite(army: Record<string, number>): boolean {
+  return Object.entries(army).every(([t, n]) => Object.hasOwn(data.troops, t) && Number.isInteger(n) && n >= 0);
+}
+
+describe('FUZ-1: a prototype-key warrior id never reaches the army', () => {
+  for (const key of PROTO_KEYS) {
+    it(`abandonBattle deploying "${key}" leaves the army whole and the camps limited`, () => {
+      let s = fixture('v24-keep8');
+      const now = s.lastSeenAt + 1000;
+      const poison = { type: 'abandonBattle', record: { at: now, opponentName: 'x', setup: { seed: 1, base: { name: 'x', hallLevel: 1, buildings: [] }, army: {} }, deployments: [{ tick: 0, troop: key, x: 0, y: 0 }] } } as unknown as Command;
+      const r = applyCommand(s, poison, now, data);
+      if (r.ok) s = r.state;
+      expect(allFinite(s.army)).toBe(true);
+      expect(Number.isFinite(armyHousing(s.army, data))).toBe(true);
+      // The camps stay limited: training far beyond the camps and the next-army queue is refused in the end.
+      s.resources.acorns = 1e7;
+      s.resources.dew = 1e7;
+      let refused = false;
+      for (let i = 0; i < 30 && !refused; i++) {
+        const t = applyCommand(s, { type: 'train', troop: 'hedgehog_roller', count: 40 }, now + 1 + i, data);
+        if (t.ok) s = t.state;
+        else refused = true;
+      }
+      expect(refused).toBe(true);
+      const later = applyCommand(s, { type: 'collect', id: 'nope' }, now + 30 * 86_400_000, data);
+      const settled = later.ok ? later.state : s;
+      expect(armyHousing(settled.army, data)).toBeLessThanOrEqual(housingCapacity(settled, data));
+    });
+  }
+
+  it('takeFromArmy ignores inherited names and counts that are not whole numbers', () => {
+    const s = fixture('v24-keep8');
+    const before = JSON.stringify(s.army);
+    takeFromArmy(s, 'hasOwnProperty', 1);
+    takeFromArmy(s, 'constructor', 'function x() {}1' as unknown as number);
+    const t = Object.keys(s.army)[0];
+    takeFromArmy(s, t, Number.NaN);
+    takeFromArmy(s, t, 0.5);
+    expect(JSON.stringify(s.army)).toBe(before);
+    expect(allFinite(s.army)).toBe(true);
+  });
+
+  it('a saved army preset keeps only real warriors', () => {
+    const s = fixture('v24-keep8');
+    const r = applyCommand(s, { type: 'saveArmyPreset', name: 'p', army: { constructor: 5, toString: 2, hedgehog_roller: 3 } }, s.lastSeenAt + 1000, data);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const preset = r.state.armyPresets.at(-1)!;
+    expect(Object.keys(preset.army)).toEqual(['hedgehog_roller']);
+  });
+});
+
+describe('FUZ-6: malformed commands are refused, never thrown', () => {
+  const proto = ['hasOwnProperty', 'constructor', '__proto__', 'toString'];
+  const weird: unknown[] = [null, undefined, 1, 'x', [], {}, { toString: 1 }, Number.NaN, Infinity];
+  const okSetup = { seed: 1, base: { name: 'x', hallLevel: 1, buildings: [] }, army: {} };
+  const cases: unknown[] = [
+    null,
+    42,
+    'train',
+    {},
+    { type: '' },
+    ...proto.map((type) => ({ type })),
+    ...proto.flatMap((troop) => [
+      { type: 'train', troop, count: 1 },
+      { type: 'trainArmy', army: { [troop]: 1 } },
+      { type: 'research', troop },
+      { type: 'dismiss', troop, count: 1 },
+      { type: 'topUp', then: { kind: 'train', troop, count: 1 } },
+      { type: 'topUp', then: { kind: 'research', troop } },
+      { type: 'topUp', then: { kind: 'place', buildingType: troop, x: 1, y: 1 } },
+      { type: 'place', buildingType: troop, x: 1, y: 1 },
+      { type: 'upgrade', id: troop },
+      { type: 'cancelResearch', troop },
+      { type: 'skipResearch', troop },
+      { type: 'buySkin', skin: troop },
+      { type: 'claimAchievement', id: troop },
+      { type: 'claimTask', id: troop, kind: 'daily' },
+    ]),
+    ...weird.flatMap((v) => [
+      { type: 'train', troop: v, count: v },
+      { type: 'trainArmy', army: v },
+      { type: 'saveArmyPreset', name: v, army: { hedgehog_roller: 1 } },
+      { type: 'saveArmyPreset', name: 'p', army: v },
+      { type: 'research', troop: v },
+      { type: 'dismiss', troop: v, count: v },
+      { type: 'topUp', then: v },
+      { type: 'battleProgress', pending: v },
+      { type: 'trialEnd', tier: 1, record: v },
+      { type: 'drillEnd', record: v },
+      { type: 'abandonBattle', record: v },
+      { type: 'abandonBattle', record: { at: 1, opponentName: 'x', setup: v, deployments: v } },
+      { type: 'trialEnd', tier: v, record: { at: 1, opponentName: 'x', setup: okSetup, deployments: [v] } },
+      { type: 'move', id: v, x: v, y: v },
+      { type: 'upgrade', id: v },
+      { type: 'collect', id: v },
+      { type: 'cancelTraining', index: v, troop: v, count: v },
+      { type: 'claimTier', tier: v, track: v },
+      { type: 'setLocalTime', minutes: v },
+      { type: 'chat', text: v },
+    ]),
+  ];
+  it(`${cases.length} malformed commands never throw and never leave a damaged village`, () => {
+    const s = fixture('v24-keep8');
+    const now = s.lastSeenAt + 1000;
+    const thrown: string[] = [];
+    for (const c of cases) {
+      try {
+        const r = applyCommand(s, c as Command, now, data);
+        expect(typeof r.ok).toBe('boolean');
+        if (r.ok) expect(allFinite(r.state.army)).toBe(true);
+      } catch (e) {
+        thrown.push(`${JSON.stringify(c)}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    expect(thrown).toEqual([]);
+  });
+});

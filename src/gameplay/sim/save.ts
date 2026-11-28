@@ -1,4 +1,4 @@
-import { buildingDef, levelDef, maxDefinedLevel } from './data';
+import { buildingDef, isBuildingType, isTroopId, levelDef, maxDefinedLevel } from './data';
 import { footprint } from './grid';
 import type { GameData, VillageState } from './types';
 import { RESOURCE_KINDS, STAT_KEYS } from './types';
@@ -341,7 +341,7 @@ function repairFields(v: Record<string, unknown> | undefined, data: GameData): v
   const army = v.army as Record<string, unknown> | undefined;
   if (army && typeof army === 'object') {
     for (const [t, n] of Object.entries(army)) {
-      if (!data.troops[t] || !Number.isInteger(n) || (n as number) < 0) {
+      if (!isTroopId(data, t) || !Number.isInteger(n) || (n as number) < 0) {
         delete army[t];
         fixed.push(`army ${t}`);
       }
@@ -443,7 +443,7 @@ export function validateVillage(v: VillageState, data: GameData): string[] {
   const ids = new Set<string>();
   let halls = 0;
   for (const b of v.buildings) {
-    if (!data.buildings[b.type]) {
+    if (!isBuildingType(data, b.type)) {
       problems.push(`unknown building ${b.type}`);
       continue;
     }
@@ -465,9 +465,9 @@ export function validateVillage(v: VillageState, data: GameData): string[] {
   }
   if (halls !== 1) problems.push('village must have exactly one Clan Keep');
   if (!v.army || typeof v.army !== 'object') problems.push('army missing');
-  else for (const [t, n] of Object.entries(v.army)) if (!data.troops[t] || !Number.isInteger(n) || n < 0) problems.push(`bad army entry ${t}`);
+  else for (const [t, n] of Object.entries(v.army)) if (!isTroopId(data, t) || !Number.isInteger(n) || n < 0) problems.push(`bad army entry ${t}`);
   if (!Array.isArray(v.training)) problems.push('training missing');
-  else for (const q of v.training) if (!data.troops[q.troop] || !(q.endsAt >= q.startedAt)) problems.push('bad training item');
+  else for (const q of v.training) if (!isTroopId(data, q.troop) || !(q.endsAt >= q.startedAt)) problems.push('bad training item');
   if (!Array.isArray(v.battleLog)) problems.push('battle log missing');
   if (!Number.isFinite(v.seed) || !Number.isFinite(v.nextSeed)) problems.push('bad seed');
   if (!Number.isFinite(v.trophies) || v.trophies < 0) problems.push('bad trophies');
@@ -483,13 +483,13 @@ export function validateVillage(v: VillageState, data: GameData): string[] {
   if (!v.daily || !Number.isFinite(v.daily.lastDay) || !Number.isFinite(v.daily.step) || !Array.isArray(v.daily.history)) problems.push('daily chest missing');
   if (!Array.isArray(v.seasonLog)) problems.push('season log missing');
   if (!Array.isArray(v.armyPresets)) problems.push('army presets missing');
-  else for (const p of v.armyPresets) if (!p || typeof p.army !== 'object' || Object.entries(p.army).some(([t, n]) => !data.troops[t] || !Number.isInteger(n) || n < 0)) problems.push('bad army preset');
+  else for (const p of v.armyPresets) if (!p || typeof p.army !== 'object' || Object.entries(p.army).some(([t, n]) => !isTroopId(data, t) || !Number.isInteger(n) || n < 0)) problems.push('bad army preset');
   if (v.grove && (typeof v.grove.reinforcementLevels !== 'object' || !v.grove.reinforcementLevels)) problems.push('lodge levels missing');
   if (!v.research || typeof v.research.levels !== 'object') problems.push('research missing');
   else {
-    for (const [t, n] of Object.entries(v.research.levels)) if (!data.troops[t] || !Number.isInteger(n) || n < 1 || n > data.troops[t].levels.length) problems.push(`bad research level ${t}`);
+    for (const [t, n] of Object.entries(v.research.levels)) if (!isTroopId(data, t) || !Number.isInteger(n) || n < 1 || n > data.troops[t].levels.length) problems.push(`bad research level ${t}`);
     if (!Array.isArray(v.research.active)) problems.push('bad research timer');
-    else for (const a of v.research.active) if (!data.troops[a.troop] || !(a.endsAt >= a.startedAt)) problems.push('bad research timer');
+    else for (const a of v.research.active) if (!isTroopId(data, a.troop) || !(a.endsAt >= a.startedAt)) problems.push('bad research timer');
   }
   // Overlaps, by marking each building's tiles on the map once (it compared every pair of buildings and kept a
   // sentence for each overlapping pair: 3,000 buildings on one tile took 1.4 s and 447 MB, review R3-08). The first
@@ -497,7 +497,7 @@ export function validateVillage(v: VillageState, data: GameData): string[] {
   const owner = new Map<number, string>();
   let overlaps = 0;
   for (const b of v.buildings) {
-    if (!data.buildings[b.type]) continue;
+    if (!isBuildingType(data, b.type)) continue;
     const r = footprint(b, data);
     // Off the map is reported above; its tiles are not marked.
     if (!Number.isInteger(r.x) || !Number.isInteger(r.y) || r.x < 0 || r.y < 0 || r.x + r.w > map || r.y + r.h > map) continue;

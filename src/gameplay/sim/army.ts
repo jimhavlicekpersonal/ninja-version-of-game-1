@@ -1,4 +1,4 @@
-import { buildingDef, hallType, levelDef, troopDef } from './data';
+import { buildingDef, hallType, isTroopId, levelDef, troopDef } from './data';
 import type { Cost, GameData, ResourceKind, TrainingItem, VillageState } from './types';
 
 /** Total Army Camp space in finished camps. */
@@ -13,12 +13,14 @@ export function housingCapacity(state: VillageState, data: GameData): number {
 
 export function armyHousing(army: Record<string, number>, data: GameData): number {
   let used = 0;
-  for (const [t, n] of Object.entries(army)) used += (data.troops[t]?.housing ?? 0) * n;
+  // FUZ-1 (blueprint 2026-11-27): only real warriors and whole counts take space; an inherited name or a NaN
+  // count used to make the sum NaN, and every "is there room" test with it false.
+  for (const [t, n] of Object.entries(army)) if (isTroopId(data, t) && Number.isFinite(n)) used += data.troops[t].housing * n;
   return used;
 }
 
 export function queueHousing(queue: TrainingItem[], data: GameData): number {
-  return queue.reduce((s, q) => s + (data.troops[q.troop]?.housing ?? 0), 0);
+  return queue.reduce((s, q) => s + (isTroopId(data, q.troop) ? data.troops[q.troop].housing : 0), 0);
 }
 
 /** Highest finished Burrow Barracks level (0 if none). */
@@ -217,7 +219,11 @@ function notePaid(state: VillageState, item: TrainingItem): void {
  * (`armyPaid`) shrinks in proportion, so it always describes the warriors still there. Mutates.
  */
 export function takeFromArmy(state: VillageState, troop: string, n: number): void {
+  // FUZ-1 (blueprint 2026-11-27): only an own key with a whole, positive count leaves the army. An inherited name
+  // (`hasOwnProperty`) with a string count used to store NaN as that warrior's count.
+  if (!Object.hasOwn(state.army, troop) || !Number.isInteger(n) || n <= 0) return;
   const have = state.army[troop] ?? 0;
+  if (!Number.isInteger(have)) return;
   const take = Math.max(0, Math.min(have, n));
   const row = state.armyPaid?.[troop];
   if (row && take > 0) {
