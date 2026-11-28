@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { BattleSetup } from '../../../src/gameplay/sim/battle/types';
+import { calendarEndsWithLook, calendarView } from '../../../src/gameplay/sim/calendar';
 import { taskEligible } from '../../../src/gameplay/sim/pass';
 import { deserialize, serialize, validateVillage } from '../../../src/gameplay/sim/save';
 import { trialBase, trialCatchUpTier } from '../../../src/gameplay/sim/trials';
@@ -40,6 +41,21 @@ describe('DATA-1: a Trial catch-up clear counts every tier it passed', () => {
     // The tasks' progress (count minus baseline) is what it was: 0 today, 1 this week.
     expect(back.stats.trialsCleared - back.tasks.dayBaseline.trialsCleared).toBe(0);
     expect(back.stats.trialsCleared - back.tasks.weekBaseline.trialsCleared).toBe(1);
+  });
+});
+
+describe('DATA-3: the calendar promises a look on day 28 only while day 28 gives one', () => {
+  it('a look until every look is owned, then Jade and no promise', () => {
+    const { state, clock } = newGame();
+    const def = data.daily.calendar!;
+    const first = calendarView(state, clock.now(), 1, data)!;
+    expect(calendarEndsWithLook(first)).toBe(true);
+    const s = structuredClone(state);
+    s.calendar = { claimed: 0, lastDay: -1, cycles: 6 };
+    s.cosmetics.owned = [...s.cosmetics.owned, ...def.days.flatMap((d) => (d.skin ? [d.skin] : [])), ...(def.skins ?? [])];
+    const late = calendarView(s, clock.now(), 1, data)!;
+    expect(late.days.at(-1)!.reward).toEqual({ moonstones: def.repeatJade });
+    expect(calendarEndsWithLook(late)).toBe(false);
   });
 });
 

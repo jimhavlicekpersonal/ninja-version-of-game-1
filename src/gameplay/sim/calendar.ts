@@ -83,6 +83,14 @@ export function calendarView(state: VillageState, now: number, hall: number, dat
   return { next: c.claimed + 1, ready: c.lastDay < localDayIndex(state, now, data), days, nextAt: nextLocalDayAt(state, now, data) };
 }
 
+/**
+ * DATA-3 (blueprint 2026-11-27): does the last day of this cycle give a Keep look? From the seventh cycle (every look
+ * owned) it gives Jade, and the calendar must not keep promising a look.
+ */
+export function calendarEndsWithLook(view: CalendarView): boolean {
+  return Boolean(view.days.at(-1)?.reward.skin);
+}
+
 /** Claim today's calendar day. Returns what to grant (the caller grants it), or an error. Mutates the calendar only. */
 export function claimCalendarDay(state: VillageState, now: number, hall: number, data: GameData): { day: number; reward: Cost & { skin?: string } } | { error: string } {
   const def = data.daily.calendar;

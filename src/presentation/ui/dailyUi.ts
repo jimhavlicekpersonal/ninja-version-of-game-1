@@ -13,7 +13,7 @@ import { contractEndsAt, contractFor } from '../../gameplay/sim/carry';
 import { goalEventViews } from '../../gameplay/sim/goalEvents';
 import type { BaseLayout } from '../../gameplay/sim/battle/types';
 import { dayIndex } from '../../gameplay/sim/pass';
-import { calendarView } from '../../gameplay/sim/calendar';
+import { calendarEndsWithLook, calendarView } from '../../gameplay/sim/calendar';
 import { calendarWindows } from './growthUi';
 import { dailyChestOverflowRisk, hallLevel } from '../../gameplay/sim/village';
 import type { Cost } from '../../gameplay/sim/types';
@@ -79,7 +79,11 @@ export class DailyUi {
     } else {
       actions.append(h('p', { class: 'muted' }, t('calendar.next', { time: formatDuration(view.nextAt - now) })));
     }
-    wrap.append(h('h3', {}, t('calendar.title')), h('p', { class: 'muted small' }, t('calendar.about')), grid, actions);
+    // DATA-3 (blueprint 2026-11-27): the note ends "Day 28 gives a Keep look", so it shows only while day 28 does.
+    // Once every look is owned, day 28's own tile shows its Jade (no new sentence, so no language loses its readiness).
+    wrap.append(h('h3', {}, t('calendar.title')));
+    if (calendarEndsWithLook(view)) wrap.append(h('p', { class: 'muted small' }, t('calendar.about')));
+    wrap.append(grid, actions);
     return wrap;
   }
 
