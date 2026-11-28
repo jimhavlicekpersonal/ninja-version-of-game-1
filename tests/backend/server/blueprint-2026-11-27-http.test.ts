@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { Routes } from '../../../src/backend/net/protocol';
 import { scrubUrl } from '../../../src/backend/analytics/sentryEnvelope';
 import { redactUrl } from '../../../server/app';
+import { checkConfig } from '../../../server/config';
+import { APPLE_ROOT_CA_G3_SHA256 } from '../../../server/payments/apple';
 import { setup } from './httpHarness';
 
 describe('API-6: the no-sign-in forms count per IPv6 /48 too', () => {
@@ -68,6 +70,20 @@ describe('API-11: response headers and the crash-report path', () => {
     expect(scrubUrl('/v1/replays/shared/ABCDEFGHJK')).toBe('/v1/replays/shared/[redacted]');
     expect(scrubUrl('/v1/me')).toBe('/v1/me');
     expect(redactUrl('/v1/replays/shared/ABCDEFGHJK')).toBe('/v1/replays/shared/[redacted]');
+  });
+});
+
+describe("REPO-11: production never trusts a root other than Apple's", () => {
+  const prod = { DEPLOY_ENV: 'production', DATABASE_URL: 'postgres://db.internal/k?sslmode=verify-full', ADMIN_TOKENS: `ann:${'a'.repeat(32)}`, CORS_ORIGIN: 'https://game.example', TRUST_PROXY: '1' };
+  const testRoot = 'ab'.repeat(32);
+  it('another root fingerprint is an error in production and a warning on staging; Apple\'s own passes', () => {
+    expect(checkConfig({ ...prod, APPLE_ROOT_CA_SHA256: testRoot }).errors.join('\n')).toMatch(/APPLE_ROOT_CA_SHA256/);
+    expect(checkConfig({ ...prod, APPLE_ROOT_CA_SHA256: `${APPLE_ROOT_CA_G3_SHA256},${testRoot}` }).errors.join('\n')).toMatch(/APPLE_ROOT_CA_SHA256/);
+    expect(checkConfig({ ...prod, APPLE_ROOT_CA_SHA256: APPLE_ROOT_CA_G3_SHA256.toUpperCase().replace(/(..)/g, '$1:').slice(0, -1) }).errors.join('\n')).not.toMatch(/APPLE_ROOT_CA_SHA256/);
+    expect(checkConfig({ ...prod }).errors.join('\n')).not.toMatch(/APPLE_ROOT_CA_SHA256/);
+    const staging = checkConfig({ DEPLOY_ENV: 'staging', APPLE_ROOT_CA_SHA256: testRoot });
+    expect(staging.errors.join('\n')).not.toMatch(/APPLE_ROOT_CA_SHA256/);
+    expect(staging.warnings.join('\n')).toMatch(/APPLE_ROOT_CA_SHA256/);
   });
 });
 
