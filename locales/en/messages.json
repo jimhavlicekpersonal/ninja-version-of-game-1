@@ -1996,6 +1996,7 @@
   "srv.alliance.missing": "That Alliance does not exist.",
   "srv.alliance.empty": "That Alliance is empty.",
   "srv.alliance.full": "That Alliance is full.",
+  "srv.alliance.join_cooldown": "You can join or found an Alliance again {date}.",
   "srv.alliance.ask_soon": "You can ask again soon.",
   "srv.alliance.lodge_first": "Build an Alliance Lodge with free space first.",
   "srv.alliance.request_gone": "That request is gone.",

@@ -90,6 +90,7 @@ export class PgPlayers extends PgBase implements PlayerStore {
       staff: 'staff',
       duelBase: 'duel_base',
       squadLeftAt: 'squad_left_at',
+      groveLeftAt: 'grove_left_at',
       rulesVersion: 'rules_version',
       rulesAcceptedAt: 'rules_accepted_at',
       lateReports: 'late_reports',

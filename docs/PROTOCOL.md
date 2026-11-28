@@ -460,6 +460,10 @@ Closure record: `docs/store/WORLDWIDE_AUDIT.md` "2026-11-20 security audit". Tes
 - **Duel reports (SECR-03).** `POST /v1/duels` follows the other report kinds: a server-held village reporting warriors it does not have gets `400 bad_request` (`pvp.fewer_troops`) before any re-simulation, and a refused report counts against the ticket, so after `MAX_TICKET_FAILURES` (3) the ticket answers `409 conflict` (`battle.already_reported`). Existing codes.
 - **Reversing raids (SECR-02, staff API).** `POST /admin/v1/players/:id/reverse-raids` marks each raid it reverses (`reversed_attacks`, migration 0049, filled from earlier `reverse-raids` staff log rows) in the same transaction as the honor it gives back, with the players locked; a raid is reversed once whatever follows in the staff log, two runs at once apply once, and every raid in the window is read (in pages, not only the newest 500). Same shape.
 
+## Blueprint audit 2026-11-27, API lane (behaviour only, additive, no protocol bump; `docs/audit/blueprint-2026-11-27/FINDINGS.md`)
+
+- **Alliance churn (API-1).** After leaving an Alliance a player waits `ALLIANCE_REJOIN_MINUTES` (30) before `POST /v1/groves/:id/join` or `POST /v1/groves` succeeds: `429 cooldown`, code `alliance.join_cooldown` with `date` (`players.grove_left_at`, migration 0050). Both routes carry the `moderation` rate rule (30 an hour with reports and blocks). A member who leaves within `ALLIANCE_QUIET_LEAVE_MINUTES` (10) of joining leaves no "left" line. `GET /v1/grove/chat?after=<cursor>` (and the Gang chat) now returns the **oldest** 100 rows after the cursor, so a poll never skips rows; the next poll with the new cursor gets the rest. Without a cursor it is still the newest 100. Same shape.
+
 ## Server-owned village (beta)
 
 | | request | response |

@@ -15,11 +15,27 @@ import { checkChatAllowed, ageBandOf } from './age';
 import { withholdForReader } from './compliance';
 import { maxReinforcementAt } from './pvp';
 import { applyServerResult, hasServerVillage, requireHeldVillage } from './village';
-import { fail, requireFeature } from './errors';
+import { fail, requireFeature, utcDate } from './errors';
 
 
 /** Longest chat message accepted (the game's input allows 160 characters). */
 export const CHAT_MAX_CHARS = 200;
+
+/**
+ * Blueprint audit 2026-11-27 (API-1): after leaving an Alliance, a player waits this long before joining or
+ * founding one (Gangs wait 24 hours), so one account cannot churn join and leave lines into any chat.
+ */
+export const ALLIANCE_REJOIN_MINUTES = 30;
+/** A member who leaves within this many minutes of joining leaves no "left" line (API-1: no churn lines). */
+export const ALLIANCE_QUIET_LEAVE_MINUTES = 10;
+/** Most chat rows one answer carries; a cursor pages forward through the rest (API-1: none are dropped). */
+export const CHAT_PAGE = 100;
+
+/** Refuse a join or a new Alliance while the player's rejoin wait runs (API-1). */
+function checkRejoinWait(ctx: ServerContext, me: Player): void {
+  const at = (me.groveLeftAt ?? 0) + ALLIANCE_REJOIN_MINUTES * MIN;
+  if (at > ctx.now()) throw fail(429, 'cooldown', 'alliance.join_cooldown', { date: utcDate(at, 22) });
+}
 
 export function maxMembers(ctx: ServerContext): number {
   return ctx.data.social.membersMax;
@@ -76,6 +92,7 @@ export async function listGroves(ctx: ServerContext, me: Player, query: string):
 export async function createGrove(ctx: ServerContext, me: Player, name: unknown): Promise<GroveView> {
   requireRules(ctx, me);
   if (await ctx.repo.getMembership(me.id)) throw fail(409, 'already_in_grove', 'alliance.leave_first');
+  checkRejoinWait(ctx, me);
   const clean = chosenName(name, ctx);
   const colors = ctx.data.social.colors;
   const grove: Grove = { id: ctx.uuid(), name: clean, color: colors[Math.floor(ctx.random() * colors.length)], createdAt: ctx.now() };
@@ -88,6 +105,7 @@ export async function createGrove(ctx: ServerContext, me: Player, name: unknown)
 
 export async function joinGrove(ctx: ServerContext, me: Player, id: string): Promise<GroveView> {
   if (await ctx.repo.getMembership(me.id)) throw fail(409, 'already_in_grove', 'alliance.leave_first');
+  checkRejoinWait(ctx, me);
   const grove = await ctx.repo.getGrove(String(id));
   if (!grove) throw fail(404, 'not_found', 'alliance.missing');
   const rows = await ctx.repo.members(grove.id);
@@ -106,11 +124,12 @@ export async function joinGrove(ctx: ServerContext, me: Player, id: string): Pro
 
 /** `quiet`: the player is deleting their account, so the notice does not name them. */
 export async function leaveGrove(ctx: ServerContext, me: Player, opts: { quiet?: boolean } = {}): Promise<void> {
-  const { grove, role } = await requireGrove(ctx, me);
+  const { grove, role, joinedAt } = await requireGrove(ctx, me);
   await ctx.repo.removeMember(grove.id, me.id);
-  await ctx.repo.updatePlayer(me.id, { groveId: null });
+  await ctx.repo.updatePlayer(me.id, { groveId: null, groveLeftAt: ctx.now() });
   await ctx.repo.closeRequestsOf(me.id);
-  await system(ctx, grove.id, opts.quiet ? 'A member left the Alliance.' : `${isolateName(me.name)} left the Alliance.`);
+  // API-1: a short stay leaves no line (a leader's hand-over below is still announced).
+  if (ctx.now() - joinedAt >= ALLIANCE_QUIET_LEAVE_MINUTES * MIN || role === 'Leader') await system(ctx, grove.id, opts.quiet ? 'A member left the Alliance.' : `${isolateName(me.name)} left the Alliance.`);
   if (role === 'Leader') {
     // Hand leadership to the longest-serving member.
     const rest = (await ctx.repo.members(grove.id)).sort((a, b) => (a.role === 'Elder' ? 0 : 1) - (b.role === 'Elder' ? 0 : 1) || a.joinedAt - b.joinedAt);
@@ -138,7 +157,8 @@ export async function chat(ctx: ServerContext, me: Player, after: string | undef
 export async function chatIn(ctx: ServerContext, me: Player, scopeId: string, after: string | undefined): Promise<ChatResponse> {
   const grove = { id: scopeId };
   const afterSeq = Number(after ?? 0) || 0;
-  const rows = await ctx.repo.chatAfter(grove.id, afterSeq, 100);
+  // API-1: with a cursor, the oldest rows after it (the next poll gets the rest); without one, the newest.
+  const rows = await ctx.repo.chatAfter(grove.id, afterSeq, CHAT_PAGE, afterSeq > 0 ? 'oldest' : 'newest');
   const cursor = rows.length ? String(rows[rows.length - 1].seq) : String(afterSeq);
   // Players the caller blocked are not shown to them; hidden messages are not shown to anyone.
   const blocked = await blockedIds(ctx, me);

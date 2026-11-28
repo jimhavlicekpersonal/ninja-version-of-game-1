@@ -333,7 +333,8 @@ export interface SocialStore {
   // chat
   addChat(row: Omit<ChatRow, 'seq'>): Promise<ChatRow>;
   /** Messages after the cursor, without hidden ones. */
-  chatAfter(groveId: string, afterSeq: number, limit: number): Promise<ChatRow[]>;
+  /** Chat rows after `afterSeq`, in order: the `limit` newest (default) or, to page forward, the `limit` oldest. */
+  chatAfter(groveId: string, afterSeq: number, limit: number, from?: 'newest' | 'oldest'): Promise<ChatRow[]>;
   recentChatCount(playerId: string, since: number): Promise<number>;
   getChat(id: string): Promise<ChatRow | null>;
   setChatHidden(id: string, hidden: boolean): Promise<void>;

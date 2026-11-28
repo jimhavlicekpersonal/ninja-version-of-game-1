@@ -53,8 +53,9 @@ export class MemoryAlliances extends MemoryBase {
     this.chatRows.push(full);
     return clone(full);
   }
-  async chatAfter(groveId: string, afterSeq: number, limit: number): Promise<ChatRow[]> {
-    return this.chatRows.filter((c) => c.groveId === groveId && c.seq > afterSeq && !c.hidden).slice(-limit).map(clone);
+  async chatAfter(groveId: string, afterSeq: number, limit: number, from: 'newest' | 'oldest' = 'newest'): Promise<ChatRow[]> {
+    const rows = this.chatRows.filter((c) => c.groveId === groveId && c.seq > afterSeq && !c.hidden);
+    return (from === 'oldest' ? rows.slice(0, limit) : rows.slice(-limit)).map(clone);
   }
   async getChat(id: string): Promise<ChatRow | null> {
     const c = this.chatRows.find((x) => x.id === id);

@@ -72,7 +72,8 @@ export class PgAlliances extends PgBase {
     return toChat(r[0]);
   }
 
-  async chatAfter(groveId: string, afterSeq: number, limit: number): Promise<ChatRow[]> {
+  async chatAfter(groveId: string, afterSeq: number, limit: number, from: 'newest' | 'oldest' = 'newest'): Promise<ChatRow[]> {
+    if (from === 'oldest') return (await this.rows('select * from grove_chat where grove_id = $1 and seq > $2 and not hidden order by seq limit $3', [groveId, afterSeq, limit])).map(toChat);
     const r = await this.rows('select * from grove_chat where grove_id = $1 and seq > $2 and not hidden order by seq desc limit $3', [groveId, afterSeq, limit]);
     return r.map(toChat).reverse();
   }
