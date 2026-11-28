@@ -4,12 +4,16 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { BattleSetup } from '../../../src/gameplay/sim/battle/types';
-import { calendarEndsWithLook, calendarView } from '../../../src/gameplay/sim/calendar';
+import { calendarEndsWithLook, calendarView, localDayIndex } from '../../../src/gameplay/sim/calendar';
 import { taskEligible } from '../../../src/gameplay/sim/pass';
 import { deserialize, serialize, validateVillage } from '../../../src/gameplay/sim/save';
 import { trialBase, trialCatchUpTier } from '../../../src/gameplay/sim/trials';
 import type { VillageState } from '../../../src/gameplay/sim/types';
-import { applyCommand, trialBattleSeed, type Command } from '../../../src/gameplay/sim/village';
+import { advance, applyCommand, createNewVillage, trialBattleSeed, type Command } from '../../../src/gameplay/sim/village';
+import { computeOfflineProgress } from '../../../src/gameplay/sim/offline';
+import { chestReady } from '../../../src/gameplay/sim/daily';
+import { collectorAmount } from '../../../src/gameplay/sim/resources';
+import { stipendStatus } from '../../../src/gameplay/sim/stipend';
 import { data, entryDeployments, newGame } from './helpers';
 
 describe('DATA-1: a Trial catch-up clear counts every tier it passed', () => {
@@ -56,6 +60,72 @@ describe('DATA-3: the calendar promises a look on day 28 only while day 28 gives
     const late = calendarView(s, clock.now(), 1, data)!;
     expect(late.days.at(-1)!.reward).toEqual({ moonstones: def.repeatJade });
     expect(calendarEndsWithLook(late)).toBe(false);
+  });
+});
+
+describe('TIME-1: a session with the device date a year ahead, then corrected, does not freeze the village', () => {
+  const D = 86_400_000;
+  it('chest, calendar, stipend, collectors, the upgrade started then and the task day all work the next real day', () => {
+    const t0 = Date.UTC(2026, 10, 20, 9, 0, 0);
+    let s = createNewVillage(t0, data);
+    s = { ...s, resources: { ...s.resources, moonstones: 500 }, profile: { ...s.profile, under18: false, ageBand: 'adult' } };
+    let placed = false;
+    for (let x = 1; x < data.economy.mapSize - 3 && !placed; x++) {
+      for (let y = 1; y < data.economy.mapSize - 3 && !placed; y++) {
+        const r = applyCommand(s, { type: 'place', buildingType: 'acorn_orchard', x, y }, t0, data);
+        if (r.ok) {
+          s = r.state;
+          placed = true;
+        }
+      }
+    }
+    expect(placed).toBe(true);
+    s = advance(s, t0 + 3_600_000, data).state;
+    const run = (st: VillageState, cmd: Command, at: number) => {
+      const r = applyCommand(st, cmd, at, data);
+      if (!r.ok) throw new Error(`${cmd.type}: ${r.message}`);
+      return r.state;
+    };
+    let now = t0 + D;
+    s = computeOfflineProgress(s, now, data, { botRaids: false }).state;
+    s = run(s, { type: 'openDailyChest', entropy: 1 }, now);
+    s = run(s, { type: 'claimCalendar' }, now);
+    s = run(s, { type: 'grantPurchase', productId: 'clan_stipend', transactionId: 't1', verified: true }, now);
+    s = run(s, { type: 'claimStipend' }, now);
+    // Day 3: the device date is a year ahead for one session.
+    const wrong = t0 + 2 * D + 365 * D;
+    s = computeOfflineProgress(s, wrong, data, { botRaids: false }).state;
+    s = run(s, { type: 'openDailyChest', entropy: 2 }, wrong);
+    s = run(s, { type: 'claimCalendar' }, wrong);
+    s = run(s, { type: 'claimStipend' }, wrong);
+    const mint = s.buildings.find((b) => b.type === 'acorn_orchard')!;
+    const c = applyCommand(s, { type: 'collect', id: mint.id }, wrong, data);
+    if (c.ok) s = c.state;
+    s = run(s, { type: 'upgrade', id: mint.id }, wrong);
+    const buildMs = s.buildings.find((b) => b.id === mint.id)!.upgrade!.endsAt - wrong;
+    // The date is corrected; the next real day.
+    now = t0 + 3 * D;
+    const back = computeOfflineProgress(s, now, data, { botRaids: false });
+    s = back.state;
+    expect(back.summary.clockBackMs).toBeGreaterThan(300 * D);
+    // What that session claimed counts for today (nothing is paid twice); tomorrow everything is ready again,
+    // where it used to stay locked for the whole year.
+    const tomorrow = now + D;
+    expect(chestReady(s, tomorrow, data)).toBe(true);
+    expect(calendarView(s, tomorrow, 1, data)!.ready).toBe(true);
+    expect(stipendStatus(s, tomorrow, data).claimable).toBe(true);
+    const m2 = s.buildings.find((b) => b.id === mint.id)!;
+    expect(m2.upgrade === null || m2.upgrade.endsAt <= now + buildMs).toBe(true);
+    expect(collectorAmount(m2, now + D, data)).toBeGreaterThan(0);
+    expect(s.tasks.day).toBeLessThanOrEqual(localDayIndex(s, now, data));
+    expect(s.lastSeenAt).toBe(now);
+    expect(() => run(s, { type: 'openDailyChest', entropy: 3 }, tomorrow)).not.toThrow();
+  });
+
+  it('a village seen a few minutes ahead (clock drift) is left alone', () => {
+    const { state, clock } = newGame();
+    const s = { ...structuredClone(state), lastSeenAt: clock.now() + 60_000 };
+    expect(computeOfflineProgress(s, clock.now(), data, { botRaids: false }).summary.clockBackMs).toBeUndefined();
   });
 });
 
