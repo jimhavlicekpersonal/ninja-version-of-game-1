@@ -55,6 +55,8 @@ export const METRIC_HELP: Record<string, string> = {
   tk_chat_contacts_removed_total: 'Chat messages replaced by the server contact check (links or contacts written around the shared filter; C25).',
   tk_retention_runs_total: 'Retention runs finished (alert RetentionStalled when none for a day; backend A18).',
   tk_retention_rows_total: 'Rows deleted by retention, by table (backend A18).',
+  tk_account_deletions_total: 'Account deletions (player, staff and dormant), by result (ok, error; blueprint DB-1).',
+  tk_account_deletion_ms: 'Time one account deletion transaction took in milliseconds (blueprint DB-1; alert AccountDeletionSlow).',
   tk_dormant_accounts_deleted_total: 'Dormant anonymous accounts deleted (DORMANT_ACCOUNT_DAYS; backend A23).',
   tk_village_replay_conflicts_total: 'Command batches with battles replayed off the request thread whose village changed before they were written (replayed again; backend A3).',
   tk_store_notifications_total: 'App Store notifications by result (applied, duplicate, out_of_order; backend A29).',

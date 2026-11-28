@@ -152,3 +152,20 @@ groups:
         annotations:
           runbook_url: 'https://github.com/jimhavlicekpersonal/ninja-version-of-game-1/blob/main/docs/ops/RUNBOOK.md#resimbusy'
           summary: 'Battle reports are refused with 503 busy: the re-simulation workers are saturated (scale instances or RESIM_WORKERS).'
+
+      # Blueprint DB-1: account deletion failing (statement timeout, a lock) breaks a store and legal requirement.
+      - alert: AccountDeletionFailing
+        expr: sum(increase(tk_account_deletions_total{result="error"}[1h])) > 0
+        labels: { severity: page, team: server }
+        annotations:
+          runbook_url: 'https://github.com/jimhavlicekpersonal/ninja-version-of-game-1/blob/main/docs/ops/RUNBOOK.md#accountdeletionfailing'
+          summary: 'An account deletion failed and rolled back in the last hour (players, staff or the dormant job): deletion is an App Store, Google Play and GDPR requirement.'
+
+      # Blueprint DB-1: deletions getting slower (a missing index, a table that is never pruned).
+      - alert: AccountDeletionSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(tk_account_deletion_ms_bucket[6h]))) > 2500
+        for: 1h
+        labels: { severity: warn, team: server }
+        annotations:
+          runbook_url: 'https://github.com/jimhavlicekpersonal/ninja-version-of-game-1/blob/main/docs/ops/RUNBOOK.md#accountdeletionslow'
+          summary: '95% of account deletions take longer than 2.5 s: the deletion is heading for the 30 s statement timeout (EXPLAIN the deletePlayer statements).'

@@ -9,6 +9,9 @@ import { contentHash } from '../../contentHash';
 import { PgBase, dbOf } from './base';
 import { skeletonOfKey } from '../../../src/backend/net/names';
 
+/** A literal for LIKE (default escape character backslash). */
+const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
 export class PgPlayers extends PgBase implements PlayerStore {
   async createPlayer(p: Player): Promise<void> {
     await this.db.query(
@@ -222,12 +225,18 @@ export class PgPlayers extends PgBase implements PlayerStore {
       // Legacy plain names and names wrapped in bidi isolates are both removed.
       const notices = nameNoticePatterns(name);
       await q(
+        // DB-1: `like` with an escaped prefix (not starts_with) so grove_chat_system_text_idx finds the lines.
         `delete from grove_chat where kind = 'system' and player_id is null
-           and (text = any($1::text[]) or starts_with(text, $2) or starts_with(text, $3))`,
-        [notices.exact, ...notices.prefixes],
+           and (text = any($1::text[]) or text like $2 or text like $3)`,
+        [notices.exact, ...notices.prefixes.map((p) => `${likeEscape(p)}%`)],
       );
       const giftNote = ` to ${name}.`;
-      await q(`update grove_chat set text = left(text, length(text) - length($1)) || $2 where kind = 'donation' and right(text, length($1)) = $1`, [giftNote, ` to ${D.name}.`]);
+      // DB-1: gift lines by their ending, read reversed (grove_chat_donation_tail_idx); the right() check stays exact.
+      await q(
+        `update grove_chat set text = left(text, length(text) - length($1)) || $2
+         where kind = 'donation' and reverse(text) like $3 and right(text, length($1)) = $1`,
+        [giftNote, ` to ${D.name}.`, `${likeEscape([...giftNote].reverse().join(''))}%`],
+      );
       await q('delete from donations where to_id = $1', [id]);
       await q('update donations set from_id = $2, from_name = $3 where from_id = $1', [id, D.id, D.name]);
       await q('delete from troop_requests where player_id = $1', [id]);
@@ -240,7 +249,7 @@ export class PgPlayers extends PgBase implements PlayerStore {
              then e || jsonb_build_object('playerId', null, 'name', $2::text, 'base', (e->'base') || jsonb_build_object('name', $2::text))
              else e end order by i)
            from jsonb_array_elements(roster) with ordinality as x(e, i))
-         where roster @> jsonb_build_array(jsonb_build_object('playerId', $1::text))`,
+         where jsonb_path_query_array(roster, '$[*].playerId') @> jsonb_build_array($1::text)`,
         [id, D.name],
       );
       // Blocks either way and their own reports go; reports about them close, without the evidence text.
@@ -265,14 +274,15 @@ export class PgPlayers extends PgBase implements PlayerStore {
       await q('delete from duel_challenges where from_id = $1 or to_id = $1', [id]);
       await q('delete from squad_members where player_id = $1', [id]);
       await q('delete from squad_invites where to_id = $1 or from_id = $1', [id]);
-      // Gang War rosters keep the base (the war's score depends on it) without the player.
-      for (const side of ['a', 'b']) {
+      // Gang War rosters keep the base (the war's score depends on it) without the player. DB-1: the side is written
+      // into the statement so the roster id indexes (squad_wars_a/b_roster_ids_idx, migration 0050) match.
+      for (const side of ['a', 'b'] as const) {
         await q(
           `update squad_wars set record = jsonb_set(record, $3::text[], (
              select jsonb_agg(case when e->>'playerId' = $1 then e || jsonb_build_object('playerId', null, 'name', $2::text) else e end order by i)
-             from jsonb_array_elements(record->$4->'roster') with ordinality as x(e, i)))
-           where record->$4->'roster' @> jsonb_build_array(jsonb_build_object('playerId', $1::text))`,
-          [id, D.name, `{${side},roster}`, side],
+             from jsonb_array_elements(record->'${side}'->'roster') with ordinality as x(e, i)))
+           where jsonb_path_query_array(record, '$.${side}.roster[*].playerId') @> jsonb_build_array($1::text)`,
+          [id, D.name, `{${side},roster}`],
         );
       }
       await q('delete from squad_war_claims where player_id = $1', [id]);
