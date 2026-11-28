@@ -153,7 +153,7 @@ export function clientRequestId(h: unknown): string | null {
 export function redactUrl(url: string): string {
   const q = url.indexOf('?');
   let path = q < 0 ? url : url.slice(0, q);
-  path = path.replace(/^(\/v1\/players\/code\/)[^/?#]+/i, '$1[redacted]');
+  path = path.replace(/^(\/v1\/players\/code\/|\/v1\/replays\/shared\/)[^/?#]+/i, '$1[redacted]');
   if (q < 0) return path;
   const params = url
     .slice(q + 1)
@@ -308,6 +308,9 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
     reply.header('Access-Control-Max-Age', '86400');
     reply.header('Access-Control-Expose-Headers', 'retry-after, x-request-id, x-client-request-id');
     reply.header('x-request-id', req.id);
+    // Blueprint audit 2026-11-27 (API-11): no content sniffing anywhere; API answers (account data) never cached.
+    reply.header('X-Content-Type-Options', 'nosniff');
+    if (routedPath(req).startsWith('/v1/')) reply.header('Cache-Control', 'no-store');
     const clientId = clientRequestId(req.headers['x-request-id']);
     if (clientId) {
       reply.header('x-client-request-id', clientId);
@@ -414,7 +417,10 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
     }
     const rules = (req.routeOptions?.config as RateConfig | undefined)?.rate;
     for (const rule of rules === undefined ? [] : Array.isArray(rules) ? rules : [rules]) {
-      d = await limiter.hit(rule, rule === 'register' || rule === 'deletionRequest' || rule === 'villageImport' || rule === 'stats' || rule === 'nonce' || rule === 'complaint' ? ip : who, t);
+      // Blueprint audit 2026-11-27 (API-9): a token that is not a player's (made up, revoked, suspended) gets no
+      // bucket of its own on a route rule: it counts against the address, as a caller without a token does.
+      const routeWho = who.startsWith('p:') ? who : ip;
+      d = await limiter.hit(rule, rule === 'register' || rule === 'deletionRequest' || rule === 'villageImport' || rule === 'stats' || rule === 'nonce' || rule === 'complaint' ? ip : routeWho, t);
       if (!d.ok) return tooMany(reply, d, rule === 'battle' ? 'rate.battle' : rule === 'lookup' || rule === 'lookupDay' ? 'rate.lookup' : 'rate.other', rule);
       // Beast Mode SEC-15: registrations from IPv6 also count against their /48 (API-6: so do the no-sign-in forms).
       const wide = WIDE_RULES[rule];
@@ -525,7 +531,7 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
     metrics.count('tk_errors_total', { code: status >= 500 ? 'server_error' : 'bad_request' });
     if (status >= 500) {
       req.log.error(err);
-      opts.sentry?.capture(err, { tags: { route: req.routeOptions?.url ?? 'unmatched' }, request: { method: req.method, url: req.url } });
+      opts.sentry?.capture(err, { tags: { route: req.routeOptions?.url ?? 'unmatched' }, request: { method: req.method, url: redactUrl(req.url) } });
     }
     // Malformed JSON, oversized bodies and the like; details only for client errors.
     // Malformed requests keep Fastify's English and no code (the game shows its own fallback).

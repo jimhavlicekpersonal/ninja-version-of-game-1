@@ -5,6 +5,8 @@
 import { connect } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { Routes } from '../../../src/backend/net/protocol';
+import { scrubUrl } from '../../../src/backend/analytics/sentryEnvelope';
+import { redactUrl } from '../../../server/app';
 import { setup } from './httpHarness';
 
 describe('API-6: the no-sign-in forms count per IPv6 /48 too', () => {
@@ -37,6 +39,35 @@ describe('API-8: stored idempotent answers have a size and a count limit', () =>
     expect(again.body).toEqual(first.body);
     for (let i = 0; i < 10; i++) await put(`k-${i}`);
     expect(rows.size).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('API-9: open-route limits follow the address when the token is not a player', () => {
+  it('a made-up bearer token per request does not get a fresh bucket', async () => {
+    const s = setup();
+    const statuses: number[] = [];
+    for (let i = 0; i < 40; i++) statuses.push((await s.call('GET', '/v1/replays/shared/ABCDEFGHJK', `made-up-${i}`, undefined, { ip: '198.51.100.7' })).status);
+    expect(statuses.filter((x) => x === 429).length).toBeGreaterThanOrEqual(10);
+    // A real player keeps their own bucket.
+    const me = await s.register('Viewer', '198.51.100.8');
+    expect((await s.call('GET', '/v1/replays/shared/ABCDEFGHJK', me.token, undefined, { ip: '198.51.100.7' })).status).not.toBe(429);
+  });
+});
+
+describe('API-11: response headers and the crash-report path', () => {
+  it('API answers carry nosniff and no-store', async () => {
+    const s = setup();
+    const me = await s.register('Header');
+    const r = await s.call('GET', '/v1/me', me.token);
+    expect(r.headers['x-content-type-options']).toBe('nosniff');
+    expect(r.headers['cache-control']).toBe('no-store');
+  });
+
+  it('friend and share codes in the path never reach a crash report', () => {
+    expect(scrubUrl('/v1/players/code/KAGE-7Q4M2K?x=1')).toBe('/v1/players/code/[redacted]');
+    expect(scrubUrl('/v1/replays/shared/ABCDEFGHJK')).toBe('/v1/replays/shared/[redacted]');
+    expect(scrubUrl('/v1/me')).toBe('/v1/me');
+    expect(redactUrl('/v1/replays/shared/ABCDEFGHJK')).toBe('/v1/replays/shared/[redacted]');
   });
 });
 
