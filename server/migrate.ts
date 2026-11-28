@@ -162,6 +162,26 @@ export async function migrationStatus(pool: SqlPool, migrations: Migration[]): P
   }
 }
 
+/**
+ * Blueprint DB-4: how long a migration statement may wait for a table lock. An `ALTER TABLE` queued behind a long
+ * reader (the nightly dump, a leaderboard scan) makes every later query on that table queue behind it, so the game
+ * stalls for as long as the reader runs. With a lock timeout the migration gives up instead, rolls back and tries
+ * again a little later; a release that still cannot get the lock fails (and can be run again) without an outage.
+ * `create index concurrently` waits without blocking anyone, so it has no lock timeout.
+ */
+export interface MigrationLockOptions {
+  lockTimeoutMs?: number;
+  /** Tries after the first one. */
+  lockRetries?: number;
+  retryDelayMs?: number;
+}
+export const MIGRATION_LOCK_TIMEOUT_MS = 5_000;
+export const MIGRATION_LOCK_RETRIES = 5;
+export const MIGRATION_LOCK_RETRY_DELAY_MS = 10_000;
+
+/** Postgres `lock_not_available`: the statement gave up waiting for a lock (lock_timeout). */
+const isLockTimeout = (e: unknown) => (e as { code?: string } | null)?.code === '55P03';
+
 /** Apply every pending migration in order; returns the names applied. Safe to run while other runners start. */
 export async function runMigrations(
   pool: SqlPool,
@@ -169,7 +189,23 @@ export async function runMigrations(
   now: () => number = Date.now,
   log: (msg: string) => void = () => {},
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  locks: MigrationLockOptions = {},
 ): Promise<string[]> {
+  const lockTimeoutMs = Math.max(1, Math.floor(locks.lockTimeoutMs ?? MIGRATION_LOCK_TIMEOUT_MS));
+  const retries = Math.max(0, Math.floor(locks.lockRetries ?? MIGRATION_LOCK_RETRIES));
+  const retryDelayMs = locks.retryDelayMs ?? MIGRATION_LOCK_RETRY_DELAY_MS;
+  /** Run `once`; on a lock timeout wait and run it again, up to `retries` more times. */
+  const withRetries = async (what: string, once: () => Promise<void>) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await once();
+      } catch (e) {
+        if (!isLockTimeout(e) || attempt >= retries) throw e;
+        log(`${what} waited ${lockTimeoutMs} ms for a table lock (a long reader?); trying again in ${retryDelayMs} ms…`);
+        await sleep(retryDelayMs);
+      }
+    }
+  };
   const client = await pool.connect();
   const done: string[] = [];
   try {
@@ -187,23 +223,37 @@ export async function runMigrations(
             for (const stmt of splitStatements(m.sql)) {
               const index = concurrentIndexName(stmt);
               if (index) await dropInvalidIndex(client, index, log);
-              await client.query(stmt);
+              // DB-4: a concurrent build waits without blocking anyone; other statements give up and retry.
+              await client.query(`set lock_timeout = ${index ? 0 : lockTimeoutMs}`);
+              await withRetries(`Migration ${m.name}`, async () => {
+                await client.query(stmt);
+              });
             }
+            await client.query('reset lock_timeout');
             await client.query('insert into schema_migrations (version, name, checksum, applied_at) values ($1, $2, $3, $4)', [m.version, m.name, m.checksum, now()]);
           } catch (e) {
+            await client.query('reset lock_timeout').catch(() => undefined);
             throw new Error(`Migration ${m.name} (no transaction) failed part way; its statements are idempotent, so fix the cause and run it again: ${(e as Error).message}`, { cause: e });
           }
           done.push(m.name);
           continue;
         }
-        await client.query('begin');
         try {
-          await client.query(m.sql);
-          await client.query('insert into schema_migrations (version, name, checksum, applied_at) values ($1, $2, $3, $4)', [m.version, m.name, m.checksum, now()]);
-          await client.query('commit');
+          await withRetries(`Migration ${m.name}`, async () => {
+            await client.query('begin');
+            try {
+              await client.query(`set local lock_timeout = ${lockTimeoutMs}`);
+              await client.query(m.sql);
+              await client.query('insert into schema_migrations (version, name, checksum, applied_at) values ($1, $2, $3, $4)', [m.version, m.name, m.checksum, now()]);
+              await client.query('commit');
+            } catch (e) {
+              await client.query('rollback');
+              throw e;
+            }
+          });
         } catch (e) {
-          await client.query('rollback');
-          throw new Error(`Migration ${m.name} failed and was rolled back: ${(e as Error).message}`, { cause: e });
+          const why = isLockTimeout(e) ? ` (no table lock after ${retries + 1} tries of ${lockTimeoutMs} ms: run the release again outside the backup window)` : '';
+          throw new Error(`Migration ${m.name} failed and was rolled back${why}: ${(e as Error).message}`, { cause: e });
         }
         done.push(m.name);
       }

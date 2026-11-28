@@ -27,6 +27,7 @@ function fakePool() {
         ran.push(...tx!.ran);
         tx = null;
       } else if (s === 'rollback') tx = null;
+      else if (/^(set( local)? lock_timeout|reset lock_timeout)/.test(s)) events.push(s);
       else if (s.startsWith('insert into schema_migrations')) tx!.rows.push({ version: String(params[0]), name: String(params[1]), checksum: String(params[2]) });
       else if (s.includes('FAIL')) throw new Error('syntax error at "FAIL"');
       else tx!.ran.push(s);
