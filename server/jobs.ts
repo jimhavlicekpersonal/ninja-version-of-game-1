@@ -32,7 +32,7 @@ export class LeaseLost extends Error {}
  * past its next scheduled start (a full lease from the last renewal skipped every other hourly run); long enough
  * that a run checking its lease between units of work keeps it.
  */
-export const LEASE_RENEW_MS = 5 * 60_000;
+const LEASE_RENEW_MS = 5 * 60_000;
 
 /** Jobs running in this process (by repo, holder and job name): a run still going at its next tick is not started again. */
 const running = new WeakMap<Repo, Set<string>>();

@@ -175,9 +175,9 @@ export interface MigrationLockOptions {
   lockRetries?: number;
   retryDelayMs?: number;
 }
-export const MIGRATION_LOCK_TIMEOUT_MS = 5_000;
-export const MIGRATION_LOCK_RETRIES = 5;
-export const MIGRATION_LOCK_RETRY_DELAY_MS = 10_000;
+const MIGRATION_LOCK_TIMEOUT_MS = 5_000;
+const MIGRATION_LOCK_RETRIES = 5;
+const MIGRATION_LOCK_RETRY_DELAY_MS = 10_000;
 
 /** Postgres `lock_not_available`: the statement gave up waiting for a lock (lock_timeout). */
 const isLockTimeout = (e: unknown) => (e as { code?: string } | null)?.code === '55P03';
