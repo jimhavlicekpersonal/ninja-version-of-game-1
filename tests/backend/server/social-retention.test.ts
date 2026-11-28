@@ -61,7 +61,7 @@ describe.each(repoFactories)('DB-9: retention of wars, pairings, name holds and 
     await repo.createGrove({ id: 'empty-new', name: 'Fresh', color: 'red', createdAt: t });
     const ann = await w.player('Ann');
     await repo.createGrove({ id: 'full', name: 'Full', color: 'red', createdAt: old });
-    await repo.addMember({ groveId: 'full', playerId: ann.id, role: 'leader', joinedAt: old, xp: 0 });
+    await repo.addMember({ groveId: 'full', playerId: ann.id, role: 'Leader', joinedAt: old, xp: 0 });
 
     const r = await w.core.prune();
     expect(r).toMatchObject({ raidPairings: 1, squadWars: 1, nameHolds: 1, groves: 1 });
