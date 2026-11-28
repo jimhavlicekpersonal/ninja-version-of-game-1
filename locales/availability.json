@@ -60,9 +60,9 @@
   "pt": {
     "coverage": 1,
     "ready": true,
-    "hash": "8eb32cbff209318f",
+    "hash": "e4ae44af3c435e08",
     "keys": 3311,
-    "path": "lang/pt-8eb32cbff209318f.json",
+    "path": "lang/pt-e4ae44af3c435e08.json",
     "boot": "lang/boot-pt-3179e5c4f4494aac.json",
     "namespaces": {
       "boot": {
@@ -660,9 +660,9 @@
   "ur": {
     "coverage": 1,
     "ready": true,
-    "hash": "0731468e265b6438",
+    "hash": "7c13eef721f3d7f8",
     "keys": 3311,
-    "path": "lang/ur-0731468e265b6438.json",
+    "path": "lang/ur-7c13eef721f3d7f8.json",
     "boot": "lang/boot-ur-2bff91f6390c078e.json",
     "namespaces": {
       "boot": {
