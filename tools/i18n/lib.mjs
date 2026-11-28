@@ -349,6 +349,8 @@ export function checkWorksheet(lang, ns, src, ws) {
     // LOC-3 (blueprint 2026-11-27): the game formats every number with Western digits (numberingSystem 'latn'), so text
     // with its own digits mixed two sets in one sentence (Bangla). Every script's own decimal digits fail.
     else if (nativeDigits(t)) errors.push(`${ns}: ${k} uses native digits (${nativeDigits(t)}); the game writes Western digits 0-9 in every language`);
+    // LOC-5 (blueprint 2026-11-27): right-to-left text reads from the right, so "from -> to" is written with \u2190.
+    if (lang.dir === 'rtl' && t.includes('\u2192')) errors.push(`${ns}: ${k} has a left-to-right arrow \u2192; right-to-left text writes \u2190`);
     if (missingPluralForms(lang.code, t).length) errors.push(`${ns}: ${k} has no ${missingPluralForms(lang.code, t).join(', ')} plural branch, so those counts get the wrong noun form`);
     // Ukrainian and Russian are separate translations; each refuses the other's own letters.
     if (lang.code === 'uk' && /[ыэъёЫЭЪЁ]/u.test(t)) errors.push(`${ns}: ${k} uses ${t.match(/[ыэъёЫЭЪЁ]/u)[0]}, a Russian letter; write Ukrainian (translate from English, never from Russian)`);
