@@ -409,8 +409,11 @@ export interface SocialStore {
   createWar(w: GangWar): Promise<void>;
   getWar(id: string): Promise<GangWar | null>;
   updateWar(id: string, patch: Partial<Pick<GangWar, 'a' | 'b' | 'notified'>>): Promise<void>;
-  /** Wars that have not ended at `now` (the reminder job). */
-  activeWars(now: number, limit: number): Promise<GangWar[]>;
+  /**
+   * Blueprint DB-10: wars that have not ended at `now` with a reminder due (the battle day has begun and was not
+   * announced, or `endingWindowMs` or less are left and that was not announced), soonest end first.
+   */
+  warsWithDueReminders(now: number, endingWindowMs: number, limit: number): Promise<GangWar[]>;
   /** Set `rated` once; false if it already was. */
   markWarRated(id: string): Promise<boolean>;
   /** The Gang's war that has not ended at `now`, if any. */
