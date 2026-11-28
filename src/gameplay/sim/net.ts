@@ -4,6 +4,7 @@
  * twice. Pure functions; the connection manager turns server answers into
  * commands that call these.
  */
+import { isTroopId } from './data';
 import { takeFromArmy } from './army';
 import { scaleReward } from './economy';
 import { addCapped, capacity } from './resources';
@@ -45,7 +46,7 @@ export function receiveDonations(state: VillageState, items: ServerDonation[], d
   for (const d of items) {
     if (state.net.donations.includes(d.id)) continue;
     state.net.donations.push(d.id);
-    const def = data.troops[d.troop];
+    const def = isTroopId(data, d.troop) ? data.troops[d.troop] : undefined;
     if (!def || !(d.count > 0)) continue;
     const level = Number.isInteger(d.level) && d.level! >= 1 ? d.level! : troopLevelOf(state, d.troop);
     const housing = addReinforcements(state, d.troop, def.housing * Math.floor(d.count), data, level);

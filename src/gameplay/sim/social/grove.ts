@@ -5,7 +5,7 @@
  */
 import { contactWrittenAround, enforceChat, stripBasicContacts } from './contactFilter';
 import { barracksLevel, takeFromArmy } from '../army';
-import { levelDef } from '../data';
+import { isTroopId, levelDef } from '../data';
 import { troopLevelOf } from '../research';
 import { createRng, int, mixSeed, next, pick } from '../rng';
 import type { BotRequest, ChatMessage, GameData, GroveState, VillageState } from '../types';
@@ -120,7 +120,7 @@ export function reinforcementCapacity(state: VillageState, data: GameData): numb
 }
 
 export function reinforcementHousing(state: VillageState, data: GameData): number {
-  return Object.entries(state.grove.reinforcements).reduce((s, [t, n]) => s + (data.troops[t]?.housing ?? 0) * n, 0);
+  return Object.entries(state.grove.reinforcements).reduce((s, [t, n]) => s + (isTroopId(data, t) ? data.troops[t].housing : 0) * n, 0);
 }
 
 function pushChat(g: GroveState, msg: ChatMessage, data: GameData): void {
@@ -140,7 +140,7 @@ function giftTroop(rng: ReturnType<typeof createRng>, state: VillageState, data:
  * the level they were donated at. Returns housing added. Mutates.
  */
 export function addReinforcements(state: VillageState, troop: string, housing: number, data: GameData, level: number): number {
-  const def = data.troops[troop];
+  const def = isTroopId(data, troop) ? data.troops[troop] : undefined;
   if (!def) return 0;
   const room = reinforcementCapacity(state, data) - reinforcementHousing(state, data);
   const n = Math.floor(Math.min(room, housing) / def.housing);
@@ -258,7 +258,7 @@ export function sendChat(state: VillageState, text: string, now: number, data: G
 export function donate(state: VillageState, requestId: string, troop: string, count: number, now: number, data: GameData): { ok: true; xp: number } | { ok: false; message: string } {
   const g = state.grove;
   const req = g.requests.find((r) => r.id === requestId);
-  const def = data.troops[troop];
+  const def = isTroopId(data, troop) ? data.troops[troop] : undefined;
   if (!req || !def) return { ok: false, message: 'That request is gone.' };
   // XPL-13 (P1-21): a whole number of warriors (a fraction left an army the next load called damaged).
   if (!Number.isInteger(count) || (state.army[troop] ?? 0) < count || count <= 0) return { ok: false, message: 'Not enough of that warrior.' };

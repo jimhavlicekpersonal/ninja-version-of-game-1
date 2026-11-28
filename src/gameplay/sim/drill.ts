@@ -5,6 +5,7 @@
  *
  * `drillEnd` rebuilds the army itself, as `trialEnd` rebuilds the base: the client's army and levels are ignored.
  */
+import { isTroopId } from './data';
 import { housingCapacity, troopUnlock } from './army';
 import { localDayIndex } from './calendar';
 import { troopLevelOf } from './research';
@@ -14,7 +15,7 @@ import type { GameData, VillageState } from './types';
 function ownMix(state: VillageState, data: GameData): Record<string, number> {
   const mix: Record<string, number> = {};
   const add = (army: Record<string, number>) => {
-    for (const [t, n] of Object.entries(army)) if (data.troops[t] && n > 0 && troopUnlock(state, t, data).unlocked) mix[t] = (mix[t] ?? 0) + n * data.troops[t].housing;
+    for (const [t, n] of Object.entries(army)) if (isTroopId(data, t) && n > 0 && troopUnlock(state, t, data).unlocked) mix[t] = (mix[t] ?? 0) + n * data.troops[t].housing;
   };
   add(state.army);
   if (!Object.keys(mix).length) for (const q of state.training) add({ [q.troop]: 1 });
