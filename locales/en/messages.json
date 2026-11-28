@@ -2051,6 +2051,7 @@
   "srv.moderation.reason_note": "Reason: {reason} ({note}).",
   "srv.moderation.message_removed": "A moderator removed your chat message.",
   "srv.moderation.message_removed_quote": "A moderator removed your chat message (\"{quote}\").",
+  "srv.report.too_many": "You have many reports waiting for a moderator. You can report again once some are handled.",
   "srv.moderation.message_held": "Your chat message (\"{quote}\") is hidden after reports until a moderator looks at it.",
   "srv.moderation.chat_paused": "A moderator paused your chat until {until}.",
   "srv.moderation.chat_paused_removed": "A moderator paused your chat until {until} and removed your message.",

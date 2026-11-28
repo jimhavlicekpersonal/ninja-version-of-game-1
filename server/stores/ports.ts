@@ -445,6 +445,8 @@ export interface SocialStore {
   addReport(r: Report): Promise<boolean>;
   /** Oldest first; 'open' lists only those waiting for staff. */
   reports(status: 'open' | 'all', limit: number): Promise<Report[]>;
+  /** Open reports one player filed (API-6: capped per reporter). */
+  openReportCountBy(reporterId: string): Promise<number>;
   getReport(id: string): Promise<Report | null>;
   /** Open reports on one message (to count distinct reporters, and to resolve them together). */
   openReportsOn(messageId: string): Promise<Report[]>;

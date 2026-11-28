@@ -69,6 +69,10 @@ export interface RateLimits {
   deviceRerolls: RateRule;
   /** Beast Mode SEC-15: new players from one IPv6 /48 (one host can hold 65,536 /64s, each with its own `register`). */
   registerWide: RateRule;
+  /** Blueprint audit 2026-11-27 (API-6): web deletion requests from one IPv6 /48 (as `registerWide`). */
+  deletionRequestWide: RateRule;
+  /** Blueprint audit 2026-11-27 (API-6): complaints from one IPv6 /48. */
+  complaintWide: RateRule;
 }
 
 const MIN = 60_000;
@@ -108,6 +112,9 @@ export const DEFAULT_RATE_LIMITS: RateLimits = {
   deviceRerolls: { limit: 12, windowMs: 10 * MIN },
   // Ten /64 subscribers' worth of `register` from one site an hour.
   registerWide: { limit: 3000, windowMs: HOUR },
+  // Ten /64 subscribers' worth of the forms from one site an hour.
+  deletionRequestWide: { limit: 50, windowMs: HOUR },
+  complaintWide: { limit: 200, windowMs: HOUR },
 };
 
 /**

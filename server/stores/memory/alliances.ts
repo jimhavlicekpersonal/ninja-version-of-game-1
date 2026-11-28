@@ -83,6 +83,9 @@ export class MemoryAlliances extends MemoryBase {
     const r = this.reportRows.find((x) => x.id === id);
     return r ? clone(r) : null;
   }
+  async openReportCountBy(reporterId: string): Promise<number> {
+    return this.reportRows.filter((r) => r.status === 'open' && r.reporterId === reporterId).length;
+  }
   async openReportsOn(messageId: string): Promise<Report[]> {
     return this.reportRows.filter((r) => r.status === 'open' && r.messageId === messageId).map(clone);
   }

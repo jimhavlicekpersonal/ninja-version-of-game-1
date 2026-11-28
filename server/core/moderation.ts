@@ -24,6 +24,8 @@ import { fail, staffError, msg, utcDate, appeal, english, type ServerMessage } f
 /** Distinct reporters after which a message is hidden pending review. */
 export const HIDE_AFTER_REPORTS = 3;
 export const MAX_BLOCKS = 500;
+/** Open reports one player may have waiting (API-6: junk cannot bury the queue). */
+export const MAX_OPEN_REPORTS_PER_REPORTER = 20;
 /** Handled reports (and the message text kept as evidence) are deleted after this many days. */
 export const RESOLVED_REPORT_RETENTION_DAYS = 90;
 /** Longest chat mute staff can give at once. */
@@ -34,6 +36,8 @@ const text = (v: unknown, max: number): string => String(v ?? '').replace(/\s+/g
 export async function report(ctx: ServerContext, me: Player, req: Partial<ReportRequest> | undefined): Promise<ReportResponse> {
   const reason = req?.reason;
   if (!reason || !REPORT_REASONS.includes(reason)) throw fail(400, 'bad_request', 'report.pick_reason');
+  // Blueprint audit 2026-11-27 (API-6): a reporter has at most this many reports waiting for staff.
+  if ((await ctx.repo.openReportCountBy(me.id)) >= MAX_OPEN_REPORTS_PER_REPORTER) throw fail(429, 'cooldown', 'report.too_many');
   const base = { id: ctx.uuid(), at: ctx.now(), reporterId: me.id, reason, note: text(req?.note, 500), status: 'open' as const, resolvedAt: null, resolution: null };
   let r: Report;
   if (req?.kind === 'chat') {
@@ -172,12 +176,27 @@ export interface ReportQueueEntry extends Report {
   messageHidden: boolean;
 }
 
-/** Staff: reports, oldest first, with context. */
+/** Staff: reports with context. Open ones: those with several distinct reporters of standing first (API-6), then oldest first. */
 export async function reportQueue(ctx: ServerContext, status: 'open' | 'all'): Promise<{ reports: ReportQueueEntry[] }> {
-  const list = await ctx.repo.reports(status, 200);
-  const open = status === 'open' ? list : await ctx.repo.reports('open', 1000);
+  const open = await ctx.repo.reports('open', 1000);
   const perTarget = new Map<string, number>();
   for (const r of open) perTarget.set(r.targetId, (perTarget.get(r.targetId) ?? 0) + 1);
+  let list: Report[];
+  if (status === 'open') {
+    // Distinct reporters whose accounts are a day old, per message (or per player for player reports).
+    const standing = new Map<string, boolean>();
+    for (const id of new Set(open.map((r) => r.reporterId))) {
+      const p = await ctx.repo.getPlayer(id);
+      standing.set(id, Boolean(p && p.createdAt <= ctx.now() - HIDE_REPORTER_MIN_ACCOUNT_HOURS * HOUR));
+    }
+    const about = (r: Report) => r.messageId ?? `player:${r.targetId}`;
+    const reporters = new Map<string, Set<string>>();
+    for (const r of open) if (standing.get(r.reporterId)) reporters.set(about(r), (reporters.get(about(r)) ?? new Set()).add(r.reporterId));
+    const weight = (r: Report) => Math.min(reporters.get(about(r))?.size ?? 0, HIDE_AFTER_REPORTS);
+    list = open.map((r, i) => ({ r, i })).sort((a, b) => weight(b.r) - weight(a.r) || a.i - b.i).slice(0, 200).map((x) => x.r);
+  } else {
+    list = await ctx.repo.reports(status, 200);
+  }
   const out: ReportQueueEntry[] = [];
   for (const r of list) {
     const target = await ctx.repo.getPlayer(r.targetId);

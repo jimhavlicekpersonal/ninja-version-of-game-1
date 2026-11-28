@@ -109,6 +109,11 @@ export class PgAlliances extends PgBase {
     return (await this.rows(`select * from reports where ($1 = 'all' or status = 'open') order by at limit $2`, [status, limit])).map(toReport);
   }
 
+  async openReportCountBy(reporterId: string): Promise<number> {
+    const r = await this.rows("select count(*)::int as n from reports where reporter_id = $1 and status = 'open'", [reporterId]);
+    return Number(r[0]?.n ?? 0);
+  }
+
   async getReport(id: string): Promise<Report | null> {
     const r = await this.rows('select * from reports where id = $1', [id]);
     return r[0] ? toReport(r[0]) : null;

@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { world, HOUR } from './harness';
 import { repoFactories } from './pg';
+import { MAX_OPEN_REPORTS_PER_REPORTER } from '../../../server/core/moderation';
 
 const refusal = async (p: Promise<unknown>) => p.then(() => null, (e: { status: number; code: string }) => e);
 const MIN = 60_000;
@@ -136,5 +137,31 @@ describe.each(repoFactories)('%s', (_store, make) => {
     it('a new Alliance is found after 206 older ones; dormant ones leave browse', async () => {
       await browseFindsNewAlliance(world({ repo: await make() }));
     }, 60_000);
+  });
+
+  describe('API-6: staff queues put genuine items first; junk is capped', () => {
+    it('open reports per reporter are capped, and a report from several older reporters comes first', async () => {
+      const w = world({ repo: await make() });
+      const targets = [];
+      for (let i = 0; i < 25; i++) targets.push(await w.player(`Target${i}`));
+      const junk = await w.player('Junk');
+      let refused = 0;
+      for (const t of targets) await junk.report({ kind: 'player', playerId: t.id, reason: 'spam' }).catch((e: { status: number }) => (refused += e.status === 429 ? 1 : 0));
+      expect(refused).toBe(25 - MAX_OPEN_REPORTS_PER_REPORTER);
+      const bully = await w.player('Bully');
+      const honest = [await w.player('H1'), await w.player('H2'), await w.player('H3')];
+      w.advance(25 * HOUR);
+      for (const h of honest) await h.report({ kind: 'player', playerId: bully.id, reason: 'harassment' });
+      const queue = (await w.core.admin.reportQueue('open')).reports;
+      expect(queue[0].targetId).toBe(bully.id);
+    });
+
+    it('verified deletion requests come first', async () => {
+      const w = world({ repo: await make() });
+      for (let i = 0; i < 5; i++) await w.core.requestDeletion({ name: `Nobody ${i}` });
+      w.advance(MIN);
+      await w.repo.addDeletionRequest({ id: 'real', at: w.now(), playerId: 'p', name: 'Real', contact: '', note: '', status: 'open', resolvedAt: null, resolution: null, verified: true });
+      expect((await w.core.admin.deletionQueue('open')).requests[0].id).toBe('real');
+    });
   });
 });

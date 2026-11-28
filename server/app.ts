@@ -106,6 +106,8 @@ const HSTS_MAX_AGE_S = 31_536_000;
 export const REQUEST_TIMEOUT_MS = 120_000;
 export const CONNECTION_TIMEOUT_MS = 90_000;
 export const BODY_TIMEOUT_MS = 30_000;
+/** Per-IP rules that also count per IPv6 /48 (SEC-15; blueprint audit 2026-11-27 API-6). */
+const WIDE_RULES: Partial<Record<keyof RateLimits, keyof RateLimits>> = { register: 'registerWide', deletionRequest: 'deletionRequestWide', complaint: 'complaintWide' };
 /** Longer Idempotency-Key headers are ignored (the write runs as without one). */
 const IDEMPOTENCY_KEY_MAX = 100;
 /** Each GET /readyz dependency must answer within this. */
@@ -402,10 +404,11 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
     for (const rule of rules === undefined ? [] : Array.isArray(rules) ? rules : [rules]) {
       d = await limiter.hit(rule, rule === 'register' || rule === 'deletionRequest' || rule === 'villageImport' || rule === 'stats' || rule === 'nonce' || rule === 'complaint' ? ip : who, t);
       if (!d.ok) return tooMany(reply, d, rule === 'battle' ? 'rate.battle' : rule === 'lookup' || rule === 'lookupDay' ? 'rate.lookup' : 'rate.other', rule);
-      // Beast Mode SEC-15: registrations from IPv6 also count against their /48.
-      if (rule === 'register' && isIP(req.ip.replace(/^::ffff:/, '')) === 6) {
-        d = await limiter.hit('registerWide', `ip48:${ipKey48(req.ip)}`, t);
-        if (!d.ok) return tooMany(reply, d, 'rate.other', 'registerWide');
+      // Beast Mode SEC-15: registrations from IPv6 also count against their /48 (API-6: so do the no-sign-in forms).
+      const wide = WIDE_RULES[rule];
+      if (wide && isIP(req.ip.replace(/^::ffff:/, '')) === 6) {
+        d = await limiter.hit(wide, `ip48:${ipKey48(req.ip)}`, t);
+        if (!d.ok) return tooMany(reply, d, 'rate.other', wide);
       }
     }
   });

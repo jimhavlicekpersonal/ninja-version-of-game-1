@@ -4,7 +4,23 @@
  */
 import { connect } from 'node:net';
 import { describe, expect, it } from 'vitest';
+import { Routes } from '../../../src/backend/net/protocol';
 import { setup } from './httpHarness';
+
+describe('API-6: the no-sign-in forms count per IPv6 /48 too', () => {
+  it('deletion requests and complaints from many /64s of one /48 hit the wide rule', async () => {
+    const s = setup({ rateLimits: { deletionRequestWide: { limit: 12, windowMs: 3_600_000 }, complaintWide: { limit: 15, windowMs: 3_600_000 } } });
+    const del: number[] = [];
+    const com: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      for (let k = 0; k < 2; k++) del.push((await s.call('POST', Routes.deletionRequests, undefined, { name: `Someone ${i}` }, { ip: `2001:db8:7:${i.toString(16)}::${k + 1}` })).status);
+      for (let k = 0; k < 2; k++) com.push((await s.call('POST', Routes.complaints, undefined, { subject: 'a player', reason: 'this is a long enough reason' }, { ip: `2001:db8:7:${i.toString(16)}::${k + 1}` })).status);
+    }
+    expect(del.filter((x) => x === 202)).toHaveLength(12);
+    expect(com.filter((x) => x === 201)).toHaveLength(15);
+    expect((await s.call('POST', Routes.deletionRequests, undefined, { name: 'Other site' }, { ip: '2001:db8:8::1' })).status).toBe(202);
+  });
+});
 
 describe('API-5: a half-sent request is not held open', () => {
   it('a body that stops arriving is cut after the body timeout', async () => {
