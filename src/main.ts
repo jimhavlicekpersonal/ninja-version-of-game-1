@@ -4,6 +4,7 @@ import { t as i18nText } from './presentation/ui/i18n';
 import { listText as i18nList, fmtNumber, initLanguage, labelText as i18nLabel, t } from './presentation/ui/i18n';
 import { RES_LABEL } from './presentation/ui/chips';
 import { whenShown } from './presentation/ui/whenShown';
+import { storageNoticePlan } from './presentation/ui/storageNotice';
 import { RESOURCE_KINDS, type Cost } from './gameplay/sim/types';
 import Phaser from 'phaser';
 import './presentation/ui/styles.css';
@@ -978,8 +979,12 @@ async function boot(): Promise<void> {
     });
   };
   if (!store.persistent) {
-    // Beast Mode SAV-01: said at once, tutorial or not (a returning player on a temporary village sees the Sensei).
-    (failure === 'failed' ? (fn: () => void) => fn() : afterTutorial)(() => showBanner('tk-banner-save', i18nText("ui.this_browser_can_t_save_your_village_p_2206e03480"), [{ label: i18nText("ui.hide_ac20a57bfd"), onClick: (close) => close() }]));
+    // Beast Mode SAV-01: a storage error is said at once, tutorial or not. RUN-3: a new player hears it once at the
+    // start as a toast (the banner covered the Keep, PLY-09), then gets the banner after the tutorial.
+    const plan = storageNoticePlan({ persistent: store.persistent, failed: failure === 'failed', tutorialDone: controller.state.tutorial.done });
+    const saveText = i18nText("ui.this_browser_can_t_save_your_village_p_2206e03480");
+    if (plan.toastNow) hud.toast(saveText, 'error');
+    (plan.banner === 'now' ? (fn: () => void) => fn() : afterTutorial)(() => showBanner('tk-banner-save', saveText, [{ label: i18nText("ui.hide_ac20a57bfd"), onClick: (close) => close() }]));
   } else if (!sandbox && !isNative()) {
     void storageKept().then((kept) => {
       if (kept) return;
