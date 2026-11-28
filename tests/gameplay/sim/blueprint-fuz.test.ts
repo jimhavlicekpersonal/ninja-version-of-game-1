@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { armyHousing, housingCapacity, takeFromArmy } from '../../../src/gameplay/sim/army';
+import { armyHousing, housingCapacity, takeFromArmy, troopUnlock } from '../../../src/gameplay/sim/army';
+import { drillArmy } from '../../../src/gameplay/sim/drill';
 import { defaultData as data } from '../../../src/gameplay/sim/data';
 import { deserialize } from '../../../src/gameplay/sim/save';
 import type { VillageState } from '../../../src/gameplay/sim/types';
@@ -133,5 +134,30 @@ describe('FUZ-6: malformed commands are refused, never thrown', () => {
       }
     }
     expect(thrown).toEqual([]);
+  });
+});
+
+describe('FUZ-4: the drill army does not depend on the device language', () => {
+  it('picks the filler warrior by code-unit order, whatever localeCompare says', () => {
+    const s = fixture('v24-keep15');
+    // Every warrior open: the Keep and the Dojo at their top level.
+    for (const b of s.buildings) if (b.type === 'burrow_barracks' || data.buildings[b.type].category === 'hall') b.level = data.buildings[b.type].levels.at(-1)!.level;
+    const open = Object.keys(data.troops).filter((t) => troopUnlock(s, t, data).unlocked);
+    const pair = open.flatMap((a) => open.filter((b) => a < b && data.troops[a].housing === data.troops[b].housing).map((b) => [a, b] as const))[0];
+    expect(pair).toBeDefined();
+    s.army = { [pair[0]]: 1, [pair[1]]: 6 };
+    const plain = drillArmy(s, data);
+    const original = String.prototype.localeCompare;
+    // A language whose collation orders these two ids the other way (Czech, Slovak, Hausa, Igbo do for some pairs).
+    String.prototype.localeCompare = function (this: string, other: string) {
+      return -original.call(this, other);
+    } as typeof original;
+    let flipped: Record<string, number>;
+    try {
+      flipped = drillArmy(s, data);
+    } finally {
+      String.prototype.localeCompare = original;
+    }
+    expect(flipped).toEqual(plain);
   });
 });
