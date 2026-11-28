@@ -44,9 +44,12 @@ interface StackFrame {
   in_app?: boolean;
 }
 
-/** Drop query strings and fragments (they can carry tokens or player data). */
+/**
+ * Drop query strings and fragments (they can carry tokens or player data), and the friend or share code in
+ * a path (blueprint audit 2026-11-27, API-11: the request log already redacted them, crash reports did not).
+ */
 export function scrubUrl(u: string): string {
-  return u.replace(/[?#].*$/, '');
+  return u.replace(/[?#].*$/, '').replace(/(\/v1\/players\/code\/|\/v1\/replays\/shared\/)[^/]+/i, '$1[redacted]');
 }
 
 /**

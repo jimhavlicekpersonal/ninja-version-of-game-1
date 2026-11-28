@@ -90,6 +90,7 @@ export class PgPlayers extends PgBase implements PlayerStore {
       staff: 'staff',
       duelBase: 'duel_base',
       squadLeftAt: 'squad_left_at',
+      groveLeftAt: 'grove_left_at',
       rulesVersion: 'rules_version',
       rulesAcceptedAt: 'rules_accepted_at',
       lateReports: 'late_reports',
@@ -466,7 +467,7 @@ export class PgPlayers extends PgBase implements PlayerStore {
   }
 
   async deletionRequests(status: 'open' | 'all', limit: number): Promise<DeletionRequest[]> {
-    return (await this.rows(`select * from deletion_requests where ($1 = 'all' or status = 'open') order by at limit $2`, [status, limit])).map(toDeletion);
+    return (await this.rows(`select * from deletion_requests where ($1 = 'all' or status = 'open') order by (status = 'open' and verified) desc, at limit $2`, [status, limit])).map(toDeletion);
   }
 
   async getDeletionRequest(id: string): Promise<DeletionRequest | null> {

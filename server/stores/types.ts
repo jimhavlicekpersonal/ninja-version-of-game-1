@@ -63,6 +63,8 @@ export interface Player {
   duelBase?: BaseLayout | null;
   /** When they last left a Gang (step 63: 24 hours before joining another). */
   squadLeftAt?: number;
+  /** When they last left an Alliance (blueprint audit 2026-11-27, API-1: ALLIANCE_REJOIN_MINUTES before joining another). */
+  groveLeftAt?: number;
   /** The community rules version this account accepted, and when (migration 0028; 0: never). */
   rulesVersion?: number;
   rulesAcceptedAt?: number;
@@ -75,7 +77,7 @@ export interface Player {
   session?: string;
 }
 
-export type PlayerPatch = Partial<Pick<Player, 'name' | 'trophies' | 'hallLevel' | 'shieldUntil' | 'base' | 'groveId' | 'updatedAt' | 'lastSeenAt' | 'mutedUntil' | 'muteReason' | 'ratings' | 'honorLoss' | 'honorGain' | 'moveRefused' | 'bannedUntil' | 'banReason' | 'nameKey' | 'previousName' | 'nameChangedAt' | 'freeRenames' | 'findable' | 'showOnline' | 'friendCode' | 'staff' | 'duelBase' | 'squadLeftAt' | 'rulesVersion' | 'rulesAcceptedAt' | 'lateReports' | 'lateReportAt' | 'onlineSince'>>;
+export type PlayerPatch = Partial<Pick<Player, 'name' | 'trophies' | 'hallLevel' | 'shieldUntil' | 'base' | 'groveId' | 'updatedAt' | 'lastSeenAt' | 'mutedUntil' | 'muteReason' | 'ratings' | 'honorLoss' | 'honorGain' | 'moveRefused' | 'bannedUntil' | 'banReason' | 'nameKey' | 'previousName' | 'nameChangedAt' | 'freeRenames' | 'findable' | 'showOnline' | 'friendCode' | 'staff' | 'duelBase' | 'squadLeftAt' | 'groveLeftAt' | 'rulesVersion' | 'rulesAcceptedAt' | 'lateReports' | 'lateReportAt' | 'onlineSince'>>;
 
 /** Two players asked to change to the same name at once: the second one gets this (the store's unique key said no). */
 export class NameTakenError extends Error {
@@ -822,4 +824,11 @@ export interface StatsBattleCount {
   num: number | null;
   flag: boolean;
   n: number;
+}
+
+/** Filters and order for `listGroves` (API-4). */
+export interface GroveListOptions {
+  belowMembers?: number;
+  activeSince?: number;
+  trophies?: number;
 }

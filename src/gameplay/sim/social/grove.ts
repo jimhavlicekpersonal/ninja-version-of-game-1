@@ -4,6 +4,7 @@
  * and the clock, so it is the same every time the save is loaded.
  */
 import { contactWrittenAround, enforceChat, stripBasicContacts } from './contactFilter';
+import { sanitizeChatText } from './names';
 import { barracksLevel, takeFromArmy } from '../army';
 import { isTroopId, levelDef } from '../data';
 import { troopLevelOf } from '../research';
@@ -79,7 +80,8 @@ export function groveLevel(xp: number, data: GameData): number {
 /** Replace blocked words with flowers. Chat is always filtered. */
 export function filterText(text: string, data: GameData): string {
   // A message that writes a link or contact around the filter is replaced whole (`enforceChat`).
-  return enforceChat(censorText(stripBasicContacts(Array.from(text).slice(0, 160).join('')), data)).text;
+  // Blueprint audit 2026-11-27 (API-2): overrides and invisible characters go first, so no filter is read around them.
+  return enforceChat(censorText(stripBasicContacts(Array.from(sanitizeChatText(text)).slice(0, 160).join('')), data)).text;
 }
 
 /**

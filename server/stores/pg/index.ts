@@ -126,8 +126,10 @@ export class PgRepo extends PgBase implements Repo {
     return r[0] ? { status: num(r[0].status), body: r[0].body ?? null, fingerprint: (r[0].fingerprint as string | null) ?? null } : null;
   }
 
-  async putIdempotent(scope: string, key: string, status: number, body: unknown, at: number, fingerprint: string | null = null): Promise<void> {
+  async putIdempotent(scope: string, key: string, status: number, body: unknown, at: number, fingerprint: string | null = null, keep?: number): Promise<void> {
     await this.db.query('insert into idempotency_keys (scope, key, status, body, created_at, fingerprint) values ($1,$2,$3,$4,$5,$6) on conflict do nothing', [scope, key, status, body === undefined ? null : JSON.stringify(body), at, fingerprint]);
+    // API-8: the caller's oldest answers beyond `keep` go (the primary key's scope prefix finds them).
+    if (keep !== undefined) await this.db.query('delete from idempotency_keys where scope = $1 and key in (select key from idempotency_keys where scope = $1 order by created_at desc, key offset $2)', [scope, keep]);
   }
 
   async dropIdempotentScopes(scopes: string[]): Promise<number> {

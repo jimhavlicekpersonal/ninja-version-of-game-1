@@ -53,6 +53,7 @@ export const toPlayer = (r: Row): Player => ({
   staff: r.staff === true,
   duelBase: (r.duel_base as Player['duelBase']) ?? null,
   squadLeftAt: num(r.squad_left_at),
+  groveLeftAt: num(r.grove_left_at),
   rulesVersion: num(r.rules_version),
   rulesAcceptedAt: num(r.rules_accepted_at),
   lateReports: num(r.late_reports),

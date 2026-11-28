@@ -94,7 +94,7 @@ export interface DeletionQueueEntry extends DeletionRequest {
   player: { id: string; name: string; lastSeenAt: number; createdAt: number } | null;
 }
 
-/** Staff: deletion requests, oldest first, with the player each one names. */
+/** Staff: deletion requests, verified ones first (API-6), then oldest first, with the player each one names. */
 export async function deletionQueue(ctx: ServerContext, status: 'open' | 'all'): Promise<{ requests: DeletionQueueEntry[] }> {
   const out: DeletionQueueEntry[] = [];
   for (const r of await ctx.repo.deletionRequests(status, 200)) {

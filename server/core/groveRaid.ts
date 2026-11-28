@@ -60,7 +60,8 @@ async function ensurePairing(ctx: ServerContext, groveId: string, week: number):
   const existing = await ctx.repo.getPairing(week, groveId);
   if (existing) return existing;
   const t = ctx.now();
-  const me = (await ctx.repo.listGroves('', 1000)).find((g) => g.id === groveId);
+  // Blueprint audit 2026-11-27 (API-4): its own summary (it was looked up among the 1,000 oldest only).
+  const me = await ctx.repo.groveSummary(groveId);
   const mine = await sideInfo(ctx, groveId);
   const candidates = (await ctx.repo.unpairedGroves(week, t - ACTIVE_WINDOW_MS, 200)).filter((g) => g.id !== groveId && Math.abs(g.members - mine.size) <= 5);
   const avg = me?.averageTrophies ?? 0;

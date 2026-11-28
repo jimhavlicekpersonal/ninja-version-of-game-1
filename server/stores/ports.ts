@@ -58,6 +58,7 @@ import type {
   StatsEventRow,
   StatsBattleCount,
   RaidHonorRow,
+  GroveListOptions,
 } from './types';
 
 /** Players, sessions, staff tools, account protections and deletion. Part of `Repo` (report section 5 step 10, quality 16: split by aggregate). */
@@ -323,7 +324,14 @@ export interface SocialStore {
   // groves
   createGrove(g: Grove): Promise<void>;
   getGrove(id: string): Promise<Grove | null>;
-  listGroves(query: string, limit: number): Promise<GroveSummaryRow[]>;
+  /**
+   * Alliances with members whose name contains `query`, filtered and ordered before the limit (blueprint audit
+   * 2026-11-27, API-4): `belowMembers` keeps those with room, `activeSince` those with a member seen since then,
+   * `trophies` orders by distance of the average honor (then most recently active); without it, oldest first.
+   */
+  listGroves(query: string, limit: number, opts?: GroveListOptions): Promise<GroveSummaryRow[]>;
+  /** One Alliance's summary (members, average honor, last activity), or null when it has no members. */
+  groveSummary(id: string): Promise<GroveSummaryRow | null>;
   members(groveId: string): Promise<GroveMember[]>;
   getMembership(playerId: string): Promise<GroveMember | null>;
   /** False if the player is already in a Grove (one Grove per player). */
@@ -333,7 +341,8 @@ export interface SocialStore {
   // chat
   addChat(row: Omit<ChatRow, 'seq'>): Promise<ChatRow>;
   /** Messages after the cursor, without hidden ones. */
-  chatAfter(groveId: string, afterSeq: number, limit: number): Promise<ChatRow[]>;
+  /** Chat rows after `afterSeq`, in order: the `limit` newest (default) or, to page forward, the `limit` oldest. */
+  chatAfter(groveId: string, afterSeq: number, limit: number, from?: 'newest' | 'oldest'): Promise<ChatRow[]>;
   recentChatCount(playerId: string, since: number): Promise<number>;
   getChat(id: string): Promise<ChatRow | null>;
   setChatHidden(id: string, hidden: boolean): Promise<void>;
@@ -436,6 +445,8 @@ export interface SocialStore {
   addReport(r: Report): Promise<boolean>;
   /** Oldest first; 'open' lists only those waiting for staff. */
   reports(status: 'open' | 'all', limit: number): Promise<Report[]>;
+  /** Open reports one player filed (API-6: capped per reporter). */
+  openReportCountBy(reporterId: string): Promise<number>;
   getReport(id: string): Promise<Report | null>;
   /** Open reports on one message (to count distinct reporters, and to resolve them together). */
   openReportsOn(messageId: string): Promise<Report[]>;
@@ -595,7 +606,8 @@ export interface Repo extends PlayerStore, PurchaseStore, OpsStore, BattleStore,
    * Remember it (the first answer wins). `fingerprint` (backend A13): the method, route and body hash of the
    * request it answered, so the same key on another route or with another body is refused instead of replayed.
    */
-  putIdempotent(scope: string, key: string, status: number, body: unknown, at: number, fingerprint?: string | null): Promise<void>;
+  /** Store an answer once; with `keep`, the caller's oldest answers beyond that many are dropped (API-8). */
+  putIdempotent(scope: string, key: string, status: number, body: unknown, at: number, fingerprint?: string | null, keep?: number): Promise<void>;
   /** Forget every remembered answer of these callers (a signed-out or rotated token; backend A12/A16). */
   dropIdempotentScopes(scopes: string[]): Promise<number>;
   /** Run `fn` atomically: what it writes through `tx` lands together, or not at all if it throws. */
