@@ -15,7 +15,8 @@ import { checkChatAllowed, ageBandOf } from './age';
 import { withholdForReader } from './compliance';
 import { maxReinforcementAt } from './pvp';
 import { applyServerResult, hasServerVillage, requireHeldVillage } from './village';
-import { fail, requireFeature, utcDate } from './errors';
+import { detailError, fail, requireFeature, utcDate } from './errors';
+import { isReservedName } from '../../src/backend/net/names';
 
 
 /** Longest chat message accepted (the game's input allows 160 characters). */
@@ -98,6 +99,8 @@ export async function createGrove(ctx: ServerContext, me: Player, name: unknown)
   if (await ctx.repo.getMembership(me.id)) throw fail(409, 'already_in_grove', 'alliance.leave_first');
   checkRejoinWait(ctx, me);
   const clean = chosenName(name, ctx);
+  // Blueprint audit 2026-11-27 (API-7): the reserved words (and their digit look-alikes) player and Gang names get.
+  if (isReservedName(clean)) throw detailError(400, 'bad_request', 'That name is reserved.');
   const colors = ctx.data.social.colors;
   const grove: Grove = { id: ctx.uuid(), name: clean, color: colors[Math.floor(ctx.random() * colors.length)], createdAt: ctx.now() };
   await ctx.repo.createGrove(grove);
