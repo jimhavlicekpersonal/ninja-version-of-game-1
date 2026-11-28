@@ -278,6 +278,15 @@ function repairStats(v: Record<string, unknown>): void {
     if (!Number.isFinite(stats[k])) stats[k] = 0;
     for (const b of [tasks?.dayBaseline, tasks?.weekBaseline]) if (b && typeof b === 'object' && !Number.isFinite(b[k])) b[k] = stats[k];
   }
+  // DATA-1 (blueprint 2026-11-27): a Trial catch-up clear used to count one tier. Every tier up to the best one is
+  // cleared, so the count is at least the best tier; the task baselines move with it, so a running task's progress
+  // is unchanged. Load-time only: no format change.
+  const best = (v.trials as { best?: unknown } | undefined)?.best;
+  if (Number.isInteger(best) && (best as number) > stats.trialsCleared && (best as number) <= TRIALS_BEST_MAX) {
+    const gap = (best as number) - stats.trialsCleared;
+    stats.trialsCleared += gap;
+    for (const b of [tasks?.dayBaseline, tasks?.weekBaseline]) if (b && typeof b === 'object' && Number.isFinite(b.trialsCleared)) b.trialsCleared += gap;
+  }
 }
 
 /**

@@ -2393,8 +2393,10 @@ function trialEnd(s: VillageState, tier: number, rec: Omit<BattleRecord, 'result
     ({ granted: reward, overflow } = grantResources(s, trialRewardsThrough(s.trials.best, tier, data), data));
     // P5-06: Trial looks for every milestone this clear passes.
     for (const l of data.trials.looks ?? []) if (l.tier > s.trials.best && l.tier <= tier && grantLook(s, l.look, data)) looks.push(l.look);
+    // DATA-1 (blueprint 2026-11-27): a catch-up clear counts every tier it passed (it used to count one, so a late
+    // starter could never finish Trial Walker). The "clear new Trial tiers" task counts them too: they are cleared.
+    s.stats.trialsCleared += tier - s.trials.best;
     s.trials = { best: tier, alternate: 0, failedTier: 0 };
-    s.stats.trialsCleared++;
   } else if (!cleared && (tier === next || tier === catchUp)) {
     if ((s.trials.alternateTier ?? next) !== tier) {
       s.trials.alternate = 0;

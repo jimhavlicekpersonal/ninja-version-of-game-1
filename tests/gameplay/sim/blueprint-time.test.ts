@@ -3,10 +3,45 @@
  * DATA-3): each case is the auditor's reproduction, held as a test.
  */
 import { describe, expect, it } from 'vitest';
+import type { BattleSetup } from '../../../src/gameplay/sim/battle/types';
 import { taskEligible } from '../../../src/gameplay/sim/pass';
-import { validateVillage } from '../../../src/gameplay/sim/save';
+import { deserialize, serialize, validateVillage } from '../../../src/gameplay/sim/save';
+import { trialBase, trialCatchUpTier } from '../../../src/gameplay/sim/trials';
 import type { VillageState } from '../../../src/gameplay/sim/types';
-import { data, newGame } from './helpers';
+import { applyCommand, trialBattleSeed, type Command } from '../../../src/gameplay/sim/village';
+import { data, entryDeployments, newGame } from './helpers';
+
+describe('DATA-1: a Trial catch-up clear counts every tier it passed', () => {
+  it('a Keep 10 player clearing the catch-up tier counts all the tiers up to it', () => {
+    const { state, clock } = newGame({ acorns: 0, dew: 0 });
+    const troop = 'hedgehog_roller';
+    const lv: Record<string, number> = {};
+    for (const [id, d] of Object.entries(data.troops)) lv[id] = d.levels.length;
+    const s0: VillageState = { ...state, research: { ...state.research, levels: lv }, army: { [troop]: 400 }, buildings: state.buildings.map((b) => (data.buildings[b.type].category === 'hall' ? { ...b, level: 10 } : b)) };
+    const tier = trialCatchUpTier(s0.trials, 10, data)!;
+    expect(tier).toBeGreaterThan(1);
+    const setup = { seed: trialBattleSeed(s0.seed, s0.nextSeed, tier), base: trialBase(tier, data, 0), army: s0.army, levels: { [troop]: lv[troop] } };
+    const deployments = entryDeployments(setup as BattleSetup, [[troop, 400]]);
+    const r = applyCommand(s0, { type: 'trialEnd', tier, record: { at: clock.now(), opponentName: 'x', setup, deployments } } as Command, clock.now(), data);
+    if (!r.ok) throw new Error(r.message);
+    expect(r.state.trials.best).toBe(tier);
+    expect(r.state.stats.trialsCleared).toBe(tier);
+  });
+
+  it('a save that lost the count is repaired on load, without finishing a running task', () => {
+    const { state, clock } = newGame();
+    const s: VillageState = structuredClone(state);
+    s.trials = { ...s.trials, best: 29 };
+    s.stats.trialsCleared = 1;
+    s.tasks.dayBaseline.trialsCleared = 1;
+    s.tasks.weekBaseline.trialsCleared = 0;
+    const back = deserialize(JSON.parse(JSON.stringify(serialize(s, clock.now()))), data);
+    expect(back.stats.trialsCleared).toBe(29);
+    // The tasks' progress (count minus baseline) is what it was: 0 today, 1 this week.
+    expect(back.stats.trialsCleared - back.tasks.dayBaseline.trialsCleared).toBe(0);
+    expect(back.stats.trialsCleared - back.tasks.weekBaseline.trialsCleared).toBe(1);
+  });
+});
 
 describe('TIME-2: a huge saved best Trial tier', () => {
   it('is refused by validateVillage', () => {
