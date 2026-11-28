@@ -3,7 +3,7 @@
  * is no Android SDK or Actions runner in `npm test`, so these read the build
  * files: they catch a regression, they do not prove a build or upload works.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -394,6 +394,26 @@ describe('Beast Mode OPS-10: the iPhone app privacy manifest', () => {
     expect(manifest).toMatch(/<key>NSPrivacyTracking<\/key>\s*<false\/>/);
     expect(manifest).toMatch(/<key>NSPrivacyTrackingDomains<\/key>\s*<array\/>/);
     expect(manifest).not.toMatch(/NSPrivacyCollectedDataTypeTracking<\/key>\s*<true\/>/);
+  });
+
+  it('declares a required-reason API for every one the app\'s own Swift uses (blueprint NAT-1)', () => {
+    const swiftDir = new URL('../../ios/App/App/', import.meta.url);
+    const swift = readdirSync(swiftDir).filter((f) => f.endsWith('.swift')).map((f) => readFileSync(new URL(f, swiftDir), 'utf8')).join('\n');
+    // Apple's required-reason categories and the Swift/Foundation names that put an app in them.
+    const categories: Record<string, RegExp> = {
+      UserDefaults: /\b(UserDefaults|NSUserDefaults)\b/,
+      FileTimestamp: /\b(creationDate|modificationDate|contentModificationDate|fileModificationDate|getattrlist|stat\()/,
+      SystemBootTime: /\b(systemUptime|mach_absolute_time)\b/,
+      DiskSpace: /\b(volumeAvailableCapacity\w*|systemFreeSize|statfs)\b/,
+      ActiveKeyboards: /\bactiveInputModes\b/,
+    };
+    const declared = new Set([...manifest.matchAll(/NSPrivacyAccessedAPICategory(\w+)<\/string>/g)].map((m) => m[1]));
+    for (const [category, use] of Object.entries(categories)) {
+      if (use.test(swift)) expect(declared.has(category), `${category} is used in ios/App/App/*.swift`).toBe(true);
+    }
+    // Every declared type carries at least one reason code.
+    const entries = [...manifest.matchAll(/<key>NSPrivacyAccessedAPIType<\/key>\s*<string>[^<]+<\/string>\s*<key>NSPrivacyAccessedAPITypeReasons<\/key>\s*<array>\s*<string>[0-9A-F]{4}\.\d<\/string>/g)];
+    expect(entries.length).toBe(declared.size);
   });
 
   it('is in the App target resources', () => {
