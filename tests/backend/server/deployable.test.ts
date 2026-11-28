@@ -106,7 +106,7 @@ describe('A21: a periodic job runs on one instance at a time', () => {
     const tick = (holder: string, now: number) => runLeased(repo, holder, now, 'gang-war-reminders', every, async () => void ran.push(`${holder}@${now}`));
     expect(await tick('a', 0)).toBe(true);
     expect(await tick('b', 60_000)).toBe(false); // b's tick lands while a holds it
-    expect(await tick('a', every)).toBe(true); // a renews on its own next run
+    expect(await tick('a', every)).toBe(true); // a's lease lapsed just before its own next run
     expect(await tick('b', every + 60_000)).toBe(false);
     // a stops: its lease lapses and b takes over.
     expect(await tick('b', every + leaseFor(every) + 1)).toBe(true);
@@ -127,7 +127,11 @@ for (const [label, makeRepo] of repoFactories) {
       const repo = await makeRepo();
       expect(await repo.claimJob('retention', 'a', 1_000, 500)).toBe(true);
       expect(await repo.claimJob('retention', 'b', 1_200, 500)).toBe(false);
-      expect(await repo.claimJob('retention', 'a', 1_300, 500)).toBe(true);
+      // Blueprint DB-3: not re-entrant for the holder either; a running job renews instead (never shortening it).
+      expect(await repo.claimJob('retention', 'a', 1_300, 500)).toBe(false);
+      expect(await repo.renewJob('retention', 'b', 1_800)).toBe(false);
+      expect(await repo.renewJob('retention', 'a', 1_400)).toBe(true);
+      expect(await repo.renewJob('retention', 'a', 1_800)).toBe(true);
       expect(await repo.claimJob('voided-purchases', 'b', 1_300, 500)).toBe(true); // another job
       expect(await repo.claimJob('retention', 'b', 1_799, 500)).toBe(false);
       expect(await repo.claimJob('retention', 'b', 1_800, 500)).toBe(true);

@@ -723,6 +723,29 @@ export interface PruneCutoffs {
   /** Purchase intents from before this time are forgotten (a purchase that comes later is still credited, without the age-cap reservation). */
   intentsBefore?: number;
 }
+/** Blueprint DB-9: what `pruneSocial` removes (Repo.pruneSocial). */
+export interface SocialPruneOptions {
+  /** Gang Wars that ended before this (with their attacks, relays and claims); an unrated war of two real Gangs stays. */
+  warsBefore: number;
+  /** Alliance War pairings, attacks and claims of weeks before this one. */
+  raidWeeksBefore: number;
+  /** Name holds that ended before this. */
+  nameHoldsBefore: number;
+  /** Alliances with no members founded before this, once no pairing names them (with their chat and requests). */
+  emptyGrovesBefore: number;
+  batchSize: number;
+  /** Stop starting new batches after this time (Date.now()). */
+  deadline: number;
+}
+export interface SocialPruneResult {
+  raidPairings: number;
+  raidAttacks: number;
+  raidClaims: number;
+  squadWars: number;
+  nameHolds: number;
+  groves: number;
+}
+
 export interface PruneResult {
   attacks: number;
   tickets: number;

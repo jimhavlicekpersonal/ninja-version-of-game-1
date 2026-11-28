@@ -299,6 +299,9 @@ export async function applyCommands(ctx: ServerContext, me: Player, body: Partia
         }
       }
       const answer = await ctx.repo.transaction(async (tx) => {
+        // Blueprint DB-8: the player lock first, as raid settlement takes it (lockPlayers, then the player row, then
+        // the village): locking the village first and writing the player row later could deadlock with a raid on us.
+        await tx.lockPlayer(me.id);
         const row = await tx.getVillage(me.id, { forUpdate: true });
         if (!row) throw fail(404, 'no_village', 'village.on_device');
         if (pre && row.revision !== pre.row.revision) return null; // changed meanwhile: replay again

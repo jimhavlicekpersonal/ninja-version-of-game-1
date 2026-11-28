@@ -384,11 +384,24 @@ export async function warAttack(ctx: ServerContext, me: Player, sub: BattleRepor
 export async function gangWarReminders(ctx: ServerContext, stillHeld?: StillHeld): Promise<number> {
   const t = ctx.now();
   let sent = 0;
-  for (const w of await ctx.repo.activeWars(t, 500)) {
+  // Blueprint DB-10: only wars with a reminder due, page by page (each war is marked before the next page is read, so
+  // it is not read again); the old read of the 500 wars ending soonest left the rest hours late.
+  for (let page = 0; page < REMINDER_PAGES; page++) {
+    const due = await ctx.repo.warsWithDueReminders(t, ENDING_REMINDER_MS, REMINDER_PAGE);
+    let pageSent = 0;
+    for (const w of due) pageSent += await remind(w);
+    sent += pageSent;
+    // A short page is the last; a page that marked nothing would only be read again.
+    if (due.length < REMINDER_PAGE || pageSent === 0) break;
+  }
+  return sent;
+
+  async function remind(w: GangWar): Promise<number> {
+    let sent = 0;
     const notified = { ...(w.notified ?? {}) };
     const battle = !notified.battle && t >= w.prepEndsAt;
-    const ending = !notified.ending && t >= w.endsAt - 2 * 3_600_000;
-    if (!battle && !ending) continue;
+    const ending = !notified.ending && t >= w.endsAt - ENDING_REMINDER_MS;
+    if (!battle && !ending) return 0;
     // Backend A21: still this instance's job, and the war marked before anything is pushed, so a run that
     // outlived its lease never pushes the same reminder as the instance that took over.
     await requireLease(stillHeld);
@@ -408,9 +421,15 @@ export async function gangWarReminders(ctx: ServerContext, stillHeld?: StillHeld
       }
       sent++;
     }
+    return sent;
   }
-  return sent;
 }
+
+/** The "2 hours left" reminder (step 68). */
+const ENDING_REMINDER_MS = 2 * 3_600_000;
+/** Blueprint DB-10: wars read per page, and pages per run (100,000 wars; the rest wait 5 minutes for the next run). */
+const REMINDER_PAGE = 500;
+const REMINDER_PAGES = 200;
 
 /** POST /v1/squad/war/claim { warId }: once the war has ended, each member's chest, once. */
 export async function claim(ctx: ServerContext, me: Player, warId: unknown): Promise<GangWarClaimResponse> {

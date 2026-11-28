@@ -20,6 +20,7 @@ import m0047 from './0047_move_refused.sql?raw';
 import m0048 from './0048_stats_quota.sql?raw';
 import m0049 from './0049_reversed_attacks.sql?raw';
 import m0050 from './0050_alliance_left_at.sql?raw';
+import m0051 from './0051_deletion_indexes.sql?raw';
 /**
  * Every migration, bundled into the server build (no files are read at run
  * time). Add each new file here: an explicit list, because a glob import would
@@ -107,4 +108,5 @@ export const migrations = loadMigrations({
   '0048_stats_quota.sql': m0048,
   '0049_reversed_attacks.sql': m0049,
   '0050_alliance_left_at.sql': m0050,
+  '0051_deletion_indexes.sql': m0051,
 });

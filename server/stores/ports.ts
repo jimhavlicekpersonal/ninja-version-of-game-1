@@ -59,6 +59,8 @@ import type {
   StatsBattleCount,
   RaidHonorRow,
   GroveListOptions,
+  SocialPruneOptions,
+  SocialPruneResult,
 } from './types';
 
 /** Players, sessions, staff tools, account protections and deletion. Part of `Repo` (report section 5 step 10, quality 16: split by aggregate). */
@@ -393,6 +395,11 @@ export interface SocialStore {
   setChallengeResult(id: string, side: 'from' | 'to', r: { stars: number; destruction: number }): Promise<boolean>;
   /** Retention: duels and challenges from before `before`. */
   pruneDuels(before: number): Promise<number>;
+  /**
+   * Blueprint DB-9: finished Alliance War pairings and Gang Wars with their rows, expired name holds and empty
+   * Alliances (docs/store/PRIVACY.md retention table). Idempotent, in batches.
+   */
+  pruneSocial(o: SocialPruneOptions): Promise<SocialPruneResult>;
   // Gangs (roadmap step 63)
   createSquad(s: Squad): Promise<void>;
   getSquad(id: string): Promise<Squad | null>;
@@ -418,8 +425,11 @@ export interface SocialStore {
   createWar(w: GangWar): Promise<void>;
   getWar(id: string): Promise<GangWar | null>;
   updateWar(id: string, patch: Partial<Pick<GangWar, 'a' | 'b' | 'notified'>>): Promise<void>;
-  /** Wars that have not ended at `now` (the reminder job). */
-  activeWars(now: number, limit: number): Promise<GangWar[]>;
+  /**
+   * Blueprint DB-10: wars that have not ended at `now` with a reminder due (the battle day has begun and was not
+   * announced, or `endingWindowMs` or less are left and that was not announced), soonest end first.
+   */
+  warsWithDueReminders(now: number, endingWindowMs: number, limit: number): Promise<GangWar[]>;
   /** Set `rated` once; false if it already was. */
   markWarRated(id: string): Promise<boolean>;
   /** The Gang's war that has not ended at `now`, if any. */
@@ -595,11 +605,18 @@ export interface Repo extends PlayerStore, PurchaseStore, OpsStore, BattleStore,
   lockPlayer(playerId: string): Promise<void>;
   /**
    * Claim a periodic job (retention, voided purchases, Gang War reminders) for
-   * `leaseMs`: true when this holder may run it now (no lease, a lapsed one,
-   * or its own). One instance runs each job; another takes over when a lease
-   * lapses (report section 5 step 2, backend A21; migration 0026).
+   * `leaseMs`: true when this holder may start a run now (no lease, or a lapsed
+   * one). One instance runs each job; another takes over when a lease lapses
+   * (report section 5 step 2, backend A21; migration 0026). Blueprint DB-3: not
+   * re-entrant, also for the holder: a job whose lease is longer than its timer
+   * (the daily dormant-account job on the hourly timer) runs once per lease.
    */
   claimJob(name: string, holder: string, now: number, leaseMs: number): Promise<boolean>;
+  /**
+   * A running job keeps its lease (blueprint DB-3): true while `holder` holds it, and then the lease lasts at least
+   * until `until` (never shortened). False once another instance holds it.
+   */
+  renewJob(name: string, holder: string, until: number): Promise<boolean>;
   /** The answer remembered for a write's Idempotency-Key (protocol 7), per caller. */
   getIdempotent(scope: string, key: string): Promise<{ status: number; body: unknown; fingerprint: string | null } | null>;
   /**

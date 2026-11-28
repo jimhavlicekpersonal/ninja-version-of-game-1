@@ -7,7 +7,8 @@
  * financial records and stay). The server runs this every hour (server/main.ts); it
  * is idempotent, so several instances running it is harmless.
  */
-import type { PruneResult } from '../repo';
+import type { PruneResult, SocialPruneResult } from '../repo';
+import { raidWeek } from '../../src/gameplay/sim/social/groveRaid';
 import { HOUR, type ServerContext } from './context';
 import { RESOLVED_REPORT_RETENTION_DAYS } from './moderation';
 import { FRIEND_REQUEST_DAYS } from './friends';
@@ -23,12 +24,20 @@ export const RETENTION_BUDGET_MS = 10 * 60_000;
 /** Backend A23: dormant accounts deleted per run (the job runs daily). */
 export const DORMANT_BATCH = 200;
 
+/**
+ * Blueprint DB-9: finished Alliance War pairings and Gang Wars (both rosters with their bases) with their attack,
+ * relay and claim rows are kept this long after the war (chests are claimed long before), then go.
+ */
+export const WAR_RETENTION_DAYS = 90;
+/** An Alliance with no members is kept at least this long after it was founded (then goes with its chat). */
+export const EMPTY_ALLIANCE_GRACE_MS = 24 * HOUR;
+
 export const REPLAY_RETENTION_DAYS = 30;
 export const REPLAY_RETENTION_MS = REPLAY_RETENTION_DAYS * 24 * HOUR;
 /** How long an expired, unused ticket (and an unreferenced base version) is kept. */
 export const STALE_MS = 24 * HOUR;
 
-export async function prune(ctx: ServerContext, stillHeld?: StillHeld): Promise<PruneResult & { friendRequests: number; duels: number; forfeits: number; stats: number; sharedReplays: number }> {
+export async function prune(ctx: ServerContext, stillHeld?: StillHeld): Promise<PruneResult & SocialPruneResult & { friendRequests: number; duels: number; forfeits: number; stats: number; sharedReplays: number }> {
   const t = ctx.now();
   // Raids never reported settle as losses before their tickets can be pruned (re-audit).
   let forfeits = 0;
@@ -42,6 +51,18 @@ export async function prune(ctx: ServerContext, stillHeld?: StillHeld): Promise<
   const friendRequests = await ctx.repo.pruneFriendRequests(t - FRIEND_REQUEST_DAYS * 24 * HOUR);
   // Duels and challenges keep 30 days, like replays (step 62).
   const duels = await ctx.repo.pruneDuels(t - REPLAY_RETENTION_MS);
+  // Blueprint DB-9: finished wars and pairings, ended name holds, empty Alliances.
+  await requireLease(stillHeld);
+  const warsBefore = t - WAR_RETENTION_DAYS * 24 * HOUR;
+  const social = await ctx.repo.pruneSocial({
+    warsBefore,
+    raidWeeksBefore: raidWeek(warsBefore, ctx.data),
+    nameHoldsBefore: t,
+    emptyGrovesBefore: t - EMPTY_ALLIANCE_GRACE_MS,
+    batchSize: RETENTION_BATCH,
+    deadline: Date.now() + RETENTION_BUDGET_MS,
+  });
+  for (const [table, n] of Object.entries(social)) if (n) ctx.metrics.count('tk_retention_rows_total', { table }, n);
   const result = await ctx.repo.prune({
     recordsBefore: t - REPLAY_RETENTION_MS,
     staleBefore: t - STALE_MS,
@@ -79,7 +100,7 @@ export async function prune(ctx: ServerContext, stillHeld?: StillHeld): Promise<
   const g = ctx.repo;
   const sharedReplays = await g.pruneSharedReplays(t);
   await g.pruneInstalls(t - STATS_RETENTION_DAYS * 24 * HOUR);
-  return { ...result, friendRequests, duels, forfeits, stats, sharedReplays };
+  return { ...result, ...social, friendRequests, duels, forfeits, stats, sharedReplays };
 }
 
 /**

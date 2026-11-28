@@ -134,6 +134,20 @@ export function parseRedisUrl(url: string): RedisOptions {
   };
 }
 
+/**
+ * Blueprint DB-6: answers that say Redis cannot serve right now (memory full, a provider's request quota, a replica
+ * that is read-only, a failed sign-in, a failed snapshot, still loading). They trip the breaker like a lost
+ * connection, so callers degrade (match locks fall back to open tickets) instead of treating every answer as success.
+ */
+const BREAKER_ANSWER = /(?:^|[\s:])(?:OOM|READONLY|NOAUTH|WRONGPASS|NOPERM|MISCONF|LOADING|MASTERDOWN|CLUSTERDOWN)\b/;
+const QUOTA_ANSWER = /max (?:daily )?requests? limit|quota exceeded/i;
+/** Of those, the ones a new connection may fix (a failover to a new primary, a changed password). */
+const RECONNECT_ANSWER = /(?:^|[\s:])(?:READONLY|NOAUTH|WRONGPASS|MASTERDOWN)\b/;
+
+export function isBreakerError(e: unknown): boolean {
+  return e instanceof RedisError && (BREAKER_ANSWER.test(e.message) || QUOTA_ANSWER.test(e.message));
+}
+
 export class RedisClient implements RedisCommander {
   private socket: Socket | null = null;
   private ready: Promise<void> | null = null;
@@ -168,10 +182,15 @@ export class RedisClient implements RedisCommander {
         const hello: Promise<RespValue>[] = [];
         if (this.o.password) hello.push(this.send(this.o.username ? ['AUTH', this.o.username, this.o.password] : ['AUTH', this.o.password]));
         if (this.o.db) hello.push(this.send(['SELECT', this.o.db]));
-        Promise.all(hello).then(() => {
-          connected = true;
-          resolve();
-        }, reject);
+        // DB-6: a refused AUTH or SELECT drops this connection and trips the breaker; the next try connects afresh
+        // (the rejected connection used to stay cached, so a fixed password needed a process restart).
+        Promise.all(hello).then(
+          () => {
+            connected = true;
+            resolve();
+          },
+          (e: Error) => s.destroy(e),
+        );
       };
       const s = this.o.tls ? tlsConnect({ host: this.o.host, port: this.o.port, servername: this.o.host }, onConnect) : tcpConnect({ host: this.o.host, port: this.o.port }, onConnect);
       s.setNoDelay(true);
@@ -233,7 +252,15 @@ export class RedisClient implements RedisCommander {
     if (this.closed) throw new RedisError('Redis client is closed');
     if (!this.available) throw new RedisError('Redis is unavailable (retrying shortly)');
     await this.open();
-    return this.send(args);
+    try {
+      return await this.send(args);
+    } catch (e) {
+      if (isBreakerError(e)) {
+        this.trip();
+        if (RECONNECT_ANSWER.test((e as Error).message)) this.socket?.destroy();
+      }
+      throw e;
+    }
   }
 
   async close(): Promise<void> {

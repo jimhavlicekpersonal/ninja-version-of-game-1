@@ -1,6 +1,6 @@
 /** In-memory names, friends and friendly duels (part of `SocialStore`). */
 
-import type { Player, DuelRecord, DuelTally, DuelChallenge, Squad, FriendRequest } from '../types';
+import type { Player, DuelRecord, DuelTally, DuelChallenge, Squad, FriendRequest, SocialPruneOptions, SocialPruneResult } from '../types';
 import { MemoryBase, clone } from './base';
 import { skeletonOfKey } from '../../../src/backend/net/names';
 
@@ -104,6 +104,30 @@ export class MemoryFriends extends MemoryBase {
     if (!c || c[key]) return false;
     c[key] = { ...r };
     return true;
+  }
+  async pruneSocial(o: SocialPruneOptions): Promise<SocialPruneResult> {
+    const n0 = [this.pairings.length, this.raidAttackRows.length, this.claims.length];
+    this.pairings = this.pairings.filter((p) => p.week >= o.raidWeeksBefore);
+    this.raidAttackRows = this.raidAttackRows.filter((a) => a.week >= o.raidWeeksBefore);
+    this.claims = this.claims.filter((c) => c.week >= o.raidWeeksBefore);
+    const wars = [...this.warRows.values()].filter((w) => w.endsAt < o.warsBefore && (w.rated || !w.a.squadId || !w.b.squadId)).map((w) => w.id);
+    const gone = new Set(wars);
+    for (const id of wars) this.warRows.delete(id);
+    this.warAttackRows = this.warAttackRows.filter((a) => !gone.has(a.warId));
+    this.relayRows = this.relayRows.filter((r) => !gone.has(r.warId));
+    this.gangClaimRows = this.gangClaimRows.filter((c) => !gone.has(c.warId));
+    let nameHolds = 0;
+    for (const [k, h] of this.nameHolds) if (h.until < o.nameHoldsBefore) {
+      this.nameHolds.delete(k);
+      nameHolds++;
+    }
+    const named = new Set(this.pairings.flatMap((p) => [p.groveId, p.opponentGroveId]));
+    const empty = [...this.groves.values()].filter((g) => g.createdAt < o.emptyGrovesBefore && !named.has(g.id) && !this.memberRows.some((m) => m.groveId === g.id) && ![...this.players.values()].some((p) => p.groveId === g.id)).map((g) => g.id);
+    const emptySet = new Set(empty);
+    for (const id of empty) this.groves.delete(id);
+    this.chatRows = this.chatRows.filter((c) => !emptySet.has(c.groveId));
+    for (const [id, r] of this.requestRows) if (emptySet.has(r.groveId)) this.requestRows.delete(id);
+    return { raidPairings: n0[0] - this.pairings.length, raidAttacks: n0[1] - this.raidAttackRows.length, raidClaims: n0[2] - this.claims.length, squadWars: wars.length, nameHolds, groves: empty.length };
   }
   async pruneDuels(before: number): Promise<number> {
     const n = this.duelRows.length + this.challengeRows.length;

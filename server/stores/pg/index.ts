@@ -110,10 +110,15 @@ export class PgRepo extends PgBase implements Repo {
     const r = await this.db.query(
       `insert into job_leases (name, holder, until) values ($1, $2, $3)
        on conflict (name) do update set holder = excluded.holder, until = excluded.until
-       where job_leases.until <= $4 or job_leases.holder = excluded.holder
+       where job_leases.until <= $4
        returning name`,
       [name, holder, now + leaseMs, now],
     );
+    return (r.rowCount ?? 0) > 0;
+  }
+
+  async renewJob(name: string, holder: string, until: number): Promise<boolean> {
+    const r = await this.db.query('update job_leases set until = greatest(until, $3) where name = $1 and holder = $2 returning name', [name, holder, until]);
     return (r.rowCount ?? 0) > 0;
   }
 
