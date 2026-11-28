@@ -58,6 +58,8 @@ import type {
   StatsEventRow,
   StatsBattleCount,
   RaidHonorRow,
+  SocialPruneOptions,
+  SocialPruneResult,
 } from './types';
 
 /** Players, sessions, staff tools, account protections and deletion. Part of `Repo` (report section 5 step 10, quality 16: split by aggregate). */
@@ -384,6 +386,11 @@ export interface SocialStore {
   setChallengeResult(id: string, side: 'from' | 'to', r: { stars: number; destruction: number }): Promise<boolean>;
   /** Retention: duels and challenges from before `before`. */
   pruneDuels(before: number): Promise<number>;
+  /**
+   * Blueprint DB-9: finished Alliance War pairings and Gang Wars with their rows, expired name holds and empty
+   * Alliances (docs/store/PRIVACY.md retention table). Idempotent, in batches.
+   */
+  pruneSocial(o: SocialPruneOptions): Promise<SocialPruneResult>;
   // Gangs (roadmap step 63)
   createSquad(s: Squad): Promise<void>;
   getSquad(id: string): Promise<Squad | null>;

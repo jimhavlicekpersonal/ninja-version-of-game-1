@@ -1,5 +1,5 @@
 /** Postgres names, friends and friendly duels (part of `SocialStore`). */
-import type { Player, DuelRecord, DuelTally, DuelChallenge, Squad, FriendRequest } from '../types';
+import type { Player, DuelRecord, DuelTally, DuelChallenge, Squad, FriendRequest, SocialPruneOptions, SocialPruneResult } from '../types';
 import { type Row, num, toPlayer } from './rows';
 import { PgBase } from './base';
 import { skeletonOfKey } from '../../../src/backend/net/names';
@@ -104,6 +104,51 @@ export class PgFriends extends PgBase {
     const col = side === 'from' ? 'from_result' : 'to_result';
     const q = await this.db.query(`update duel_challenges set ${col} = $2 where id = $1 and ${col} is null`, [id, JSON.stringify(r)]);
     return (q.rowCount ?? 0) > 0;
+  }
+  async pruneSocial(o: SocialPruneOptions): Promise<SocialPruneResult> {
+    /** Run a batched delete (returning a count) until a short batch or the deadline. */
+    const batched = async (sql: string, vals: unknown[]) => {
+      let total = 0;
+      for (;;) {
+        const n = Number((await this.db.query(sql, [...vals, o.batchSize])).rows[0]?.n ?? 0);
+        total += n;
+        if (n < o.batchSize || Date.now() >= o.deadline) return total;
+      }
+    };
+    const byWeek = (table: string) =>
+      batched(`with gone as (delete from ${table} where ctid = any(array(select ctid from ${table} where week < $1 limit $2)) returning 1) select count(*)::int as n from gone`, [o.raidWeeksBefore]);
+    const raidAttacks = await byWeek('raid_attacks');
+    const raidClaims = await byWeek('raid_claims');
+    const raidPairings = await byWeek('raid_pairings');
+    // A war of two real Gangs that was never rated stays (its result still moves both Gang Ratings).
+    const squadWars = await batched(
+      `with gone as (
+         delete from squad_wars where id in (
+           select id from squad_wars where ends_at < $1 and (rated or squad_a is null or squad_b is null) order by ends_at limit $2)
+         returning id),
+       a as (delete from squad_war_attacks where war_id in (select id from gone)),
+       r as (delete from squad_war_relays where war_id in (select id from gone)),
+       c as (delete from squad_war_claims where war_id in (select id from gone))
+       select count(*)::int as n from gone`,
+      [o.warsBefore],
+    );
+    const nameHolds = await batched(`with gone as (delete from name_holds where name_key in (select name_key from name_holds where until < $1 limit $2) returning 1) select count(*)::int as n from gone`, [o.nameHoldsBefore]);
+    const groves = await batched(
+      `with gone as (
+         delete from groves where id in (
+           select g.id from groves g
+           where g.created_at < $1
+             and not exists (select 1 from grove_members m where m.grove_id = g.id)
+             and not exists (select 1 from players p where p.grove_id = g.id)
+             and not exists (select 1 from raid_pairings r where r.grove_id = g.id or r.opponent_grove_id = g.id)
+           limit $2)
+         returning id),
+       ch as (delete from grove_chat where grove_id in (select id from gone)),
+       tr as (delete from troop_requests where grove_id in (select id from gone))
+       select count(*)::int as n from gone`,
+      [o.emptyGrovesBefore],
+    );
+    return { raidPairings, raidAttacks, raidClaims, squadWars, nameHolds, groves };
   }
   async pruneDuels(before: number): Promise<number> {
     const a = await this.db.query('delete from duels where at < $1', [before]);
