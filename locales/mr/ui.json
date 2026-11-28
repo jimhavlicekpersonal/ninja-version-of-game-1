@@ -165,7 +165,7 @@
   "store.error.unavailable": { "en": "Purchases are not available right now. Try again later.", "text": "सध्या खरेदी उपलब्ध नाही. नंतर पुन्हा प्रयत्न करा." },
   "store.error.failed": { "en": "The purchase did not go through. If you were charged, it is delivered as soon as the store confirms it.", "text": "खरेदी पूर्ण झाली नाही. तुमच्याकडून शुल्क आकारले गेले असल्यास, स्टोअरने पुष्टी करताच ते दिले जाईल." },
   "raid.rejected.expired": { "en": "The report arrived too late.", "text": "अहवाल खूप उशिरा पोहोचला." },
-  "raid.rejected.expiredAt": { "en": "Its report (from the raid on {date}) reached the server after the 72-hour limit.", "text": "त्याचा अहवाल ({date} रोजीच्या छाप्याचा) ७२ तासांच्या मर्यादेनंतर सर्व्हरवर पोहोचला." },
+  "raid.rejected.expiredAt": { "en": "Its report (from the raid on {date}) reached the server after the 72-hour limit.", "text": "त्याचा अहवाल ({date} रोजीच्या छाप्याचा) 72 तासांच्या मर्यादेनंतर सर्व्हरवर पोहोचला." },
   "raid.rejected.defender_protected": { "en": "That village was already shielded.", "text": "त्या गावावर आधीच ढाल होती." },
   "raid.rejected.no_warriors": { "en": "No warriors fought, so it counts as practice.", "text": "एकही योद्धा लढला नाही, म्हणून हा सराव मानला जातो." },
   "temper.title": { "en": "Tempering", "text": "घडण" },

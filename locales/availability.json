@@ -150,9 +150,9 @@
   "ar": {
     "coverage": 1,
     "ready": true,
-    "hash": "dd76d550af76c8aa",
+    "hash": "811beca4ad76659f",
     "keys": 3311,
-    "path": "lang/ar-dd76d550af76c8aa.json",
+    "path": "lang/ar-811beca4ad76659f.json",
     "boot": "lang/boot-ar-edcd975a7aa801b2.json",
     "namespaces": {
       "boot": {
@@ -630,9 +630,9 @@
   "bn": {
     "coverage": 1,
     "ready": true,
-    "hash": "0966b1894f4cadce",
+    "hash": "c1a8f898ce1906be",
     "keys": 3311,
-    "path": "lang/bn-0966b1894f4cadce.json",
+    "path": "lang/bn-c1a8f898ce1906be.json",
     "boot": "lang/boot-bn-0ccbe3daede11f58.json",
     "namespaces": {
       "boot": {
@@ -870,9 +870,9 @@
   "mr": {
     "coverage": 1,
     "ready": true,
-    "hash": "b9dd39c644b19d43",
+    "hash": "78dce46e764d546f",
     "keys": 3311,
-    "path": "lang/mr-b9dd39c644b19d43.json",
+    "path": "lang/mr-78dce46e764d546f.json",
     "boot": "lang/boot-mr-e73b2a6d3a1e80d3.json",
     "namespaces": {
       "boot": {
@@ -960,9 +960,9 @@
   "gu": {
     "coverage": 1,
     "ready": true,
-    "hash": "238e02bca0cc088d",
+    "hash": "80e61142eb675258",
     "keys": 3311,
-    "path": "lang/gu-238e02bca0cc088d.json",
+    "path": "lang/gu-80e61142eb675258.json",
     "boot": "lang/boot-gu-5cbd5c8dcdd30ba1.json",
     "namespaces": {
       "boot": {

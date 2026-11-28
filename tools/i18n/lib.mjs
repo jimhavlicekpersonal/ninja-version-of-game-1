@@ -234,6 +234,8 @@ const TURKISH_SUFFIX = /(?:\}|#)['’]\p{L}/u;
 export function turkishSuffixAfterPlaceholder(text) { return TURKISH_SUFFIX.test(text); }
 // The game formats numbers itself with Western digits (locales/languages.json); Arabic-Indic digits in a string would mix two digit sets.
 export function easternArabicDigits(text) { return /[٠-٩۰-۹]/u.test(text); }
+/** Decimal digits other than 0-9 in `text` (Bengali ১, Devanagari १, Thai ๑ …), or '' when there are none. */
+export function nativeDigits(text) { return [...new Set(text.match(/(?![0-9])\p{Nd}/gu) ?? [])].join(''); }
 // CLDR plural categories a counted noun needs in these languages: without them, Russian 2–4 and 5–20 and Arabic 3–10 and
 // 11–99 fall to `other`, which has the wrong noun form (# воина for 5, # محارب for 3).
 const NEEDED_PLURALS = { ru: ['one', 'few', 'many'], ar: ['few', 'many'] };
@@ -344,6 +346,9 @@ export function checkWorksheet(lang, ns, src, ws) {
     if (lang.code === 'vi' && vietnameseGendered(t).length) errors.push(`${ns}: ${k} uses ${vietnameseGendered(t).join(', ')}, which name a gender and an age; use bạn, người chơi, đối thủ or the name`);
     if (lang.code === 'vi' && oldStyleTones(t).length) errors.push(`${ns}: ${k} places the tone the old way (${oldStyleTones(t).join(', ')}); write the modern form (hòa, khỏe, thủy)`);
     if (lang.code === 'ar' && easternArabicDigits(t)) errors.push(`${ns}: ${k} uses Arabic-Indic digits; the game writes Western digits 0-9`);
+    // LOC-3 (blueprint 2026-11-27): the game formats every number with Western digits (numberingSystem 'latn'), so text
+    // with its own digits mixed two sets in one sentence (Bangla). Every script's own decimal digits fail.
+    else if (nativeDigits(t)) errors.push(`${ns}: ${k} uses native digits (${nativeDigits(t)}); the game writes Western digits 0-9 in every language`);
     if (missingPluralForms(lang.code, t).length) errors.push(`${ns}: ${k} has no ${missingPluralForms(lang.code, t).join(', ')} plural branch, so those counts get the wrong noun form`);
     // Ukrainian and Russian are separate translations; each refuses the other's own letters.
     if (lang.code === 'uk' && /[ыэъёЫЭЪЁ]/u.test(t)) errors.push(`${ns}: ${k} uses ${t.match(/[ыэъёЫЭЪЁ]/u)[0]}, a Russian letter; write Ukrainian (translate from English, never from Russian)`);

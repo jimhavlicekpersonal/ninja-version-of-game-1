@@ -114,12 +114,12 @@ function utcFragment(value: string): number {
   const month = m ? MONTHS.indexOf(m[2]) : -1;
   return m && month >= 0 ? Date.UTC(Number(m[3]), month, Number(m[1]), Number(m[4] ?? 0), Number(m[5] ?? 0)) : NaN;
 }
-function utcText(value: string, code: string, includeZone: boolean): string {
+export function utcText(value: string, code: string, includeZone: boolean): string {
   const exact = utcFragment(value);
   const at = Number.isFinite(exact) ? exact : Date.parse(value.replace(/:$/, '') + (value.endsWith('GMT') ? '' : ' GMT'));
   if (!Number.isFinite(at)) return value;
   const hasTime = /\d:\d/.test(value);
-  return new Intl.DateTimeFormat(code, {dateStyle:'medium', ...(hasTime ? {timeStyle:'short' as const} : {}), timeZone:'UTC'}).format(at) + (includeZone ? ' UTC' : '');
+  return new Intl.DateTimeFormat(code, {dateStyle:'medium', ...(hasTime ? {timeStyle:'short' as const} : {}), timeZone:'UTC', numberingSystem:'latn'}).format(at) + (includeZone ? ' UTC' : '');
 }
 export function translate(key: string, params: Record<string, unknown> = {}, code = device, pack = catalogFor(code), depth = 0): string {
   const msg = pack[key] ?? ENGLISH[key];
