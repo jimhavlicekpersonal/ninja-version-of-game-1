@@ -1246,3 +1246,14 @@ button.res.res-trophies { border: none; font: inherit; color: inherit; cursor: p
 .objective-chip > span[aria-hidden] { flex: none; overflow: visible; }
 /* German at 320-390 px: the squad chips wrap to a second line instead of scrolling (the row's height is in the safe area). */
 .squad-row { flex-wrap: wrap; justify-content: center; border-radius: 18px; row-gap: 4px; }
+
+/* A11Y-3 (blueprint 2026-11-27): Windows contrast themes drop gradients and shadows, so buttons, pills, sheets,
+   dialogs and bars vanished. System-colour borders, and bar fills in Highlight (kept by forced-color-adjust). */
+@media (forced-colors: active) {
+  .btn, .round-btn, .icon-btn, .chip, .res, .sheet, .modal, .tut-bubble, .badge, .army-pill, .squad-row, .troop-card, .shop-card, .toast { border: 1px solid ButtonText; }
+  .btn:focus-visible, .round-btn:focus-visible, .icon-btn:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .btn:disabled { border-color: GrayText; color: GrayText; }
+  .progress, .res-bar, .army-bar, .tier-bar { border: 1px solid CanvasText; background: Canvas; }
+  .progress i, .res-bar i, .army-bar i, .tier-bar i { forced-color-adjust: none; background: Highlight; }
+  .tut-ring { border-color: Highlight; }
+}
