@@ -49,3 +49,15 @@ describe('blueprint workflow findings', () => {
     expect(server.jobs.image.permissions?.packages).toBe('write');
   });
 });
+
+describe('blueprint REPO-6: CI runs the built game', () => {
+  it('deploy.yml smoke-tests dist/ after the build, with a declared Playwright', () => {
+    const build = steps(wf('deploy.yml').jobs.build);
+    const at = (pred: (s: Step) => boolean) => build.findIndex(pred);
+    const smoke = at((s) => s.run?.includes('npm run smoke:built') ?? false);
+    expect(smoke).toBeGreaterThan(at((s) => s.run === 'npm run build'));
+    const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { devDependencies: Record<string, string>; scripts: Record<string, string> };
+    expect(pkg.devDependencies.playwright).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(pkg.scripts['smoke:built']).toBe('node tools/release/smoke-built.mjs');
+  });
+});

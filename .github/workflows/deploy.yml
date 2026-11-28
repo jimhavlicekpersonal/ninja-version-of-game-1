@@ -65,6 +65,12 @@ jobs:
       # Beast Mode STB-10: what the first visit downloads stays within budget.
       - name: Bundle size budget
         run: node tools/perf/bundle-budget.mjs
+      # Blueprint REPO-6: the built game (trimmed Phaser, inlined boot guard, CSP) must reach its first village
+      # frame in headless Chromium before anything is published. Playwright is a pinned dev dependency.
+      - name: Smoke test the built game
+        run: |
+          npx playwright install --with-deps chromium
+          npm run smoke:built
       # Beast Mode OPS-02/STB-02: source maps go privately to Sentry (main only, when configured) and never ship.
       - name: Source maps (private upload, then removed)
         run: |
