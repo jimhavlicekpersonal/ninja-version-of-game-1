@@ -479,6 +479,11 @@ export function validateVillage(v: VillageState, data: GameData): string[] {
   if (!v.grove || !Array.isArray(v.grove.chat)) problems.push('alliance missing');
   // Counters the settlement loops step from are whole numbers in every save the game writes (exploit audit XPL-03).
   else if (typeof v.grove.settledWeek === 'number' && !Number.isInteger(v.grove.settledWeek)) problems.push('bad alliance war week');
+  // FUZ-3 (blueprint 2026-11-27): the shape of the objects every settlement steps through. A wrong-shaped one used
+  // to pass (only presence was checked; calendar and stipend not at all), so the save loaded and then every tick or
+  // command threw, instead of the damaged save being kept and offered back. Each holds progress (Scroll points,
+  // claimed tiers, a paid stipend), so it is refused, never reset.
+  problems.push(...shapeProblems(v));
   if (!v.tutorial) problems.push('tutorial missing');
   if (!v.daily || !Number.isFinite(v.daily.lastDay) || !Number.isFinite(v.daily.step) || !Array.isArray(v.daily.history)) problems.push('daily chest missing');
   if (!Array.isArray(v.seasonLog)) problems.push('season log missing');
@@ -513,6 +518,37 @@ export function validateVillage(v: VillageState, data: GameData): string[] {
     if (hit !== undefined && overlaps++ < OVERLAPS_REPORTED) problems.push(`${hit} overlaps ${b.id}`);
   }
   return problems;
+}
+
+const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const isNum = (x: unknown): boolean => typeof x === 'number' && Number.isFinite(x);
+const isList = (x: unknown, item: (y: unknown) => boolean): boolean => Array.isArray(x) && x.every(item);
+const isStr = (x: unknown): boolean => typeof x === 'string';
+const isInt = (x: unknown): boolean => Number.isInteger(x);
+
+/** Wrong-shaped `tasks`, `pass`, `calendar`, `stipend` and `cosmetics` (FUZ-3). Absent ones are reported elsewhere. */
+function shapeProblems(v: VillageState): string[] {
+  const out: string[] = [];
+  const t = v.tasks as unknown;
+  if (t !== undefined) {
+    const ok = isRecord(t) && isNum(t.day) && isNum(t.week) && isRecord(t.dayBaseline) && isRecord(t.weekBaseline) && isList(t.dayClaimed, isStr) && isList(t.weekClaimed, isStr)
+      && (t.dayIds === undefined || isList(t.dayIds, isStr)) && (t.weekIds === undefined || isList(t.weekIds, isStr))
+      && (t.dayTargets === undefined || isRecord(t.dayTargets)) && (t.weekTargets === undefined || isRecord(t.weekTargets));
+    if (!ok) out.push('bad tasks');
+  }
+  const p = v.pass as unknown;
+  if (p !== undefined) {
+    const ok = isRecord(p) && isInt(p.season) && isNum(p.points) && typeof p.premium === 'boolean' && isList(p.claimedFree, isInt) && isList(p.claimedPremium, isInt)
+      && (p.tierKeep === undefined || isList(p.tierKeep, isInt)) && (p.lastSeason === undefined || isRecord(p.lastSeason)) && (p.startStats === undefined || isRecord(p.startStats));
+    if (!ok) out.push('bad season scroll');
+  }
+  const c = v.calendar as unknown;
+  if (c !== undefined && !(isRecord(c) && isInt(c.claimed) && isInt(c.lastDay) && isInt(c.cycles))) out.push('bad calendar');
+  const st = v.stipend as unknown;
+  if (st !== undefined && !(isRecord(st) && isInt(st.left) && isNum(st.lastDay) && (st.jade === undefined || isNum(st.jade)))) out.push('bad stipend');
+  const co = v.cosmetics as unknown;
+  if (co !== undefined && !(isRecord(co) && isList(co.owned, isStr) && isStr(co.hallSkin))) out.push('bad cosmetics');
+  return out;
 }
 
 export function deserialize(raw: unknown, data: GameData): VillageState {

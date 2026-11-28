@@ -139,6 +139,29 @@ describe('FUZ-6: malformed commands are refused, never thrown', () => {
   });
 });
 
+describe('FUZ-3: a save whose tasks, Season Scroll, calendar or stipend has the wrong shape is offered back as damaged', () => {
+  const raw = (name: string) => JSON.parse(readFileSync(resolve(__dirname, `../../fixtures/saves/${name}.json`), 'utf8'));
+  const cases: [string, string, unknown][] = [
+    ['v21-keep8', 'tasks', 'x'],
+    ['v24-keep8', 'pass', []],
+    ['v23-keep8', 'calendar', [1, 2, 3]],
+    ['v24-keep8', 'stipend', 'x'],
+    ['v24-keep8', 'tasks', { day: 0, week: 0 }],
+    ['v24-keep8', 'pass', { season: 1, points: 0, premium: false, claimedFree: 'x', claimedPremium: [] }],
+    ['v24-keep8', 'calendar', { claimed: 'x', lastDay: -1, cycles: 0 }],
+  ];
+  for (const [file, field, value] of cases) {
+    it(`${file} with ${field} = ${JSON.stringify(value)}`, () => {
+      const f = raw(file);
+      f.village[field] = value;
+      expect(() => deserialize(f, data)).toThrow(/damaged/i);
+    });
+  }
+  it('every shipped fixture still loads', () => {
+    for (const name of ['v21-keep8', 'v22-keep8', 'v23-keep8', 'v24-keep8', 'v24-keep15']) expect(() => fixture(name)).not.toThrow();
+  });
+});
+
 describe('FUZ-4: the drill army does not depend on the device language', () => {
   it('picks the filler warrior by code-unit order, whatever localeCompare says', () => {
     const s = fixture('v24-keep15');
