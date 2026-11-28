@@ -419,6 +419,9 @@ function repairTempers(v: Record<string, unknown> | undefined, data: GameData): 
 /** Overlapping buildings named in a damaged save's report (the rest are counted, not listed). */
 const OVERLAPS_REPORTED = 20;
 
+/** The highest best Trial tier a save may hold (TIME-2). */
+const TRIALS_BEST_MAX = 100_000;
+
 export function validateVillage(v: VillageState, data: GameData): string[] {
   const problems: string[] = [];
   if (!v || typeof v !== 'object') return ['village missing'];
@@ -428,7 +431,9 @@ export function validateVillage(v: VillageState, data: GameData): string[] {
   // (The `else` once hung on the trials check, so a village without resources threw instead of failing.)
   if (!v.resources || typeof v.resources !== 'object') problems.push('resources missing');
   else for (const k of RESOURCE_KINDS) if (!Number.isFinite(v.resources[k])) problems.push(`bad ${k}`);
-  if (!v.trials || !Number.isInteger(v.trials.best) || v.trials.best < 0) problems.push('bad trials');
+  // TIME-2 (blueprint 2026-11-27): a bound far above any tier a player can clear (the measured ceiling is 58) and
+  // far below one that makes a loop sized by it costly.
+  if (!v.trials || !Number.isInteger(v.trials.best) || v.trials.best < 0 || v.trials.best > TRIALS_BEST_MAX) problems.push('bad trials');
   // Save v24 (P5-01): goal progress per occurrence.
   if (!Array.isArray(v.goalEvents) || !v.goalEvents.every((g) => g && typeof g.key === 'string' && Array.isArray(g.claimed) && g.claimed.every((i) => Number.isInteger(i)))) problems.push('bad goalEvents');
   // Save v24 (P5-08): the sealed Keeps.
