@@ -2345,7 +2345,26 @@ function logWarAttack(s: VillageState, rec: Omit<BattleRecord, 'result' | 'id' |
  * rebuilt from the tier (never taken from the client), the battle is
  * re-simulated, and the reward is paid only on the first clear of the next tier.
  */
+/**
+ * FUZ-5 (blueprint 2026-11-27): the fields of a client's battle record that a Trial, Bounty, rematch or drill
+ * record keeps, checked, before the battle is run. Anything else the client sent (a `ticket`, a `settlement`, a
+ * bonus) is dropped; a deployment that is not four finite fields is dropped (the battle refused it anyway); an end
+ * tick that is not a whole number is dropped (Infinity used to be stored, became null on disk and replayed as a
+ * surrender at tick 0). `-0` becomes 0. The battle is then run on exactly what is stored.
+ */
+function playedRecord(rec: Omit<BattleRecord, 'result' | 'id' | 'kind'>): Omit<BattleRecord, 'result' | 'id' | 'kind'> {
+  const deployments: Deployment[] = [];
+  for (const d of Array.isArray(rec.deployments) ? rec.deployments : []) {
+    if (!d || typeof d.troop !== 'string' || !Number.isFinite(d.tick) || !Number.isFinite(d.x) || !Number.isFinite(d.y)) continue;
+    deployments.push({ tick: d.tick + 0, troop: d.troop, x: d.x + 0, y: d.y + 0 });
+  }
+  const out: Omit<BattleRecord, 'result' | 'id' | 'kind'> = { at: rec.at, opponentName: typeof rec.opponentName === 'string' ? rec.opponentName : '', setup: rec.setup, deployments };
+  if (Number.isInteger(rec.endTick) && rec.endTick! >= 0) out.endTick = rec.endTick! + 0;
+  return out;
+}
+
 function trialEnd(s: VillageState, tier: number, rec: Omit<BattleRecord, 'result' | 'id' | 'kind'>, now: number, data: GameData): CommandResult {
+  rec = playedRecord(rec);
   if (!Number.isInteger(tier) || tier < 1) return fail('INVALID_BATTLE', 'Unknown Shadow Trial.');
   // P3-06: the next uncleared tier, or the catch-up tier (the first of the Keep two below this one), or a replay.
   const catchUp = trialCatchUpTier(s.trials, hallLevel(s, data), data);
@@ -2412,6 +2431,7 @@ const GOAL_GRACE_MS = 30 * 60_000;
  * event, by its key; progress is kept per occurrence, so alternating between two never pays a step twice.
  */
 function bountyEnd(s: VillageState, key: string, rec: Omit<BattleRecord, 'result' | 'id' | 'kind'>, now: number, data: GameData): CommandResult {
+  rec = playedRecord(rec);
   const at = battleBegan(rec, now, data);
   const ev = at === null ? null : runningGoalEvent(key, at, data);
   // XPL-02's alternating-keys exploit (one progress slot, reset on every switch) cannot recur: progress is per key.
@@ -2459,6 +2479,7 @@ function bountyEnd(s: VillageState, key: string, rec: Omit<BattleRecord, 'result
  * loot from buildings; a win pays the small fixed rematch reward.
  */
 function rematchEnd(s: VillageState, defenseId: string, rec: Omit<BattleRecord, 'result' | 'id' | 'kind'>, now: number, data: GameData): CommandResult {
+  rec = playedRecord(rec);
   const at = battleBegan(rec, now, data);
   if (at === null) return fail('NOT_AVAILABLE', 'Too long ago: the raider has moved on.');
   const status = rematchStatus(s, defenseId, at, data);
@@ -2491,6 +2512,7 @@ function rematchEnd(s: VillageState, defenseId: string, rec: Omit<BattleRecord, 
  * warriors per local day pays `daily.drill.reward`, Keep-scaled like the daily chest; later drills pay nothing.
  */
 function drillEnd(s: VillageState, rec: Omit<BattleRecord, 'result' | 'id' | 'kind'>, now: number, data: GameData): CommandResult {
+  rec = playedRecord(rec);
   if (!data.daily.drill) return fail('NOT_AVAILABLE', 'There is no daily drill.');
   const at = battleBegan(rec, now, data);
   if (at === null) return fail('NOT_AVAILABLE', 'Too long ago.');

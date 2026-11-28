@@ -8,9 +8,11 @@ import { describe, expect, it } from 'vitest';
 import { armyHousing, housingCapacity, takeFromArmy, troopUnlock } from '../../../src/gameplay/sim/army';
 import { drillArmy } from '../../../src/gameplay/sim/drill';
 import { defaultData as data } from '../../../src/gameplay/sim/data';
-import { deserialize } from '../../../src/gameplay/sim/save';
+import { deserialize, serialize } from '../../../src/gameplay/sim/save';
+import { trialBase } from '../../../src/gameplay/sim/trials';
 import type { VillageState } from '../../../src/gameplay/sim/types';
-import { applyCommand, type Command } from '../../../src/gameplay/sim/village';
+import { advance, applyCommand, type Command } from '../../../src/gameplay/sim/village';
+import { must, newGame, pointDeploys } from './helpers';
 
 const PROTO_KEYS = ['hasOwnProperty', 'constructor', 'toString', 'valueOf', '__proto__'];
 
@@ -159,5 +161,33 @@ describe('FUZ-4: the drill army does not depend on the device language', () => {
       String.prototype.localeCompare = original;
     }
     expect(flipped).toEqual(plain);
+  });
+});
+
+describe('FUZ-5: a stored battle record holds checked fields only', () => {
+  it('drillEnd with an Infinity end tick, a ticket and junk deployments stores what was played, and it survives a save', () => {
+    const g = newGame({ acorns: 5000, dew: 5000 });
+    let s = must(g.state, { type: 'place', buildingType: 'burrow_barracks', x: 2, y: 2 }, g.clock.now());
+    s = must(s, { type: 'place', buildingType: 'army_camp', x: 6, y: 2 }, g.clock.now());
+    g.clock.advanceSeconds(60);
+    const now = g.clock.now();
+    const real = drillArmy(advance(s, now, data).state, data);
+    const setup = { seed: 9, base: trialBase(1, data, 0), army: real };
+    const deployments: unknown[] = [...pointDeploys(setup, Object.keys(real)[0], 10), { tick: Infinity, troop: 'hedgehog_roller', x: -0, y: 1 }, { tick: 5, troop: 'hedgehog_roller', x: Number.NaN, y: 1, extra: 1 }];
+    const record = { at: now, opponentName: 'x', setup, deployments, endTick: Infinity, ticket: 'forged', settlement: 'pending', leagueBonus: { moonstones: 999 } };
+    const r = applyCommand(s, { type: 'drillEnd', record } as unknown as Command, now, data);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const stored = r.state.battleLog.at(-1)! as unknown as Record<string, unknown>;
+    expect(stored.ticket).toBeUndefined();
+    expect(stored.settlement).toBeUndefined();
+    expect(stored.leagueBonus).toBeUndefined();
+    expect(stored.endTick).toBeUndefined();
+    const deps = stored.deployments as Record<string, unknown>[];
+    expect(deps).toHaveLength(10);
+    for (const d of deps) expect(Object.keys(d).sort()).toEqual(['tick', 'troop', 'x', 'y']);
+    // What is stored is what a save gives back.
+    const round = deserialize(JSON.parse(JSON.stringify(serialize(r.state, now))), data);
+    expect(round.battleLog.at(-1)).toEqual(r.state.battleLog.at(-1));
   });
 });
