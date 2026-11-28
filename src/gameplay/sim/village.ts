@@ -718,6 +718,12 @@ function commandShapeOk(cmd: unknown, nested = false): boolean {
   return true;
 }
 
+/**
+ * Building categories whose instant (no builder time) upgrades never count in `stats.upgradesDone` (exploit audit
+ * 2026-11-20). `tests/gameplay/balance/achievements-reachable.test.ts` uses the same list (DATA-2).
+ */
+export const INSTANT_UPGRADES_UNCOUNTED: readonly string[] = ['hedge', 'decor', 'obstacle'];
+
 /** Update counters, note Moonstone spending and raise offer triggers. Mutates. */
 function afterCommand(s: VillageState, events: SimEvent[], cmd: Command, moonBefore: number, now: number, data: GameData): void {
   for (const e of [...events]) {
@@ -729,7 +735,7 @@ function afterCommand(s: VillageState, events: SimEvent[], cmd: Command, moonBef
       // Instant upgrades finish right away; timed ones count in advance(). Exploit audit 2026-11-20 (low): walls
       // and decorations never count (the tasks leave them out when they pick a target, but a ~100-Coin wall
       // upgrade used to finish an "upgrades" task).
-      if (e.seconds <= 0 && !['hedge', 'decor', 'obstacle'].includes(data.buildings[e.buildingType]?.category ?? '')) s.stats.upgradesDone++;
+      if (e.seconds <= 0 && !INSTANT_UPGRADES_UNCOUNTED.includes(data.buildings[e.buildingType]?.category ?? '')) s.stats.upgradesDone++;
       // Report section 5 step 6 (economy E01): the flag used to be set before the offer was checked, so a
       // Starter Pack refused that time (age unknown, account under a day old, session slot taken) was gone
       // for good. It is set only when the offer shows (`triggerOffer`), so every long wait re-arms it.
