@@ -165,3 +165,34 @@ describe.each(repoFactories)('%s', (_store, make) => {
     });
   });
 });
+
+describe('API-7: Alliance names get the reserved-word check', () => {
+  it('official-looking names and their look-alikes are refused; ordinary ones pass', async () => {
+    const w = world();
+    const p = await w.player('Founder');
+    for (const name of ['Kagemura Support', 'Moderator', 'Admin Team', 'Kagemura Staff', 'M0derator']) expect((await refusal(p.createGrove(name)))?.status, name).toBe(400);
+    await p.createGrove('Mountain Wolves');
+  });
+});
+
+describe('API-10: no repeat pushes from one friend request or Gang invite', () => {
+  it('cancel and re-send pushes once; a repeated Gang invite pushes once', async () => {
+    const pushed: { to: string; type: string }[] = [];
+    const w = world();
+    w.core.ctx.push.notify = (to: string, m: { type: string }) => void pushed.push({ to, type: m.type });
+    const ann = await w.player('Ann');
+    const bob = await w.player('Bob');
+    for (let i = 0; i < 5; i++) {
+      const sent = await ann.sendFriendRequest({ playerId: bob.id });
+      await ann.cancelFriendRequest(sent.request!.id);
+    }
+    expect(pushed.filter((p) => p.to === bob.id && p.type === 'friends')).toHaveLength(1);
+    const sent = await ann.sendFriendRequest({ playerId: bob.id });
+    await bob.answerFriendRequest(sent.request!.id, true);
+    await ann.createSquad('Night Owls');
+    await ann.squadInvite(bob.id);
+    await ann.squadInvite(bob.id);
+    await ann.squadInvite(bob.id);
+    expect(pushed.filter((p) => p.to === bob.id && p.type === 'gang')).toHaveLength(1);
+  });
+});

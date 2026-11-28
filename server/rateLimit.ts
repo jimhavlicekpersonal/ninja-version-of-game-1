@@ -73,6 +73,8 @@ export interface RateLimits {
   deletionRequestWide: RateRule;
   /** Blueprint audit 2026-11-27 (API-6): complaints from one IPv6 /48. */
   complaintWide: RateRule;
+  /** Blueprint audit 2026-11-27 (API-10): "wants to be friends" pushes per sender and recipient (cancel and re-send pushes once). */
+  friendRequestPush: RateRule;
 }
 
 const MIN = 60_000;
@@ -115,6 +117,8 @@ export const DEFAULT_RATE_LIMITS: RateLimits = {
   // Ten /64 subscribers' worth of the forms from one site an hour.
   deletionRequestWide: { limit: 50, windowMs: HOUR },
   complaintWide: { limit: 200, windowMs: HOUR },
+  // A request lasts 14 days (FRIEND_REQUEST_DAYS): one push per pair for that long.
+  friendRequestPush: { limit: 1, windowMs: 14 * 24 * HOUR },
 };
 
 /**

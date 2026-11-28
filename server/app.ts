@@ -103,9 +103,9 @@ const HSTS_MAX_AGE_S = 31_536_000;
  * (above the 72 s keep-alive); a body on an ordinary route must arrive within BODY_TIMEOUT_MS, on the
  * large-body routes (bases, battle reports, shared replays) within REQUEST_TIMEOUT_MS.
  */
-export const REQUEST_TIMEOUT_MS = 120_000;
-export const CONNECTION_TIMEOUT_MS = 90_000;
-export const BODY_TIMEOUT_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 120_000;
+const CONNECTION_TIMEOUT_MS = 90_000;
+const BODY_TIMEOUT_MS = 30_000;
 /** Per-IP rules that also count per IPv6 /48 (SEC-15; blueprint audit 2026-11-27 API-6). */
 const WIDE_RULES: Partial<Record<keyof RateLimits, keyof RateLimits>> = { register: 'registerWide', deletionRequest: 'deletionRequestWide', complaint: 'complaintWide' };
 /** Longer Idempotency-Key headers are ignored (the write runs as without one). */

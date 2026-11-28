@@ -121,8 +121,11 @@ export async function invite(ctx: ServerContext, me: Player, friendId: unknown):
   if (await ctx.repo.squadOf(p.id)) throw fail(409, 'conflict', 'gang.player_in_gang', { name: isolateName(p.name) });
   if ((await ctx.repo.squadMembers(squad.id)).length >= SQUAD_MAX) throw fail(409, 'full', 'gang.max_members', { max: SQUAD_MAX });
   const open = await ctx.repo.squadInvitesFrom(squad.id, ctx.now() - SQUAD_INVITE_DAYS * DAY);
-  if (!open.some((i) => i.toId === p.id)) await ctx.repo.addSquadInvite({ id: ctx.uuid(), squadId: squad.id, fromId: me.id, toId: p.id, at: ctx.now() });
-  ctx.push.notify(p.id, { type: 'gang', title: `${isolateName(me.name)} invited you to ${isolateName(squad.name)}`, body: 'Open Friends → Gang to answer.' });
+  // Blueprint audit 2026-11-27 (API-10): the push goes with a new invite only, never with a repeated call.
+  if (!open.some((i) => i.toId === p.id)) {
+    await ctx.repo.addSquadInvite({ id: ctx.uuid(), squadId: squad.id, fromId: me.id, toId: p.id, at: ctx.now() });
+    ctx.push.notify(p.id, { type: 'gang', title: `${isolateName(me.name)} invited you to ${isolateName(squad.name)}`, body: 'Open Friends → Gang to answer.' });
+  }
   return mySquad(ctx, me);
 }
 
