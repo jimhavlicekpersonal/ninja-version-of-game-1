@@ -5,7 +5,7 @@
  * the upgrade started in that session kept its builder for a year, and no season rolled over. Elapsed time is
  * clamped at zero everywhere, and nothing compared the save's stamps with the clock.
  *
- * On load (`computeOfflineProgress`, beside the queue repair) a village last seen later than now by more than the
+ * On load (`GameController.load`, before `computeOfflineProgress`) a village last seen later than now by more than the
  * settle slack is brought back to now: what that session wrote as "in the future" is moved back by the same offset
  * (timers it started, collector stamps, a shield it gained), and day, week and season indices are pulled back to
  * today's. Nothing is granted: a reward claimed in that session stays claimed for today. A village seen in the past

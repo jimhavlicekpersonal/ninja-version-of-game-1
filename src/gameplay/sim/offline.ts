@@ -1,5 +1,4 @@
 import type { BattleRecord } from './battle/types';
-import { repairClockAhead } from './clockRepair';
 import { simulateOfflineRaids } from './defense';
 import type { SeasonReward } from './ranks';
 import { producedResource, collectorAmount } from './resources';
@@ -19,8 +18,6 @@ export interface OfflineSummary {
   seasons: SeasonReward[];
   /** P1-01: a Season Scroll that ended while away, with the unclaimed rewards it granted and what did not fit. */
   scroll?: NonNullable<VillageState['pass']['lastSeason']>;
-  /** TIME-1: the village was last seen this far in the future (the device date was ahead) and was brought back to now. */
-  clockBackMs?: number;
 }
 
 function waiting(state: VillageState, at: number, data: GameData): Partial<Record<ResourceKind, number>> {
@@ -37,15 +34,7 @@ function waiting(state: VillageState, at: number, data: GameData): Partial<Recor
  * Work out everything that happened while the game was closed, from the
  * time elapsed since `state.lastSeenAt`. Bot raids are added in Phase 3.
  */
-export function computeOfflineProgress(state0: VillageState, now: number, data: GameData, opts: { botRaids?: boolean } = {}): { state: VillageState; summary: OfflineSummary } {
-  // TIME-1 (blueprint 2026-11-27): a village last seen in the future (the device date was ahead) is brought back first.
-  let state = state0;
-  let clockBackMs = 0;
-  if (state0.lastSeenAt > now) {
-    state = structuredClone(state0);
-    clockBackMs = repairClockAhead(state, now, data);
-    if (!clockBackMs) state = state0;
-  }
+export function computeOfflineProgress(state: VillageState, now: number, data: GameData, opts: { botRaids?: boolean } = {}): { state: VillageState; summary: OfflineSummary } {
   const from = state.lastSeenAt;
   const awayMs = Math.max(0, now - from);
   const before = waiting(state, Math.min(from, now), data);
@@ -76,5 +65,5 @@ export function computeOfflineProgress(state0: VillageState, now: number, data: 
   const last = next.pass.lastSeason;
   const scroll = last && last.season >= state.pass.season ? last : undefined;
   next.lastSeenAt = now;
-  return { state: next, summary: { awayMs, finished, trained, collectorGains, raids: raided.raids.map((r) => r.record), seasons, ...(scroll ? { scroll } : {}), ...(clockBackMs ? { clockBackMs } : {}) } };
+  return { state: next, summary: { awayMs, finished, trained, collectorGains, raids: raided.raids.map((r) => r.record), seasons, ...(scroll ? { scroll } : {}) } };
 }

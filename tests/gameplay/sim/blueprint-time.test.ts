@@ -10,6 +10,7 @@ import { deserialize, serialize, validateVillage } from '../../../src/gameplay/s
 import { trialBase, trialCatchUpTier } from '../../../src/gameplay/sim/trials';
 import type { VillageState } from '../../../src/gameplay/sim/types';
 import { advance, applyCommand, createNewVillage, trialBattleSeed, type Command } from '../../../src/gameplay/sim/village';
+import { repairClockAhead } from '../../../src/gameplay/sim/clockRepair';
 import { computeOfflineProgress } from '../../../src/gameplay/sim/offline';
 import { chestReady } from '../../../src/gameplay/sim/daily';
 import { collectorAmount } from '../../../src/gameplay/sim/resources';
@@ -105,9 +106,10 @@ describe('TIME-1: a session with the device date a year ahead, then corrected, d
     const buildMs = s.buildings.find((b) => b.id === mint.id)!.upgrade!.endsAt - wrong;
     // The date is corrected; the next real day.
     now = t0 + 3 * D;
-    const back = computeOfflineProgress(s, now, data, { botRaids: false });
-    s = back.state;
-    expect(back.summary.clockBackMs).toBeGreaterThan(300 * D);
+    // The device's load path (GameController.load): the repair, then the offline catch-up.
+    const fixed = structuredClone(s);
+    expect(repairClockAhead(fixed, now, data)).toBeGreaterThan(300 * D);
+    s = computeOfflineProgress(fixed, now, data, { botRaids: false }).state;
     // What that session claimed counts for today (nothing is paid twice); tomorrow everything is ready again,
     // where it used to stay locked for the whole year.
     const tomorrow = now + D;
@@ -125,7 +127,9 @@ describe('TIME-1: a session with the device date a year ahead, then corrected, d
   it('a village seen a few minutes ahead (clock drift) is left alone', () => {
     const { state, clock } = newGame();
     const s = { ...structuredClone(state), lastSeenAt: clock.now() + 60_000 };
-    expect(computeOfflineProgress(s, clock.now(), data, { botRaids: false }).summary.clockBackMs).toBeUndefined();
+    const before = JSON.stringify(s);
+    expect(repairClockAhead(s, clock.now(), data)).toBe(0);
+    expect(JSON.stringify(s)).toBe(before);
   });
 });
 

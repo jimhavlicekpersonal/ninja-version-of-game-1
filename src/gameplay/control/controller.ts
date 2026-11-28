@@ -2,6 +2,7 @@ import { localDayIndex } from '../sim/calendar';
 import type { Analytics } from '../../backend/analytics/events';
 import { MemorySaveStore, SaveConflictError, type SaveStore } from '../../backend/persist/saveStore';
 import type { Clock } from '../sim/clock';
+import { repairClockAhead } from '../sim/clockRepair';
 import { computeOfflineProgress, type OfflineSummary } from '../sim/offline';
 import { deserialize, NewerSaveError, serialize } from '../sim/save';
 import type { GameData, VillageState, PendingBattle } from '../sim/types';
@@ -159,6 +160,13 @@ export class GameController {
       const controller = new GameController(session, GameController.marked(createNewVillage(now, deps.data), deps));
       await controller.save();
       return { controller, offline: null, isNew: true, loadError, ...(overwrite ? {} : { kept: false }) };
+    }
+    // TIME-1 (blueprint 2026-11-27): a village last seen in the future (the device date was ahead, then corrected)
+    // is brought back to now first, or it stays frozen for as long as the error. Device-held villages only: this is
+    // the device's load path (a server-held village runs on the server's clock).
+    if (state.lastSeenAt > now) {
+      const back = structuredClone(state);
+      if (repairClockAhead(back, now, deps.data) > 0) state = back;
     }
     const { state: caughtUp, summary } = computeOfflineProgress(state, now, deps.data, { botRaids: deps.botRaids });
     const controller = new GameController(session, GameController.marked(caughtUp, deps));
