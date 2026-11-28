@@ -28,6 +28,8 @@ export const CHAT_MAX_CHARS = 200;
 export const ALLIANCE_REJOIN_MINUTES = 30;
 /** A member who leaves within this many minutes of joining leaves no "left" line (API-1: no churn lines). */
 export const ALLIANCE_QUIET_LEAVE_MINUTES = 10;
+/** Browsing (no search) offers only Alliances with a member seen in this many days (API-4). */
+export const BROWSE_ACTIVE_DAYS = 14;
 /** Most chat rows one answer carries; a cursor pages forward through the rest (API-1: none are dropped). */
 export const CHAT_PAGE = 100;
 
@@ -79,8 +81,10 @@ export async function groveView(ctx: ServerContext, me: Player, grove: Grove): P
 }
 
 export async function listGroves(ctx: ServerContext, me: Player, query: string): Promise<GrovesResponse> {
-  const rows = await ctx.repo.listGroves(String(query ?? ''), 200);
+  const q = String(query ?? '');
   const max = maxMembers(ctx);
+  // API-4: the store filters (room left; for browsing, a member seen lately) and orders before its limit.
+  const rows = await ctx.repo.listGroves(q, 30, { belowMembers: max, trophies: me.trophies, ...(q.trim() ? {} : { activeSince: ctx.now() - BROWSE_ACTIVE_DAYS * 24 * HOUR }) });
   const groves: GroveSummary[] = rows
     .filter((g) => g.members < max)
     .sort((a, b) => Math.abs(a.averageTrophies - me.trophies) - Math.abs(b.averageTrophies - me.trophies) || b.lastActiveAt - a.lastActiveAt)

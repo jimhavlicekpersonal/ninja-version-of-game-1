@@ -825,3 +825,10 @@ export interface StatsBattleCount {
   flag: boolean;
   n: number;
 }
+
+/** Filters and order for `listGroves` (API-4). */
+export interface GroveListOptions {
+  belowMembers?: number;
+  activeSince?: number;
+  trophies?: number;
+}

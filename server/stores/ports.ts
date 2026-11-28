@@ -58,6 +58,7 @@ import type {
   StatsEventRow,
   StatsBattleCount,
   RaidHonorRow,
+  GroveListOptions,
 } from './types';
 
 /** Players, sessions, staff tools, account protections and deletion. Part of `Repo` (report section 5 step 10, quality 16: split by aggregate). */
@@ -323,7 +324,14 @@ export interface SocialStore {
   // groves
   createGrove(g: Grove): Promise<void>;
   getGrove(id: string): Promise<Grove | null>;
-  listGroves(query: string, limit: number): Promise<GroveSummaryRow[]>;
+  /**
+   * Alliances with members whose name contains `query`, filtered and ordered before the limit (blueprint audit
+   * 2026-11-27, API-4): `belowMembers` keeps those with room, `activeSince` those with a member seen since then,
+   * `trophies` orders by distance of the average honor (then most recently active); without it, oldest first.
+   */
+  listGroves(query: string, limit: number, opts?: GroveListOptions): Promise<GroveSummaryRow[]>;
+  /** One Alliance's summary (members, average honor, last activity), or null when it has no members. */
+  groveSummary(id: string): Promise<GroveSummaryRow | null>;
   members(groveId: string): Promise<GroveMember[]>;
   getMembership(playerId: string): Promise<GroveMember | null>;
   /** False if the player is already in a Grove (one Grove per player). */

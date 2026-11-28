@@ -1,6 +1,7 @@
 /** In-memory Alliances (groves): members, chat, reports and blocks, troop requests and donations, Grove Raids (part of `SocialStore`). */
 
 import type { Player, Grove, GroveSummaryRow, GroveMember, ChatRow, Report, Block, TroopRequest, Donation, RaidPairing, RaidAttack, RaidClaim } from '../types';
+import type { GroveListOptions } from '../types';
 import { MemoryBase, clone } from './base';
 
 export class MemoryAlliances extends MemoryBase {
@@ -21,13 +22,20 @@ export class MemoryAlliances extends MemoryBase {
     const avg = players.length ? Math.round(players.reduce((s, p) => s + p.trophies, 0) / players.length) : 0;
     return { ...clone(g), members: rows.length, averageTrophies: avg, lastActiveAt: Math.max(0, ...players.map((p) => p.lastSeenAt)) };
   }
-  async listGroves(query: string, limit: number): Promise<GroveSummaryRow[]> {
+  async listGroves(query: string, limit: number, opts: GroveListOptions = {}): Promise<GroveSummaryRow[]> {
     const q = query.trim().toLowerCase();
-    return [...this.groves.values()]
+    const rows = [...this.groves.values()]
       .filter((g) => !q || g.name.toLowerCase().includes(q))
       .map((g) => this.summary(g))
-      .filter((s) => s.members > 0)
-      .slice(0, limit);
+      .filter((s) => s.members > 0 && (opts.belowMembers === undefined || s.members < opts.belowMembers) && (opts.activeSince === undefined || s.lastActiveAt >= opts.activeSince));
+    const t = opts.trophies;
+    if (t !== undefined) rows.sort((a, b) => Math.abs(a.averageTrophies - t) - Math.abs(b.averageTrophies - t) || b.lastActiveAt - a.lastActiveAt);
+    return rows.slice(0, limit);
+  }
+  async groveSummary(id: string): Promise<GroveSummaryRow | null> {
+    const g = this.groves.get(id);
+    const s = g ? this.summary(g) : null;
+    return s && s.members > 0 ? s : null;
   }
   async members(groveId: string): Promise<GroveMember[]> {
     return this.memberRows.filter((m) => m.groveId === groveId).map(clone);

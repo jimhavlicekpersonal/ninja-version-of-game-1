@@ -4,106 +4,137 @@
  */
 import { describe, expect, it } from 'vitest';
 import { world, HOUR } from './harness';
+import { repoFactories } from './pg';
 
 const refusal = async (p: Promise<unknown>) => p.then(() => null, (e: { status: number; code: string }) => e);
 const MIN = 60_000;
 
-describe('API-1: Alliance join and leave churn', () => {
-  it('a player who left waits before joining or founding again', async () => {
-    const w = world();
-    const ann = await w.player('Ann');
-    const g = await ann.createGrove('Hidden Leaf');
-    const mal = await w.player('Mal');
-    await mal.joinGrove(g.id);
-    await mal.leaveGrove();
-    const again = await refusal(mal.joinGrove(g.id));
-    expect(again?.status).toBe(429);
-    expect(again?.code).toBe('cooldown');
-    expect((await refusal(mal.createGrove('Other Clan')))?.status).toBe(429);
-    w.advance(31 * MIN);
-    await mal.joinGrove(g.id);
+describe.each(repoFactories)('%s', (_store, make) => {
+  describe('API-1: Alliance join and leave churn', () => {
+    it('a player who left waits before joining or founding again', async () => {
+      const w = world({ repo: await make() });
+      const ann = await w.player('Ann');
+      const g = await ann.createGrove('Hidden Leaf');
+      const mal = await w.player('Mal');
+      await mal.joinGrove(g.id);
+      await mal.leaveGrove();
+      const again = await refusal(mal.joinGrove(g.id));
+      expect(again?.status).toBe(429);
+      expect(again?.code).toBe('cooldown');
+      expect((await refusal(mal.createGrove('Other Clan')))?.status).toBe(429);
+      w.advance(31 * MIN);
+      await mal.joinGrove(g.id);
+    });
+
+    it('a member who stayed only a few minutes leaves no system line', async () => {
+      const w = world({ repo: await make() });
+      const ann = await w.player('Ann');
+      const g = await ann.createGrove('Hidden Leaf');
+      const mal = await w.player('Mal');
+      await mal.joinGrove(g.id);
+      const before = (await ann.chat()).messages.length;
+      w.advance(MIN);
+      await mal.leaveGrove();
+      expect((await ann.chat()).messages.length).toBe(before);
+      // A member who stayed longer is still announced.
+      w.advance(31 * MIN);
+      await mal.joinGrove(g.id);
+      w.advance(HOUR);
+      await mal.leaveGrove();
+      expect((await ann.chat()).messages.some((m) => m.kind === 'system' && /left/.test(m.text))).toBe(true);
+    });
+
+    it('chat pages forward from a cursor without dropping a real message behind system lines', async () => {
+      const w = world({ repo: await make() });
+      const ann = await w.player('Ann');
+      const g = await ann.createGrove('Hidden Leaf');
+      const bob = await w.player('Bob');
+      await bob.joinGrove(g.id);
+      const first = await ann.chat();
+      await bob.postChat('meet at the gate');
+      for (let i = 0; i < 150; i++) await w.repo.addChat({ id: `sys-${i}`, groveId: g.id, at: w.now(), playerId: null, name: null, text: `line ${i}`, kind: 'system' });
+      const page1 = await ann.chat(first.cursor);
+      const page2 = await ann.chat(page1.cursor);
+      const texts = [...page1.messages, ...page2.messages].map((m) => m.text);
+      expect(texts).toContain('meet at the gate');
+      expect(texts.filter((t) => t.startsWith('line '))).toHaveLength(150);
+    });
   });
 
-  it('a member who stayed only a few minutes leaves no system line', async () => {
-    const w = world();
-    const ann = await w.player('Ann');
-    const g = await ann.createGrove('Hidden Leaf');
-    const mal = await w.player('Mal');
-    await mal.joinGrove(g.id);
-    const before = (await ann.chat()).messages.length;
-    w.advance(MIN);
-    await mal.leaveGrove();
-    expect((await ann.chat()).messages.length).toBe(before);
-    // A member who stayed longer is still announced.
-    w.advance(31 * MIN);
-    await mal.joinGrove(g.id);
+  describe('API-2: chat text without direction overrides and invisible characters', () => {
+    const back = (s: string) => Array.from(s).reverse().join('');
+    it('a contact typed backwards after an override is replaced; invisible and stacked characters are removed', async () => {
+      const w = world({ repo: await make() });
+      const ann = await w.player('Ann');
+      await ann.createGrove('Hidden Leaf');
+      for (const plain of ['visit example.com now', 'add me on discord user#1234', 'my telegram is t.me/abcde', 'insta @some.name']) {
+        w.advance(MIN);
+        const sent = await ann.postChat(`‮${back(plain)}`);
+        expect(sent.text, plain).not.toContain('‮');
+        expect(sent.text, plain).not.toContain(back(plain));
+      }
+      for (const hidden of ['hi​there', 'go⁠go', 'tag\u{E0041}\u{E0042}', 'a⁦b⁩c', 'x﻿y']) {
+        w.advance(MIN);
+        expect((await ann.postChat(hidden)).text, JSON.stringify(hidden)).toMatch(/^[a-z ]+$/); // (U+FEFF counts as white space: a space)
+      }
+      w.advance(MIN);
+      const zalgo = await ann.postChat(`a${'́'.repeat(150)} b`);
+      expect(Array.from(zalgo.text.normalize('NFD')).filter((c) => /\p{M}/u.test(c)).length).toBeLessThanOrEqual(5);
+      // Joiners some scripts spell with stay between their letters; an emoji sequence keeps its joiner.
+      expect((await ann.postChat('می‌خواهم')).text).toBe('می‌خواهم');
+      expect((await ann.postChat('👩‍💻 ready')).text).toBe('👩‍💻 ready');
+      w.advance(MIN);
+      // Only invisible characters: refused as empty (API-2).
+      expect((await refusal(ann.postChat('​‮')))?.status).toBe(400);
+    });
+  });
+
+  describe('API-3: hiding a message needs reporters who were there before it', () => {
+    it('fresh accounts that join after a message cannot hide it; members of standing can, and the author is told', async () => {
+      const w = world({ repo: await make() });
+      const ann = await w.player('Ann');
+      const g = await ann.createGrove('Hidden Leaf');
+      const old = [await w.player('Old1'), await w.player('Old2'), await w.player('Old3')];
+      for (const p of old) await p.joinGrove(g.id);
+      w.advance(25 * HOUR);
+      const msg = await ann.postChat('attack at dawn');
+      const fresh = [await w.player('New1'), await w.player('New2'), await w.player('New3')];
+      for (const p of fresh) {
+        await p.joinGrove(g.id);
+        await p.report({ kind: 'chat', messageId: msg.id, reason: 'spam' });
+      }
+      expect((await ann.chat()).messages.some((m) => m.id === msg.id)).toBe(true);
+      for (const p of old) await p.report({ kind: 'chat', messageId: msg.id, reason: 'spam' });
+      expect((await ann.chat()).messages.some((m) => m.id === msg.id)).toBe(false);
+      expect((await ann.notices()).notices.some((n) => n.text.includes('attack at dawn'))).toBe(true);
+    });
+  });
+
+  /** API-4: many older Alliances, then a new one: browse and search still find it. Also run on Postgres (pg-blueprint test). */
+  async function browseFindsNewAlliance(w: ReturnType<typeof world>): Promise<void> {
+    for (let i = 0; i < 206; i++) {
+      const p = await w.player(`Squat${i}`);
+      await p.createGrove(`Squat Clan ${i}`);
+    }
     w.advance(HOUR);
-    await mal.leaveGrove();
-    expect((await ann.chat()).messages.some((m) => m.kind === 'system' && /left/.test(m.text))).toBe(true);
-  });
+    const honest = await w.player('Honest');
+    await honest.createGrove('Honest Clan');
+    const seeker = await w.player('Seeker');
+    expect((await seeker.listGroves()).groves.map((g) => g.name)).toContain('Honest Clan');
+    expect((await seeker.listGroves('o')).groves.map((g) => g.name)).toContain('Honest Clan');
+    // Dormant Alliances leave browse (search still finds them).
+    w.advance(15 * 24 * HOUR);
+    const later = await w.player('Later');
+    await later.createGrove('Later Clan');
+    const browse = (await seeker.listGroves()).groves.map((g) => g.name);
+    expect(browse).toContain('Later Clan');
+    expect(browse).not.toContain('Squat Clan 0');
+    expect((await seeker.listGroves('Squat Clan 0')).groves.map((g) => g.name)).toContain('Squat Clan 0');
+  }
 
-  it('chat pages forward from a cursor without dropping a real message behind system lines', async () => {
-    const w = world();
-    const ann = await w.player('Ann');
-    const g = await ann.createGrove('Hidden Leaf');
-    const bob = await w.player('Bob');
-    await bob.joinGrove(g.id);
-    const first = await ann.chat();
-    await bob.postChat('meet at the gate');
-    for (let i = 0; i < 150; i++) await w.repo.addChat({ id: `sys-${i}`, groveId: g.id, at: w.now(), playerId: null, name: null, text: `line ${i}`, kind: 'system' });
-    const page1 = await ann.chat(first.cursor);
-    const page2 = await ann.chat(page1.cursor);
-    const texts = [...page1.messages, ...page2.messages].map((m) => m.text);
-    expect(texts).toContain('meet at the gate');
-    expect(texts.filter((t) => t.startsWith('line '))).toHaveLength(150);
-  });
-});
-
-describe('API-2: chat text without direction overrides and invisible characters', () => {
-  const back = (s: string) => Array.from(s).reverse().join('');
-  it('a contact typed backwards after an override is replaced; invisible and stacked characters are removed', async () => {
-    const w = world();
-    const ann = await w.player('Ann');
-    await ann.createGrove('Hidden Leaf');
-    for (const plain of ['visit example.com now', 'add me on discord user#1234', 'my telegram is t.me/abcde', 'insta @some.name']) {
-      w.advance(MIN);
-      const sent = await ann.postChat(`‮${back(plain)}`);
-      expect(sent.text, plain).not.toContain('‮');
-      expect(sent.text, plain).not.toContain(back(plain));
-    }
-    for (const hidden of ['hi​there', 'go⁠go', 'tag\u{E0041}\u{E0042}', 'a⁦b⁩c', 'x﻿y']) {
-      w.advance(MIN);
-      expect((await ann.postChat(hidden)).text, JSON.stringify(hidden)).toMatch(/^[a-z ]+$/); // (U+FEFF counts as white space: a space)
-    }
-    w.advance(MIN);
-    const zalgo = await ann.postChat(`a${'́'.repeat(150)} b`);
-    expect(Array.from(zalgo.text.normalize('NFD')).filter((c) => /\p{M}/u.test(c)).length).toBeLessThanOrEqual(5);
-    // Joiners some scripts spell with stay between their letters; an emoji sequence keeps its joiner.
-    expect((await ann.postChat('می‌خواهم')).text).toBe('می‌خواهم');
-    expect((await ann.postChat('👩‍💻 ready')).text).toBe('👩‍💻 ready');
-    w.advance(MIN);
-    // Only invisible characters: refused as empty (API-2).
-    expect((await refusal(ann.postChat('​‮')))?.status).toBe(400);
-  });
-});
-
-describe('API-3: hiding a message needs reporters who were there before it', () => {
-  it('fresh accounts that join after a message cannot hide it; members of standing can, and the author is told', async () => {
-    const w = world();
-    const ann = await w.player('Ann');
-    const g = await ann.createGrove('Hidden Leaf');
-    const old = [await w.player('Old1'), await w.player('Old2'), await w.player('Old3')];
-    for (const p of old) await p.joinGrove(g.id);
-    w.advance(25 * HOUR);
-    const msg = await ann.postChat('attack at dawn');
-    const fresh = [await w.player('New1'), await w.player('New2'), await w.player('New3')];
-    for (const p of fresh) {
-      await p.joinGrove(g.id);
-      await p.report({ kind: 'chat', messageId: msg.id, reason: 'spam' });
-    }
-    expect((await ann.chat()).messages.some((m) => m.id === msg.id)).toBe(true);
-    for (const p of old) await p.report({ kind: 'chat', messageId: msg.id, reason: 'spam' });
-    expect((await ann.chat()).messages.some((m) => m.id === msg.id)).toBe(false);
-    expect((await ann.notices()).notices.some((n) => n.text.includes('attack at dawn'))).toBe(true);
+  describe('API-4: Alliance browse filters and orders before the limit', () => {
+    it('a new Alliance is found after 206 older ones; dormant ones leave browse', async () => {
+      await browseFindsNewAlliance(world({ repo: await make() }));
+    }, 60_000);
   });
 });
