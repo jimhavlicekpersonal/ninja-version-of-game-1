@@ -32,7 +32,7 @@
   --cream: #f7f0e1;
   --cream-2: #efe2c6;
   --ink: #26303d;
-  --ink-soft: #5f6b78;
+  --ink-soft: #525c68;
   --leaf: #4f9a5b;
   --leaf-dark: #2f6e3d;
   --sun: #e9b44c;
@@ -283,10 +283,11 @@ html, body {
 .btn.primary, .btn.danger, .btn.gold, .btn.sky {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -3px 0 rgba(0, 0, 0, .12), inset 0 0 0 1px rgba(0, 0, 0, .12), 0 3px 0 var(--btn-edge), 0 7px 14px rgba(15, 20, 30, .2);
 }
-.btn.primary { --btn-edge: #23552f; background: linear-gradient(#90e870 0%, #5aa85e 52%, #3f8a4b 53%, var(--leaf-dark) 100%); color: #fff; text-shadow: 0 1px 0 rgba(15, 60, 20, .55); }
-.btn.danger { --btn-edge: #74201a; background: linear-gradient(#f08a77 0%, #d4503c 52%, #c2412f 53%, var(--berry-dark) 100%); color: #fff; text-shadow: 0 1px 0 rgba(100, 20, 15, .55); }
+/* A11Y-1 (blueprint 2026-11-27): the band behind white labels is dark enough for 4.5:1 (tests/presentation/ui/contrast.test.ts). */
+.btn.primary { --btn-edge: #23552f; background: linear-gradient(#90e870 0%, #388343 30%, #2f7a3c 52%, #2b7038 53%, var(--leaf-dark) 100%); color: #fff; text-shadow: 0 1px 0 rgba(15, 60, 20, .55); }
+.btn.danger { --btn-edge: #74201a; background: linear-gradient(#f08a77 0%, #bb3c2a 30%, #b33727 52%, #a93224 53%, var(--berry-dark) 100%); color: #fff; text-shadow: 0 1px 0 rgba(100, 20, 15, .55); }
 .btn.gold { --btn-edge: #8c5f1a; background: linear-gradient(#fff3a8 0%, #f2c75a 52%, #e5b246 53%, var(--sun-dark) 100%); color: #4f3200; text-shadow: 0 1px 0 rgba(255, 255, 255, .4); }
-.btn.sky { --btn-edge: #1d4466; background: linear-gradient(#a8e4ff 0%, #4f93c8 52%, #3f7fb5 53%, var(--sky-dark) 100%); color: #fff; text-shadow: 0 1px 0 rgba(15, 45, 90, .55); }
+.btn.sky { --btn-edge: #1d4466; background: linear-gradient(#a8e4ff 0%, #3a77ad 30%, #2f6aa3 52%, #2c6399 53%, var(--sky-dark) 100%); color: #fff; text-shadow: 0 1px 0 rgba(15, 45, 90, .55); }
 .btn.ghost { background: linear-gradient(#fffcf5, #f1e7d2); }
 .btn:disabled { opacity: .55; cursor: not-allowed; filter: grayscale(.45); }
 .btn.upgrade { flex-direction: column; align-items: flex-start; gap: 3px; }
@@ -474,7 +475,7 @@ details summary { cursor: pointer; font-weight: 800; margin: 8px 0 4px; }
 }
 .side-rail .round-btn { width: 50px; height: 50px; position: relative; }
 .side-rail .round-btn .icon { width: 28px; height: 28px; }
-.badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: linear-gradient(#ea6a52, var(--berry-dark)); color: #fff; font: 800 0.75rem var(--font); display: grid; place-items: center; padding: 0 5px; box-shadow: 0 0 0 2px #fffaf0, 0 2px 0 rgba(120, 20, 20, .35); }
+.badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: linear-gradient(#c8432f, var(--berry-dark)); color: #fff; font: 800 0.75rem var(--font); display: grid; place-items: center; padding: 0 5px; box-shadow: 0 0 0 2px #fffaf0, 0 2px 0 rgba(120, 20, 20, .35); }
 .pack .pack-gems { display: flex; flex-wrap: nowrap; justify-content: center; gap: 2px; height: 52px; align-items: center; overflow: hidden; }
 .shop-card.pack { justify-content: flex-start; }
 .shop-card.pack > .btn:last-child { margin-top: auto; width: 100%; }
@@ -678,7 +679,7 @@ details summary { cursor: pointer; font-weight: 800; margin: 8px 0 4px; }
   position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); min-width: 34px; padding: 0 6px; border-radius: 999px; line-height: 1.25;
   background: linear-gradient(#463c63, var(--plum)); color: #fff; font: 800 0.75rem var(--font); white-space: nowrap; box-shadow: 0 0 0 1.5px #fffaf0, 0 2px 0 rgba(20, 16, 30, .3);
 }
-.army-pill.full { background: linear-gradient(#4f9a5b, var(--leaf-dark)); }
+.army-pill.full { background: linear-gradient(#3a7f46, var(--leaf-dark)); }
 .army-pill.busy { background: linear-gradient(#d9a03a, var(--sun-dark)); }
 .takeover { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 16px; background: rgba(20, 26, 34, .72); }
 /* Sideways on a phone the pinned strip would take half the screen: let it scroll away. */
