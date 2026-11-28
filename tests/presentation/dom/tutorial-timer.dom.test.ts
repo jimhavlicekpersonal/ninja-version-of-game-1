@@ -40,6 +40,30 @@ describe('the tutorial timer (X-2)', () => {
   });
 });
 
+describe('step 6 never rings a +1 that cannot be tapped (RUN-2, partial)', () => {
+  it('a disabled +1 (Courtyard still being built) gets no ring; an enabled one does', async () => {
+    const { controller, analytics } = await buildHud();
+    tut = new Tutorial(controller, analytics, document.body);
+    controller.dispatch({ type: 'tutorial', step: 5, done: false });
+    tut.start();
+    const row = document.createElement('div');
+    row.className = 'troop-row';
+    const plus = document.createElement('button');
+    plus.className = 'btn primary';
+    plus.disabled = true;
+    plus.getBoundingClientRect = () => ({ left: 10, top: 300, width: 60, height: 44, right: 70, bottom: 344, x: 10, y: 300, toJSON: () => ({}) }) as DOMRect;
+    row.append(plus);
+    document.body.append(row);
+    const ring = document.querySelector('.tut-ring') as HTMLElement;
+    (tut as unknown as { tick(): void }).tick();
+    expect(ring.hidden).toBe(true);
+    plus.disabled = false;
+    (tut as unknown as { tick(): void }).tick();
+    expect(ring.hidden).toBe(false);
+    row.remove();
+  });
+});
+
 describe('Skip tutorial asks once however fast it is tapped (RUN-4)', () => {
   it('three taps open one question; after the answer, a tap asks again', async () => {
     const { controller, analytics } = await buildHud();

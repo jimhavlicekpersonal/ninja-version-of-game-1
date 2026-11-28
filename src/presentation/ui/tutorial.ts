@@ -84,7 +84,8 @@ const STEPS: Step[] = [
       ['.round-btn.ok', ...ARMY_BUILDINGS.filter((t) => !has(s, t)).map((t) => `.shop-card[data-type="${t}"]`), `.shop-tabs button[data-tab="${has(s, 'burrow_barracks') && has(s, 'army_camp') ? 'defense' : 'army'}"]`, '.round-btn.build'],
     done: (s) => ARMY_BUILDINGS.every((t) => has(s, t)),
   },
-  { id: 'train', text: () => t('tutorial.train'), targets: ['.troop-row .btn.primary', '.round-btn[data-id="army"]'], done: (s) => s.training.length > 0 || armySize(s) > 0 },
+  { id: 'train', text: () => t('tutorial.train'), // RUN-2: never ring a +1 that cannot be tapped yet (the Courtyard is still being built).
+    targets: ['.troop-row .btn.primary:not(:disabled)', '.round-btn[data-id="army"]'], done: (s) => s.training.length > 0 || armySize(s) > 0 },
   {
     id: 'finishTrain',
     text: (s, c) => {
