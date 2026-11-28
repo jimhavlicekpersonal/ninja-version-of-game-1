@@ -142,7 +142,6 @@ export class EconomyUi {
    * tap, or a tap on another card while the store sheet opens, cannot start a second purchase.
    */
   private buying: string | null = null;
-  private readonly liveBuyButtons = new Set<HTMLButtonElement>();
 
   /** Whether a purchase flow is running (tests, and the Store's own redraws). */
   get purchaseInProgress(): boolean {
@@ -150,11 +149,8 @@ export class EconomyUi {
   }
 
   private refreshBuyButtons(): void {
-    for (const b of [...this.liveBuyButtons]) {
-      if (!b.isConnected) {
-        this.liveBuyButtons.delete(b);
-        continue;
-      }
+    // SOAK-1 (blueprint 2026-11-27): the buy buttons on the page right now, never a set that kept every closed Store.
+    for (const b of document.querySelectorAll<HTMLButtonElement>('button[data-product]')) {
       const id = b.dataset.product!;
       const pr = this.price(id);
       b.disabled = !pr.buyable || this.buying !== null;
@@ -176,7 +172,6 @@ export class EconomyUi {
     const b = h('button', { class: `btn ${cls}`, type: 'button', 'data-product': productId }, this.buying === productId ? t('store.purchaseInProgress') : pr.label) as HTMLButtonElement;
     this.nameBuyButton(b, productId, pr.label);
     b.disabled = !pr.buyable || this.buying !== null;
-    this.liveBuyButtons.add(b);
     b.addEventListener('click', () => {
       if (this.buying !== null) return;
       void this.buy(productId).then(() => after?.());
