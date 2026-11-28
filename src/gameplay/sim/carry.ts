@@ -10,6 +10,7 @@
  * Only raids against generated bases and real players carry; Trials, wars, bounties and rematches pay fixed rewards.
  * Uses only + − × ÷.
  */
+import { isTroopId } from './data';
 import roster from '../data/roster.json';
 import { troopUnlock } from './army';
 import type { BattleResult, BattleSetup } from './battle/types';
@@ -29,7 +30,7 @@ export function armyDiversity(used: Record<string, number>, setup: Pick<BattleSe
   const byRole: Record<string, number> = {};
   let total = 0;
   for (const [t, n] of Object.entries(used)) {
-    const def = data.troops[t];
+    const def = isTroopId(data, t) ? data.troops[t] : undefined;
     if (!def || n <= 0 || t === setup.hero?.id) continue;
     const role = ROLE_OF[t] ?? t;
     byRole[role] = (byRole[role] ?? 0) + def.housing * n;

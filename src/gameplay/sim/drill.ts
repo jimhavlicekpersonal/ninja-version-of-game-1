@@ -5,6 +5,7 @@
  *
  * `drillEnd` rebuilds the army itself, as `trialEnd` rebuilds the base: the client's army and levels are ignored.
  */
+import { isTroopId } from './data';
 import { housingCapacity, troopUnlock } from './army';
 import { localDayIndex } from './calendar';
 import { troopLevelOf } from './research';
@@ -14,7 +15,7 @@ import type { GameData, VillageState } from './types';
 function ownMix(state: VillageState, data: GameData): Record<string, number> {
   const mix: Record<string, number> = {};
   const add = (army: Record<string, number>) => {
-    for (const [t, n] of Object.entries(army)) if (data.troops[t] && n > 0 && troopUnlock(state, t, data).unlocked) mix[t] = (mix[t] ?? 0) + n * data.troops[t].housing;
+    for (const [t, n] of Object.entries(army)) if (isTroopId(data, t) && n > 0 && troopUnlock(state, t, data).unlocked) mix[t] = (mix[t] ?? 0) + n * data.troops[t].housing;
   };
   add(state.army);
   if (!Object.keys(mix).length) for (const q of state.training) add({ [q.troop]: 1 });
@@ -42,7 +43,9 @@ export function drillArmy(state: VillageState, data: GameData): Record<string, n
       used += n * h;
     }
   }
-  const filler = Object.keys(mix).sort((a, b) => data.troops[a].housing - data.troops[b].housing || a.localeCompare(b))[0];
+  // FUZ-4 (blueprint 2026-11-27): code-unit order, as heroes.ts. `localeCompare` used the device's language, so
+  // Czech, Slovak, Hausa and Igbo devices could pick a different filler than the server that replays the drill.
+  const filler = Object.keys(mix).sort((a, b) => data.troops[a].housing - data.troops[b].housing || (a < b ? -1 : a > b ? 1 : 0))[0];
   const extra = Math.floor((cap - used) / data.troops[filler].housing);
   if (extra > 0) army[filler] = (army[filler] ?? 0) + extra;
   return army;

@@ -8,7 +8,7 @@
  */
 import { barracksLevel } from './army';
 import { MS_PER_SECOND } from './clock';
-import { maxTroopLevel, troopDef, troopLevel } from './data';
+import { isTroopId, maxTroopLevel, troopDef, troopLevel } from './data';
 import type { Cost, GameData, ResearchState, VillageState } from './types';
 
 export function emptyResearch(): ResearchState {
@@ -46,7 +46,7 @@ export type ResearchQuote =
 
 /** What researching the next level of `troop` costs, and whether it can start (resources are checked by the caller). */
 export function researchQuote(state: VillageState, troop: string, hallLevel: number, data: GameData): ResearchQuote {
-  const def = data.troops[troop];
+  const def = isTroopId(data, troop) ? data.troops[troop] : undefined;
   if (!def) return { ok: false, code: 'NOT_FOUND', message: 'Unknown warrior.' };
   const cur = troopLevelOf(state, troop);
   if (cur >= maxTroopLevel(data, troop)) return { ok: false, code: 'MAX_LEVEL', message: `${def.name} is fully researched.` };

@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultData as data } from '../../../src/gameplay/sim/data';
 import type { StatKey } from '../../../src/gameplay/sim/types';
+import { INSTANT_UPGRADES_UNCOUNTED } from '../../../src/gameplay/sim/village';
 
 /**
  * The highest Trial tier the raid bots' mix (fully researched Keep 15, bot plan, Shadow Captain) clears with two
@@ -33,7 +34,15 @@ function ceiling(stat: string): number {
       return Object.values(data.troops).reduce((n, t) => n + t.levels.length - 1, 0);
     case 'upgradesDone':
     case 'timedUpgradesDone':
-      return Object.entries(top).reduce((n, [type, l]) => (data.buildings[type] && data.buildings[type].category !== 'obstacle' ? n + l.count * (l.maxLevel ?? 1) : n), 0);
+      // DATA-2 (blueprint 2026-11-27): only the upgrades the game counts. A level step with no build time counts in
+      // `upgradesDone` unless its category is one the game leaves out (`INSTANT_UPGRADES_UNCOUNTED`), and never in
+      // `timedUpgradesDone`. This used to count every wall level (2,424 against the 763 a village can finish).
+      return Object.entries(top).reduce((n, [type, l]) => {
+        const def = data.buildings[type];
+        if (!def || def.category === 'obstacle') return n;
+        const counted = def.levels.filter((lv) => lv.level <= (l.maxLevel ?? 1) && (lv.buildSeconds > 0 || (stat === 'upgradesDone' && !INSTANT_UPGRADES_UNCOUNTED.includes(def.category))));
+        return n + l.count * counted.length;
+      }, 0);
     case 'trialsCleared':
       return TRIAL_CAP - TRIAL_MARGIN;
     default:
