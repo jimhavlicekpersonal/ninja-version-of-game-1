@@ -58,3 +58,31 @@ describe('API-1: Alliance join and leave churn', () => {
     expect(texts.filter((t) => t.startsWith('line '))).toHaveLength(150);
   });
 });
+
+describe('API-2: chat text without direction overrides and invisible characters', () => {
+  const back = (s: string) => Array.from(s).reverse().join('');
+  it('a contact typed backwards after an override is replaced; invisible and stacked characters are removed', async () => {
+    const w = world();
+    const ann = await w.player('Ann');
+    await ann.createGrove('Hidden Leaf');
+    for (const plain of ['visit example.com now', 'add me on discord user#1234', 'my telegram is t.me/abcde', 'insta @some.name']) {
+      w.advance(MIN);
+      const sent = await ann.postChat(`‮${back(plain)}`);
+      expect(sent.text, plain).not.toContain('‮');
+      expect(sent.text, plain).not.toContain(back(plain));
+    }
+    for (const hidden of ['hi​there', 'go⁠go', 'tag\u{E0041}\u{E0042}', 'a⁦b⁩c', 'x﻿y']) {
+      w.advance(MIN);
+      expect((await ann.postChat(hidden)).text, JSON.stringify(hidden)).toMatch(/^[a-z ]+$/); // (U+FEFF counts as white space: a space)
+    }
+    w.advance(MIN);
+    const zalgo = await ann.postChat(`a${'́'.repeat(150)} b`);
+    expect(Array.from(zalgo.text.normalize('NFD')).filter((c) => /\p{M}/u.test(c)).length).toBeLessThanOrEqual(5);
+    // Joiners some scripts spell with stay between their letters; an emoji sequence keeps its joiner.
+    expect((await ann.postChat('می‌خواهم')).text).toBe('می‌خواهم');
+    expect((await ann.postChat('👩‍💻 ready')).text).toBe('👩‍💻 ready');
+    w.advance(MIN);
+    // Only invisible characters: refused as empty.
+    expect((await refusal(ann.postChat('​‮')))?.status).toBe(400);
+  });
+});

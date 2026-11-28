@@ -188,6 +188,8 @@ export async function postChatIn(ctx: ServerContext, me: Player, scopeId: string
   // (backend batch 2026-11-13, C25 / UK OSA) replaces a message that writes a link or contact around it.
   // Since 2026-11-14 the shared filterText replaces it already (the device does the same); enforceChat finds nothing more.
   const enforced = enforceChat(filterText(raw, ctx.data));
+  // API-2: a message of only invisible or override characters is empty once they are removed.
+  if (!enforced.text.trim()) throw fail(400, 'bad_request', 'chat.empty');
   if (enforced.removed || enforced.text === CONTACT_REMOVED) ctx.metrics.count('tk_chat_contacts_removed_total', {});
   const row = await ctx.repo.addChat({ id: ctx.uuid(), groveId: grove.id, at: ctx.now(), playerId: me.id, name: me.name, text: enforced.text, kind: 'chat', ...((await ageBandOf(ctx.repo, me.id)) === 'under13' ? {presetId: presetChatId(String(raw))} : {}) });
   return chatView(row);

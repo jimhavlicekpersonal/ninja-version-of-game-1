@@ -463,6 +463,7 @@ Closure record: `docs/store/WORLDWIDE_AUDIT.md` "2026-11-20 security audit". Tes
 ## Blueprint audit 2026-11-27, API lane (behaviour only, additive, no protocol bump; `docs/audit/blueprint-2026-11-27/FINDINGS.md`)
 
 - **Alliance churn (API-1).** After leaving an Alliance a player waits `ALLIANCE_REJOIN_MINUTES` (30) before `POST /v1/groves/:id/join` or `POST /v1/groves` succeeds: `429 cooldown`, code `alliance.join_cooldown` with `date` (`players.grove_left_at`, migration 0050). Both routes carry the `moderation` rate rule (30 an hour with reports and blocks). A member who leaves within `ALLIANCE_QUIET_LEAVE_MINUTES` (10) of joining leaves no "left" line. `GET /v1/grove/chat?after=<cursor>` (and the Gang chat) now returns the **oldest** 100 rows after the cursor, so a poll never skips rows; the next poll with the new cursor gets the rest. Without a cursor it is still the newest 100. Same shape.
+- **Chat text (API-2).** Before filtering and storing, chat loses direction overrides and isolates (U+202A-202E, U+2066-2069), zero-width, tag and other format characters (ZWJ/ZWNJ stay only between letters of scripts that spell with them and inside emoji sequences) and combining marks beyond 5 per base character (`sanitizeChatText` in `sim/social/names.ts`, used by the shared `filterText`, so the device does the same). The contact check also reads the message backwards. A message left empty is `400 chat.empty`.
 
 ## Server-owned village (beta)
 
