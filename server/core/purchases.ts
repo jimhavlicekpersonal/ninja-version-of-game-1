@@ -213,7 +213,8 @@ export async function purchaseIntent(ctx: ServerContext, me: Player, body: { sto
       const cap = cents(ctx.data.store.minorMonthlyCapUsd);
       const spent = await tx.spentCents(me.id, monthStart(now), now);
       if (spent + cents(product.usd) > cap) {
-        throw fail(403, 'purchase_refused', 'purchase.minor_cap', { limit: (cap / 100).toFixed(2) });
+        // LOC-6: the limit as a number (US dollars); the game formats it for the player's language.
+        throw fail(403, 'purchase_refused', 'purchase.minor_cap', { limit: cap / 100 });
       }
     }
     // Security audit 2026-11-20 (P2): a server-held village buys an offer only while it is offered, a Season Scroll it
@@ -339,8 +340,7 @@ async function holdOverCap(tx: Repo, ctx: ServerContext, me: Player, counted: nu
   if ((await tx.spentCents(me.id, monthStart(now), now)) + counted <= cap) return;
   ctx.metrics.count('tk_refused_total', { reason: 'minor_cap_at_redeem' });
   ctx.log('warn', 'purchase over the under-18 cap held at redeem', { player: me.id });
-  const limit = (cap / 100).toFixed(2);
-  throw fail(403, 'purchase_refused', 'purchase.over_cap_held', { limit });
+  throw fail(403, 'purchase_refused', 'purchase.over_cap_held', { limit: cap / 100 });
 }
 
 export async function redeem(ctx: ServerContext, me: Player, body: { store?: unknown; storeProductId?: unknown; receipt?: unknown } | undefined): Promise<RedeemResponse> {
