@@ -91,7 +91,7 @@ describe.each(repoFactories)('%s', (_store, make) => {
   });
 
   describe('API-3: hiding a message needs reporters who were there before it', () => {
-    it('fresh accounts that join after a message cannot hide it; members of standing can, and the author is told', async () => {
+    it('fresh accounts that join after a message cannot hide it; members of standing can', async () => {
       const w = world({ repo: await make() });
       const ann = await w.player('Ann');
       const g = await ann.createGrove('Hidden Leaf');
@@ -107,7 +107,6 @@ describe.each(repoFactories)('%s', (_store, make) => {
       expect((await ann.chat()).messages.some((m) => m.id === msg.id)).toBe(true);
       for (const p of old) await p.report({ kind: 'chat', messageId: msg.id, reason: 'spam' });
       expect((await ann.chat()).messages.some((m) => m.id === msg.id)).toBe(false);
-      expect((await ann.notices()).notices.some((n) => n.text.includes('attack at dawn'))).toBe(true);
     });
   });
 

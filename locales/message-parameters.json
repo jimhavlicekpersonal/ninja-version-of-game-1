@@ -364,9 +364,6 @@
   "srv.gang.found_cooldown": {
     "date": "utc"
   },
-  "srv.alliance.join_cooldown": {
-    "date": "utc"
-  },
   "srv.gang.join_cooldown": {
     "date": "utc"
   },

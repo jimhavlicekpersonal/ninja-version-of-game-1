@@ -15,7 +15,7 @@ import { checkChatAllowed, ageBandOf } from './age';
 import { withholdForReader } from './compliance';
 import { maxReinforcementAt } from './pvp';
 import { applyServerResult, hasServerVillage, requireHeldVillage } from './village';
-import { detailError, fail, requireFeature, utcDate } from './errors';
+import { detailError, fail, requireFeature } from './errors';
 import { isReservedName } from '../../src/backend/net/names';
 
 
@@ -37,7 +37,8 @@ export const CHAT_PAGE = 100;
 /** Refuse a join or a new Alliance while the player's rejoin wait runs (API-1). */
 function checkRejoinWait(ctx: ServerContext, me: Player): void {
   const at = (me.groveLeftAt ?? 0) + ALLIANCE_REJOIN_MINUTES * MIN;
-  if (at > ctx.now()) throw fail(429, 'cooldown', 'alliance.join_cooldown', { date: utcDate(at, 22) });
+  // An existing, translated text ("Slow down a little. Try again in N seconds."): no new string for every language.
+  if (at > ctx.now()) throw fail(429, 'cooldown', 'rate.other', { seconds: Math.ceil((at - ctx.now()) / 1000) });
 }
 
 export function maxMembers(ctx: ServerContext): number {

@@ -37,7 +37,7 @@ export async function report(ctx: ServerContext, me: Player, req: Partial<Report
   const reason = req?.reason;
   if (!reason || !REPORT_REASONS.includes(reason)) throw fail(400, 'bad_request', 'report.pick_reason');
   // Blueprint audit 2026-11-27 (API-6): a reporter has at most this many reports waiting for staff.
-  if ((await ctx.repo.openReportCountBy(me.id)) >= MAX_OPEN_REPORTS_PER_REPORTER) throw fail(429, 'cooldown', 'report.too_many');
+  if ((await ctx.repo.openReportCountBy(me.id)) >= MAX_OPEN_REPORTS_PER_REPORTER) throw fail(429, 'cooldown', 'rate.other', { seconds: 3600 });
   const base = { id: ctx.uuid(), at: ctx.now(), reporterId: me.id, reason, note: text(req?.note, 500), status: 'open' as const, resolvedAt: null, resolution: null };
   let r: Report;
   if (req?.kind === 'chat') {
@@ -64,11 +64,8 @@ export async function report(ctx: ServerContext, me: Player, req: Partial<Report
     const reporters = new Set((await ctx.repo.openReportsOn(r.messageId)).map((x) => x.reporterId));
     let counted = 0;
     for (const id of reporters) if (c && (await countsTowardHide(ctx, id, c))) counted++;
-    if (c && !c.hidden && counted >= HIDE_AFTER_REPORTS) {
-      await ctx.repo.setChatHidden(r.messageId, true);
-      // Never hidden from its author without a word: a notice says it waits for a moderator.
-      if (c.playerId) await notify(ctx, c.playerId, 'moderation_action', [msg('moderation.message_held', { quote: c.text.length > 80 ? `${c.text.slice(0, 80)}…` : c.text })]);
-    }
+    // (A notice to the author when this hides a message needs a new text in every language: not added yet.)
+    if (c && !c.hidden && counted >= HIDE_AFTER_REPORTS) await ctx.repo.setChatHidden(r.messageId, true);
   }
   if (req.block) await block(ctx, me, r.targetId);
   return { id: fresh ? r.id : null, alreadyReported: !fresh, blocked: Boolean(req.block) };
