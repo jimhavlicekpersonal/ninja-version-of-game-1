@@ -82,7 +82,28 @@ describe('API-2: chat text without direction overrides and invisible characters'
     expect((await ann.postChat('می‌خواهم')).text).toBe('می‌خواهم');
     expect((await ann.postChat('👩‍💻 ready')).text).toBe('👩‍💻 ready');
     w.advance(MIN);
-    // Only invisible characters: refused as empty.
+    // Only invisible characters: refused as empty (API-2).
     expect((await refusal(ann.postChat('​‮')))?.status).toBe(400);
+  });
+});
+
+describe('API-3: hiding a message needs reporters who were there before it', () => {
+  it('fresh accounts that join after a message cannot hide it; members of standing can, and the author is told', async () => {
+    const w = world();
+    const ann = await w.player('Ann');
+    const g = await ann.createGrove('Hidden Leaf');
+    const old = [await w.player('Old1'), await w.player('Old2'), await w.player('Old3')];
+    for (const p of old) await p.joinGrove(g.id);
+    w.advance(25 * HOUR);
+    const msg = await ann.postChat('attack at dawn');
+    const fresh = [await w.player('New1'), await w.player('New2'), await w.player('New3')];
+    for (const p of fresh) {
+      await p.joinGrove(g.id);
+      await p.report({ kind: 'chat', messageId: msg.id, reason: 'spam' });
+    }
+    expect((await ann.chat()).messages.some((m) => m.id === msg.id)).toBe(true);
+    for (const p of old) await p.report({ kind: 'chat', messageId: msg.id, reason: 'spam' });
+    expect((await ann.chat()).messages.some((m) => m.id === msg.id)).toBe(false);
+    expect((await ann.notices()).notices.some((n) => n.text.includes('attack at dawn'))).toBe(true);
   });
 });

@@ -54,11 +54,33 @@ export async function report(ctx: ServerContext, me: Player, req: Partial<Report
   }
   const fresh = await ctx.repo.addReport(r);
   if (fresh && r.messageId) {
+    // Blueprint audit 2026-11-27 (API-3): only reporters who were in that chat before the message and whose
+    // account has some age count towards hiding it; every report still reaches staff.
+    const c = await ctx.repo.getChat(r.messageId);
     const reporters = new Set((await ctx.repo.openReportsOn(r.messageId)).map((x) => x.reporterId));
-    if (reporters.size >= HIDE_AFTER_REPORTS) await ctx.repo.setChatHidden(r.messageId, true);
+    let counted = 0;
+    for (const id of reporters) if (c && (await countsTowardHide(ctx, id, c))) counted++;
+    if (c && !c.hidden && counted >= HIDE_AFTER_REPORTS) {
+      await ctx.repo.setChatHidden(r.messageId, true);
+      // Never hidden from its author without a word: a notice says it waits for a moderator.
+      if (c.playerId) await notify(ctx, c.playerId, 'moderation_action', [msg('moderation.message_held', { quote: c.text.length > 80 ? `${c.text.slice(0, 80)}…` : c.text })]);
+    }
   }
   if (req.block) await block(ctx, me, r.targetId);
   return { id: fresh ? r.id : null, alreadyReported: !fresh, blocked: Boolean(req.block) };
+}
+
+/** Hours an account must exist before its reports can hide a message (API-3). */
+export const HIDE_REPORTER_MIN_ACCOUNT_HOURS = 24;
+
+/** Does this reporter's report count towards hiding the message: in that chat since before it, account old enough (API-3)? */
+async function countsTowardHide(ctx: ServerContext, reporterId: string, c: { groveId: string; at: number }): Promise<boolean> {
+  const p = await ctx.repo.getPlayer(reporterId);
+  if (!p || p.createdAt > ctx.now() - HIDE_REPORTER_MIN_ACCOUNT_HOURS * HOUR) return false;
+  const m = await ctx.repo.getMembership(reporterId);
+  if (m && m.groveId === c.groveId && m.joinedAt < c.at) return true;
+  const g = await ctx.repo.squadOf(reporterId);
+  return Boolean(g && g.squadId === c.groveId && g.joinedAt < c.at);
 }
 
 export async function block(ctx: ServerContext, me: Player, playerId: unknown): Promise<void> {
