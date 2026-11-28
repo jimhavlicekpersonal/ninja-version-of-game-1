@@ -2,11 +2,10 @@
  * LOC-2 (blueprint 2026-11-27): 36 Arabic strings lost the trailing space of a fragment the code glues to a value
  * ("Done in" ran straight into "22s"). The checker failed an added edge space but never a lost one.
  */
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkLanguage, checkWorksheet } from '../../tools/i18n/lib.mjs';
+import { checkLanguage, checkWorksheet, targets } from '../../tools/i18n/lib.mjs';
 
-const languages = (JSON.parse(readFileSync('locales/languages.json', 'utf8')) as { languages: { code: string; script: string }[] }).languages;
+const languages = targets();
 const lang = (code: string) => languages.find((l) => l.code === code)!;
 
 describe('edge spaces of glued fragments (LOC-2)', () => {

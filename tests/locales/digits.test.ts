@@ -4,13 +4,12 @@
  * Gujarati and Punjabi already were), dates pin 'latn' too (Marathi and Bangla fell back to their own digits), and the
  * checker fails any script's own digits.
  */
-import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkLanguage, checkWorksheet, nativeDigits } from '../../tools/i18n/lib.mjs';
+import { checkLanguage, checkWorksheet, nativeDigits, targets } from '../../tools/i18n/lib.mjs';
 import { setDeviceLocale, utcText } from '../../locales/runtime';
 import { dateText, useLanguage } from '../../src/presentation/ui/i18n';
 
-const languages = (JSON.parse(readFileSync('locales/languages.json', 'utf8')) as { languages: { code: string; script: string; ready?: boolean }[] }).languages;
+const languages = targets();
 const lang = (code: string) => languages.find((l) => l.code === code)!;
 afterEach(() => setDeviceLocale('en'));
 
