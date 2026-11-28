@@ -328,34 +328,39 @@
         // A second failure in a row: the offline copy may be the broken part. Only when online, so
         // an offline player keeps the copy that may still work after a reboot.
         if (tries < 2 || w.navigator.onLine === false) return Promise.resolve();
-        var jobs = [];
-        if (w.navigator.serviceWorker && w.navigator.serviceWorker.getRegistrations) {
-          jobs.push(
-            w.navigator.serviceWorker.getRegistrations().then(function (regs) {
-              return Promise.all(
-                regs.map(function (r) {
-                  return r.unregister();
+        // SOAK-2 (blueprint 2026-11-27): only from the game's own page at the worker's scope root (the root or its
+        // index.html, any query). A mistyped or stale address must never delete the copy of a working game.
+        var bare = page.split('?')[0];
+        var ours = function (r) {
+          return !r.scope || bare === r.scope || bare === r.scope + 'index.html';
+        };
+        var dropCaches = function () {
+          if (!w.caches || !w.caches.keys) return Promise.resolve();
+          return w.caches.keys().then(function (keys) {
+            return Promise.all(
+              keys
+                .filter(function (k) {
+                  return k.indexOf('tk-') === 0;
                 })
-              );
-            })
-          );
-        }
-        if (w.caches && w.caches.keys) {
-          jobs.push(
-            w.caches.keys().then(function (keys) {
-              return Promise.all(
-                keys
-                  .filter(function (k) {
-                    return k.indexOf('tk-') === 0;
-                  })
-                  .map(function (k) {
-                    return w.caches.delete(k);
-                  })
-              );
-            })
-          );
-        }
-        return Promise.all(jobs).catch(function () {});
+                .map(function (k) {
+                  return w.caches.delete(k);
+                })
+            );
+          });
+        };
+        if (!w.navigator.serviceWorker || !w.navigator.serviceWorker.getRegistrations) return dropCaches().catch(function () {});
+        return w.navigator.serviceWorker
+          .getRegistrations()
+          .then(function (regs) {
+            var mine = regs.filter(ours);
+            if (regs.length && !mine.length) return;
+            return Promise.all(
+              mine.map(function (r) {
+                return r.unregister();
+              })
+            ).then(dropCaches);
+          })
+          .catch(function () {});
       };
       if (typeof Promise !== 'function' || typeof w.fetch !== 'function') return reload();
       var t = w.setTimeout(reload, 8000); // never hang on the retry itself

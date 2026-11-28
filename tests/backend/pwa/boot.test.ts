@@ -75,7 +75,7 @@ interface Env {
   deleted: string[];
 }
 
-function load(opts: { noModule?: boolean; online?: boolean; preamble?: string; session?: Map<string, string> } = {}): Env {
+function load(opts: { noModule?: boolean; online?: boolean; preamble?: string; session?: Map<string, string>; href?: string } = {}): Env {
   const boot = new FakeEl('DIV', { id: 'boot' });
   const body = new FakeEl('BODY');
   const winListeners: Record<string, ((e: unknown) => void)[]> = {};
@@ -90,10 +90,10 @@ function load(opts: { noModule?: boolean; online?: boolean; preamble?: string; s
   };
   const win: Record<string, unknown> = {
     document,
-    location: { href: 'https://game.test/', origin: 'https://game.test', reload: () => env.reloads++ },
+    location: { href: opts.href ?? 'https://game.test/', origin: 'https://game.test', reload: () => env.reloads++ },
     navigator: {
       onLine: opts.online ?? true,
-      serviceWorker: { getRegistrations: async () => [{ unregister: async () => (env.unregistered++, true) }] },
+      serviceWorker: { getRegistrations: async () => [{ scope: 'https://game.test/', unregister: async () => (env.unregistered++, true) }] },
     },
     caches: { keys: async () => ['tk-b1', 'other-app'], delete: async (k: string) => (env.deleted.push(k), true) },
     sessionStorage: { getItem: (k: string) => session.get(k) ?? null, setItem: (k: string, v: string) => void session.set(k, v), removeItem: (k: string) => void session.delete(k) },
@@ -295,6 +295,31 @@ describe('load guard', () => {
     await vi.runAllTimersAsync();
     expect(offline.unregistered).toBe(0); // offline: the offline copy is all the player has
     expect(offline.reloads).toBe(1);
+  });
+
+  it('Retry never drops the offline copy from a page that is not the game at the scope root (SOAK-2)', async () => {
+    for (const href of ['https://game.test/old/folder/', 'https://game.test/typo?x=1']) {
+      const session = new Map<string, string>();
+      load({ session, href }).win.__tkBoot.retry();
+      await vi.runAllTimersAsync();
+      const second = load({ session, href });
+      second.win.__tkBoot.retry();
+      await vi.runAllTimersAsync();
+      expect(second.unregistered, href).toBe(0);
+      expect(second.deleted, href).toEqual([]);
+      expect(second.reloads, href).toBe(1);
+    }
+    // The game's own page, with a query string or as index.html, still drops it on the second Retry.
+    for (const href of ['https://game.test/?friend=K', 'https://game.test/index.html#x']) {
+      const session = new Map<string, string>();
+      load({ session, href }).win.__tkBoot.retry();
+      await vi.runAllTimersAsync();
+      const second = load({ session, href });
+      second.win.__tkBoot.retry();
+      await vi.runAllTimersAsync();
+      expect(second.unregistered, href).toBe(1);
+      expect(second.deleted, href).toEqual(['tk-b1']);
+    }
   });
 
   it('a successful start clears the retry count', async () => {
