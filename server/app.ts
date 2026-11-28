@@ -195,6 +195,11 @@ export function trustProxyOption(tp: boolean | number | string | undefined): boo
 export function buildServer(opts: ServerOptions): FastifyInstance & { core: ServerCore; metrics: PromMetrics } {
   const now = opts.now ?? (() => Date.now());
   const metrics = opts.metrics ?? new PromMetrics();
+  // Blueprint DB-5: counters that alerts compare with zero exist from boot. A counter that never moved since a restart
+  // has no series, and `sum(...) == 0` over no series never fires (RetentionStalled, PurchasesStalled).
+  metrics.count('tk_retention_runs_total', {}, 0);
+  for (const store of ['apple', 'google']) metrics.count('tk_purchases_total', { store, environment: 'Production' }, 0);
+  for (const result of ['ok', 'error']) metrics.count('tk_account_deletions_total', { result }, 0);
   const level = opts.logger === true ? 'info' : opts.logger || null;
   // Small bodies by default; base uploads and battle reports raise it per route.
   // (trustProxy is cast only to keep Fastify's overloads on the HTTP/1 server type; any of its forms works.)

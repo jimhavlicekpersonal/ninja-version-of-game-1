@@ -26,6 +26,8 @@ The Node event loop stalls (a CPU-heavy request on the main thread). Re-simulati
 
 ## redisdown
 
+Fires when Redis calls fail (`tk_redis_errors_total`, by use) in every 5-minute window for 5 minutes, or the breaker flag `tk_redis_up` reads 0 throughout (blueprint DB-5: the flag alone missed a hung Redis and quiet hours).
+
 Redis is unreachable. The server degrades (per-instance rate limits, leaderboard from the database, locks from tickets), so play continues. Restore Redis; with `REDIS_REQUIRED=1`, `/readyz` fails and instances leave the load balancer: unset it during the outage if needed.
 
 ## databasepoolsaturated
