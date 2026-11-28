@@ -34,6 +34,10 @@ export interface ServerOptions {
   repo: Repo;
   /** Time to receive a request body on ordinary routes (API-5; default BODY_TIMEOUT_MS). Tests shorten it. */
   bodyTimeoutMs?: number;
+  /** Largest idempotent answer stored whole (API-8; default IDEMPOTENT_ANSWER_MAX_BYTES). */
+  idempotentAnswerMaxBytes?: number;
+  /** Stored idempotent answers kept per caller (API-8; default IDEMPOTENT_ROWS_PER_SCOPE). */
+  idempotentRowsPerScope?: number;
   data: GameData;
   now?: () => number;
   corsOrigin?: string;
@@ -106,6 +110,13 @@ const HSTS_MAX_AGE_S = 31_536_000;
 const REQUEST_TIMEOUT_MS = 120_000;
 const CONNECTION_TIMEOUT_MS = 90_000;
 const BODY_TIMEOUT_MS = 30_000;
+/**
+ * Blueprint audit 2026-11-27 (API-8): an idempotent answer larger than this is kept as a marker only (a replay
+ * with the same key and body runs the route again, as every route that can answer this much is safe to repeat),
+ * and each caller keeps at most IDEMPOTENT_ROWS_PER_SCOPE stored answers (the oldest go first).
+ */
+const IDEMPOTENT_ANSWER_MAX_BYTES = 4096;
+const IDEMPOTENT_ROWS_PER_SCOPE = 300;
 /** Per-IP rules that also count per IPv6 /48 (SEC-15; blueprint audit 2026-11-27 API-6). */
 const WIDE_RULES: Partial<Record<keyof RateLimits, keyof RateLimits>> = { register: 'registerWide', deletionRequest: 'deletionRequestWide', complaint: 'complaintWide' };
 /** Longer Idempotency-Key headers are ignored (the write runs as without one). */
@@ -348,7 +359,8 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
       const { file: _file, ...rest } = body as Record<string, unknown>;
       body = { ...rest, $refetch: 'village' };
     }
-    await opts.repo.putIdempotent(id.scope, id.key, reply.statusCode, body, now(), fingerprints.get(req) ?? null);
+    if (body !== null && JSON.stringify(body).length > (opts.idempotentAnswerMaxBytes ?? IDEMPOTENT_ANSWER_MAX_BYTES)) body = { $refetch: 'answer' };
+    await opts.repo.putIdempotent(id.scope, id.key, reply.statusCode, body, now(), fingerprints.get(req) ?? null, opts.idempotentRowsPerScope ?? IDEMPOTENT_ROWS_PER_SCOPE);
     return payload;
   });
 
@@ -450,6 +462,8 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
       const err = bodyFor('idempotency_mismatch', 'request.idempotency_mismatch');
       return reply.code(422).send(err);
     }
+    // API-8: a large answer was not kept: the route runs again (and its new answer is not stored over the marker).
+    if (seen.body && typeof seen.body === 'object' && (seen.body as Record<string, unknown>).$refetch === 'answer') return;
     reply.header('idempotent-replay', 'true');
     let replay = seen.body;
     if (replay && typeof replay === 'object' && (replay as Record<string, unknown>).$refetch === 'village') {

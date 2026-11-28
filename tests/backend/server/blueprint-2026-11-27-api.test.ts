@@ -139,6 +139,19 @@ describe.each(repoFactories)('%s', (_store, make) => {
     }, 60_000);
   });
 
+  describe('API-8: stored idempotent answers are capped per caller', () => {
+    it('keeps the newest `keep` answers of a scope and leaves other scopes alone', async () => {
+      const repo = await make();
+      await repo.putIdempotent('other', 'x', 200, { a: 1 }, 1, null);
+      for (let i = 0; i < 10; i++) await repo.putIdempotent('scope', `k${i}`, 200, { i }, 1000 + i, null, 5);
+      expect(await repo.getIdempotent('scope', 'k0')).toBeNull();
+      expect(await repo.getIdempotent('scope', 'k4')).toBeNull();
+      expect((await repo.getIdempotent('scope', 'k5'))?.body).toEqual({ i: 5 });
+      expect((await repo.getIdempotent('scope', 'k9'))?.body).toEqual({ i: 9 });
+      expect(await repo.getIdempotent('other', 'x')).not.toBeNull();
+    });
+  });
+
   describe('API-6: staff queues put genuine items first; junk is capped', () => {
     it('open reports per reporter are capped, and a report from several older reporters comes first', async () => {
       const w = world({ repo: await make() });

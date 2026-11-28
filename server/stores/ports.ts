@@ -606,7 +606,8 @@ export interface Repo extends PlayerStore, PurchaseStore, OpsStore, BattleStore,
    * Remember it (the first answer wins). `fingerprint` (backend A13): the method, route and body hash of the
    * request it answered, so the same key on another route or with another body is refused instead of replayed.
    */
-  putIdempotent(scope: string, key: string, status: number, body: unknown, at: number, fingerprint?: string | null): Promise<void>;
+  /** Store an answer once; with `keep`, the caller's oldest answers beyond that many are dropped (API-8). */
+  putIdempotent(scope: string, key: string, status: number, body: unknown, at: number, fingerprint?: string | null, keep?: number): Promise<void>;
   /** Forget every remembered answer of these callers (a signed-out or rotated token; backend A12/A16). */
   dropIdempotentScopes(scopes: string[]): Promise<number>;
   /** Run `fn` atomically: what it writes through `tx` lands together, or not at all if it throws. */

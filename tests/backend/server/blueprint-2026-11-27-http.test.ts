@@ -22,6 +22,24 @@ describe('API-6: the no-sign-in forms count per IPv6 /48 too', () => {
   });
 });
 
+describe('API-8: stored idempotent answers have a size and a count limit', () => {
+  it('a large answer is kept as a marker and a replay runs the route again; old rows beyond the cap go', async () => {
+    const s = setup({ idempotentAnswerMaxBytes: 50, idempotentRowsPerScope: 5 });
+    const me = await s.register('Sizer');
+    const put = (key: string) => s.call('PUT', Routes.privacy, me.token, { findable: 'everyone', showOnline: true }, { headers: { 'idempotency-key': key } });
+    const first = await put('k-big');
+    expect(first.status).toBe(200);
+    const rows = (s.repo as unknown as { idempotencyRows: Map<string, { body: unknown }> }).idempotencyRows;
+    const stored = [...rows.values()][0];
+    expect(JSON.stringify(stored.body).length).toBeLessThan(60);
+    const again = await put('k-big');
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual(first.body);
+    for (let i = 0; i < 10; i++) await put(`k-${i}`);
+    expect(rows.size).toBeLessThanOrEqual(5);
+  });
+});
+
 describe('API-5: a half-sent request is not held open', () => {
   it('a body that stops arriving is cut after the body timeout', async () => {
     const { app } = setup({ bodyTimeoutMs: 300 });
