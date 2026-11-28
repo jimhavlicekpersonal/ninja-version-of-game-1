@@ -65,6 +65,7 @@ describe('roster unlock, training, research and persistence', () => {
     state.research.levels = { hedgehog_roller: 4 };
     state.training = [{ troop: 'frog_lobber', startedAt: now, endsAt: now + 25000, cost: { dew: 50 } }];
     state.trials.best = 17;
+    state.stats.trialsCleared = 17; // DATA-1: every tier up to the best one is cleared (a lower count is raised on load)
     expect(migrate({ ...serialize(state, now), version: 10 }, data).village).toEqual(state);
   });
 });
