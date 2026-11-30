@@ -1,8 +1,8 @@
 import { messageText as ownedText, labelText } from '../ui/i18n';
 import { pointLabel, t } from '../ui/i18n';
-import { scaledPx } from './textScale';
+import { scaledPx, textScale } from './textScale';
 import Phaser from 'phaser';
-import { BODY_FONT } from './fonts';
+import { BODY_FONT, DISPLAY_FONT } from './fonts';
 import { queueArt } from './artManifest';
 import { drainEvents, type BattleSession } from '../../gameplay/control/battleSession';
 import { buildingDef } from '../../gameplay/sim/data';
@@ -16,7 +16,10 @@ import { TILE_H, TILE_W, depthFor, footprintCenter, mapBounds, tileToWorld, worl
 import { noteBattleFps, quality } from './quality';
 import { expectedFps, frames, refreshHz, slowDown } from './frameRate';
 import { PREP_OWNER } from './battlePrepaint';
-import { addScenery, canvasRenderer, tintedTexture, debris, deathPuff, keepCollapse, makeTracer, muzzleFlash, perfectBanner, ruinFamily, ruinTexture, starSlam, targetLine, troopRing, updateTracer } from './fx';
+import { addScenery, canvasRenderer, tintedTexture, debris, deathPuff, keepCollapse, makeTracer, muzzleFlash, perfectBanner, resourceBurst, ruinFamily, ruinTexture, starSlam, targetLine, troopRing, updateTracer } from './fx';
+import { STREAK_LOOK, STREAK_SECONDS, Streak, fireBudget, heat, isMilestone, streakNote, streakShake, streakTier } from './rampage';
+import { RuinFires } from './ruinFires';
+import { formatNumber } from '../ui/format';
 import { haptic, sound } from '../audio/sound';
 import { placeCallout, type CalloutBox } from './calloutLayout';
 import { OPENING_GLIDE_MS, OPENING_HOLD_MS, actionShot, battleOpening, type WorldBox } from './cameraFrame';
@@ -43,6 +46,8 @@ export interface BattleHooks {
   cardArmed?(): boolean;
   /** P6-01: a tap on Infiltration Point `point` with a squad formation armed; returns how many warriors were ordered in (0: not a squad tap). */
   squadTap?(point: number): number;
+  /** Rampage: how hot the raid runs, 0..1 (buildings falling in a row); the HUD glows at the screen's edges. 0 ends it. */
+  heat?(level: number): void;
 }
 
 /** A camera position: zoom (CSS px per world px) and the world point at the canvas centre. */
@@ -168,6 +173,11 @@ export class BattleScene extends Phaser.Scene {
   private starsShown = 0;
   private perfectShown = false;
   private slowUntil = 0;
+  /** Rampage (`rampage.ts`): buildings falling in a row, the fires on their ruins, the counter and the heat last told. */
+  private streak = new Streak(0);
+  private fires: RuinFires | null = null;
+  private streakLabel: Phaser.GameObjects.Text | null = null;
+  private heatShown = 0;
   private sviews = new Map<number, SView>();
   private zone!: Phaser.GameObjects.Graphics;
   /** Infiltration Points: circles on the ground and a label (letter + space left) over each. */
@@ -191,6 +201,10 @@ export class BattleScene extends Phaser.Scene {
     this.starsShown = 0;
     this.perfectShown = false;
     this.slowUntil = 0;
+    this.streak = new Streak(Math.round(STREAK_SECONDS * data.session.data.battle.ticksPerSecond));
+    this.fires = null;
+    this.streakLabel = null;
+    this.heatShown = 0;
     this.sviews = new Map();
     this.entryGfx = null;
     this.entryLabels = [];
@@ -248,7 +262,10 @@ export class BattleScene extends Phaser.Scene {
       releaseBuildingTextures(this.textures, 'battle');
       for (const k of this.tintKeys) if (this.textures.exists(k)) this.textures.remove(k);
       this.tintKeys.clear();
+      this.tellHeat(0);
     });
+    this.fires = new RuinFires(this, { budget: fireBudget(quality().profile, this.reduced), reduced: this.reduced, canvas: this.canvasMode, overDepth: OVER - 21 });
+    sound.heat(0);
     this.zone = this.add.graphics().setDepth(-4).setAlpha(0);
     this.drawZone();
     this.drawEntry();
@@ -1091,6 +1108,8 @@ export class BattleScene extends Phaser.Scene {
     this.drawEntry();
 
     this.syncSmoke();
+    this.fires?.update(this.time.now);
+    this.tellHeat(sim.ended ? 0 : heat(this.streak.live(sim.tick)));
 
     // Buildings: health bars, rubble and sabotage state.
     sim.buildings.forEach((b, i) => {
@@ -1117,6 +1136,8 @@ export class BattleScene extends Phaser.Scene {
         this.stars(c.x, c.y - 20, 5);
         v.image.clearTint();
         v.flashUntil = 0;
+        // Rampage: walls never count; every other building that falls extends the streak.
+        const run = b.kind === 'hedge' ? 0 : this.streak.hit(sim.tick);
         if (b.kind === 'hall') {
           keepCollapse(this, c.x, c.y - 10, b.size, OVER - 18);
           if (!calmEffects()) this.slowUntil = this.time.now + 900;
@@ -1127,7 +1148,8 @@ export class BattleScene extends Phaser.Scene {
           sound.play('boom');
           haptic('medium');
         } else sound.play('hit');
-        if (b.kind !== 'hedge' && b.kind !== 'hall' && !calmEffects()) this.cameras.main.shake(140, 0.0035 * Math.min(2, b.size / 2));
+        if (b.kind !== 'hedge' && b.kind !== 'hall' && !calmEffects()) this.cameras.main.shake(140, streakShake(0.0035 * Math.min(2, b.size / 2), run));
+        if (run) this.wreck(b, c, run);
       } else if (!b.destroyed && b.hp < b.maxHp && b.kind !== 'hedge') {
         const top = v.image.y - v.image.displayHeight * v.image.originY;
         this.drawBar(v.bar, v.image.x, top - 6 / this.cam.userZoom, b.hp / b.maxHp, 0x5aa85e);
@@ -1235,6 +1257,67 @@ export class BattleScene extends Phaser.Scene {
         this.tweens.add({ targets: tr.img, alpha: 0, duration: 90, onComplete: () => tr.img.destroy() });
       }
     }
+  }
+
+  /**
+   * Rampage: building `b` fell as number `run` of a streak (1: the first). Its ruin burns, the loot it gave bursts
+   * out (only what the battle really took from it: `b.loot`), and from the second building the counter pops over
+   * it with a rising koto stab; every fifth lands with the great drum and a beat of slow motion.
+   */
+  private wreck(b: SimBuilding, c: { x: number; y: number }, run: number): void {
+    const now = this.time.now;
+    const depth = depthFor(b.x, b.y, b.size);
+    this.fires?.ignite(c.x, c.y, b.size, depth - 4.8, depth + 0.4, now);
+    let top: [string, number] | null = null;
+    for (const [k, v] of Object.entries(b.loot)) if (v > 0 && (!top || v > top[1])) top = [k, v];
+    if (top) resourceBurst(this, c.x, c.y - 20, top[0], this.cam.userZoom, OVER - 17);
+    const tier = streakTier(run);
+    if (!tier) return;
+    this.popStreak(run, tier, c.x, c.y - 34 - b.size * 12);
+    sound.streak(streakNote(run), tier, isMilestone(run));
+    if (isMilestone(run)) {
+      haptic('heavy');
+      if (!calmEffects()) this.slowUntil = Math.max(this.slowUntil, now + 220);
+    }
+  }
+
+  /** The streak counter over the building that just fell: one label, moved and restamped for each building. */
+  private popStreak(run: number, tier: 1 | 2 | 3, x: number, y: number): void {
+    const look = STREAK_LOOK[tier];
+    const zoom = this.cam.userZoom;
+    const text = `×${formatNumber(run)}`;
+    const px = Math.round(look.px * textScale());
+    if (!this.streakLabel) {
+      this.streakLabel = this.add
+        .text(x, y, text, { fontFamily: DISPLAY_FONT, fontSize: `${px}px`, color: look.color, stroke: '#26303d', strokeThickness: 5, resolution: Math.max(2, this.renderScale) })
+        .setShadow(0, 2, 'rgba(15,20,30,0.5)', 3, true, true)
+        .setOrigin(0.5, 1)
+        .setDepth(OVER + 1);
+    }
+    const l = this.streakLabel;
+    this.tweens.killTweensOf(l);
+    // Kept under the top cards when the building is at the top of the screen.
+    const floor = (this.hooks.safeArea?.().top ?? 0) + px + 8;
+    const css = this.toCss(x, y);
+    if (css.y < floor) y += (floor - css.y) / zoom;
+    l.setText(text).setFontSize(px).setColor(look.color).setPosition(x, y).setAlpha(1).setVisible(true);
+    const s = 1 / zoom;
+    if (this.reduced) l.setScale(s);
+    else {
+      l.setScale(s * 1.7);
+      this.tweens.add({ targets: l, scale: s, duration: 190, ease: 'Back.easeOut' });
+    }
+    this.tweens.add({ targets: l, y: y - (this.reduced ? 0 : 22 / zoom), alpha: 0, delay: 650, duration: 450, ease: 'Cubic.easeIn', onComplete: () => l.setVisible(false) });
+  }
+
+  /** Tell the HUD and the music how hot the raid runs, only when it changes (0 with calm effects or the low profile for the glow). */
+  private tellHeat(level: number): void {
+    if (this.session.mode === 'scout') level = 0;
+    const shown = Math.round(level * 8) / 8;
+    if (shown === this.heatShown) return;
+    this.heatShown = shown;
+    sound.heat(shown);
+    this.hooks.heat?.(calmEffects() || quality().profile === 'low' ? 0 : shown);
   }
 
   /** Stars and 100%: a slam for each new star, a banner at full destruction (art re-audit item 4). */

@@ -420,10 +420,41 @@ class SoundEngine {
     }
   }
 
+  /**
+   * Rampage (2026-11-30): a building fell as part of a streak. A koto stab on `note` (MIDI; the scene walks it up
+   * the in scale, one step per building, from the notes `prewarm` already rendered) with a wood clack that
+   * sharpens with the `tier` (1 to 3); a `milestone` (every fifth building) adds the great drum, twice.
+   */
+  streak(note: number, tier: 1 | 2 | 3, milestone: boolean): void {
+    if (!this.ctx || !this.settings.sfx) return;
+    const now = this.ctx.currentTime;
+    if (now - this.lastStreak < 0.07) return;
+    this.lastStreak = now;
+    const t = now + 0.005;
+    const out = this.sfxGain;
+    this.pluck(NOTE(note), t, 0.3 + tier * 0.05, out);
+    this.clack(t, 0.06 + tier * 0.03, out, 0.9 + tier * 0.15);
+    if (milestone) {
+      this.taiko(t, 0.8, out, 2);
+      this.taiko(t + 0.13, 0.6, out);
+    }
+  }
+
+  private lastStreak = -1;
+  /** 0..1: how hot the raid runs (Rampage). The battle music adds drums with it; 0 is the usual loop. */
+  private heatLevel = 0;
+
+  /** Rampage: the battle loop drums harder while buildings fall in a row (`level` 0..1; 0 when the streak ends). */
+  heat(level: number): void {
+    this.heatLevel = Math.max(0, Math.min(1, level));
+  }
+
   /** Background music: a calm koto-like loop on the Japanese in scale in the village, taiko-driven in battle. */
   music(mode: 'village' | 'battle' | null): void {
     if (this.musicMode === mode) return;
     this.musicMode = mode;
+    // A new scene starts cool.
+    this.heatLevel = 0;
     this.stopMusicLoop();
     this.syncMusicLoop();
   }
@@ -480,6 +511,9 @@ class SoundEngine {
       // Taiko: deep hits on the beat in battle, a soft heartbeat at home; a wood clack on the off-beat.
       if (battle && i % 2 === 0) this.taiko(t, i % 4 === 0 ? 0.5 : 0.26, this.musicGain);
       if (battle && i === 7) this.clack(t, 0.1, this.musicGain);
+      // Rampage: off-beat drums join as the streak grows, then wood on the sixteenths.
+      if (battle && this.heatLevel > 0 && i % 2 === 1) this.taiko(t, 0.14 + 0.2 * this.heatLevel, this.musicGain);
+      if (battle && this.heatLevel >= 0.6) this.clack(t + step / 2, 0.07, this.musicGain, 1.3);
       if (!battle && i === 0 && bar % 2 === 0) this.taiko(t, 0.2, this.musicGain);
       this.nextBeat += step;
       this.beat++;
