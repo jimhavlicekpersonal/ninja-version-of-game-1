@@ -309,6 +309,25 @@ class SoundEngine {
     o.stop(start + dur + 0.05);
   }
 
+  private lastChain = -1;
+
+  /**
+   * A wreck chain grows (the second building and on): a drum with a plucked note `semitones` above the root, so the
+   * sting climbs as the chain does. The caller decides the climb (`render/chain.ts`).
+   */
+  chain(semitones: number): void {
+    if (!this.ctx || !this.settings.sfx) return;
+    const now = this.ctx.currentTime;
+    if (now - this.lastChain < 0.07) return;
+    this.lastChain = now;
+    const t = now + 0.005;
+    const out = this.sfxGain;
+    const n = 64 + Math.max(0, Math.min(24, Math.round(semitones)));
+    this.taiko(t, 0.5, out);
+    this.pluck(NOTE(n), t + 0.015, 0.3, out, 'shamisen');
+    this.pluck(NOTE(n + 7), t + 0.05, 0.2, out);
+  }
+
   play(name: Sfx): void {
     if (!this.ctx || !this.settings.sfx) return;
     // Rate-limit busy sounds (battle hits) so they never become noise.

@@ -2,7 +2,7 @@ import { messageText as ownedText, labelText } from '../ui/i18n';
 import { pointLabel, t } from '../ui/i18n';
 import { scaledPx } from './textScale';
 import Phaser from 'phaser';
-import { BODY_FONT } from './fonts';
+import { BODY_FONT, DISPLAY_FONT } from './fonts';
 import { queueArt } from './artManifest';
 import { drainEvents, type BattleSession } from '../../gameplay/control/battleSession';
 import { buildingDef } from '../../gameplay/sim/data';
@@ -21,6 +21,8 @@ import { haptic, sound } from '../audio/sound';
 import { placeCallout, type CalloutBox } from './calloutLayout';
 import { OPENING_GLIDE_MS, OPENING_HOLD_MS, actionShot, battleOpening, type WorldBox } from './cameraFrame';
 import { DAMAGE_TINT, calmEffects, damageStage, reducedMotion, turnToward, warriorPose } from './motion';
+import { WreckChain, chainFeel, chainNote } from './chain';
+import { fmtNumber } from '../ui/i18n';
 import { BARREL_ORIGIN_X, BARREL_REACH, barrelTexture, crackTexture } from './battleMarks';
 
 export interface BattleHooks {
@@ -168,6 +170,9 @@ export class BattleScene extends Phaser.Scene {
   private starsShown = 0;
   private perfectShown = false;
   private slowUntil = 0;
+  /** Buildings wrecked in quick succession (`render/chain.ts`), and the ×N stamp on screen. */
+  private chain = new WreckChain();
+  private chainStamp: Phaser.GameObjects.Text | null = null;
   private sviews = new Map<number, SView>();
   private zone!: Phaser.GameObjects.Graphics;
   /** Infiltration Points: circles on the ground and a label (letter + space left) over each. */
@@ -191,6 +196,8 @@ export class BattleScene extends Phaser.Scene {
     this.starsShown = 0;
     this.perfectShown = false;
     this.slowUntil = 0;
+    this.chain = new WreckChain();
+    this.chainStamp = null;
     this.sviews = new Map();
     this.entryGfx = null;
     this.entryLabels = [];
@@ -996,6 +1003,46 @@ export class BattleScene extends Phaser.Scene {
     c.tween = this.tweens.add({ targets: l, y: l.y - rise, alpha: { from: 1, to: 0 }, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => l.destroy() });
   }
 
+  /**
+   * A building fell: count it into the chain and answer by the chain's size. A lone wreck is the shake it always
+   * was; from the second on a ×N stamp punches in over the wreck with a rising sting, more sparks and a harder
+   * shake, and long chains get a blink of slow motion. Calm effects keep the stamp and the sound only.
+   */
+  private wreckChain(x: number, y: number, size: number, keep: boolean): void {
+    const n = this.chain.note(this.session.sim.tick);
+    const feel = chainFeel(n);
+    const calm = calmEffects();
+    if (!keep && !calm) this.cameras.main.shake(feel.shakeMs, feel.shake * Math.min(2, size / 2));
+    if (n < 2) return;
+    sound.chain(chainNote(n));
+    if (!keep) haptic(n >= 3 ? 'heavy' : 'medium');
+    if (!calm && !keep && feel.slowMs) this.slowUntil = Math.max(this.slowUntil, this.time.now + feel.slowMs);
+    const sparks = Math.round(feel.sparks * quality().particleScale);
+    if (sparks && !reducedMotion()) this.stars(x, y - 20, sparks);
+    // One stamp at a time: the new count replaces the last one.
+    this.chainStamp?.destroy();
+    const zoom = this.cam.userZoom;
+    const s = 1 / zoom;
+    const label = this.add
+      .text(x, y - 54 - size * 8, `×${fmtNumber(n)}`, { fontFamily: DISPLAY_FONT, fontSize: scaledPx(feel.sizePx), color: feel.color, stroke: '#26303d', strokeThickness: Math.round(feel.sizePx / 5), resolution: Math.max(2, this.renderScale) })
+      .setShadow(0, 3, 'rgba(15,20,30,0.5)', 4, true, true)
+      .setOrigin(0.5, 1)
+      .setDepth(OVER + 1);
+    this.chainStamp = label;
+    const done = () => {
+      if (this.chainStamp === label) this.chainStamp = null;
+      label.destroy();
+    };
+    if (reducedMotion()) {
+      label.setScale(s);
+      this.tweens.add({ targets: label, alpha: 0, delay: 900, duration: 200, onComplete: done });
+      return;
+    }
+    label.setScale(s * 2.2).setAlpha(0).setAngle(n % 2 ? -7 : 7);
+    this.tweens.add({ targets: label, scale: s, alpha: 1, angle: 0, duration: 170, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: label, y: label.y - 22 / zoom, alpha: 0, delay: 950, duration: 380, ease: 'Cubic.easeIn', onComplete: done });
+  }
+
   private puff(x: number, y: number, scale: number): void {
     const p = this.add.image(x, y, Keys.puff).setScale((scale * 0.5) / TEX_SCALE).setDepth(OVER - 20).setAlpha(0.95);
     this.tweens.add({ targets: p, scale: (scale * 1.3) / TEX_SCALE, alpha: 0, y: y - 14, duration: 450, ease: 'Cubic.easeOut', onComplete: () => p.destroy() });
@@ -1127,7 +1174,8 @@ export class BattleScene extends Phaser.Scene {
           sound.play('boom');
           haptic('medium');
         } else sound.play('hit');
-        if (b.kind !== 'hedge' && b.kind !== 'hall' && !calmEffects()) this.cameras.main.shake(140, 0.0035 * Math.min(2, b.size / 2));
+        // Walls never count toward a chain; the Keep does, but keeps its own collapse (shake, slow motion, drum).
+        if (b.kind !== 'hedge') this.wreckChain(c.x, c.y, b.size, b.kind === 'hall');
       } else if (!b.destroyed && b.hp < b.maxHp && b.kind !== 'hedge') {
         const top = v.image.y - v.image.displayHeight * v.image.originY;
         this.drawBar(v.bar, v.image.x, top - 6 / this.cam.userZoom, b.hp / b.maxHp, 0x5aa85e);
