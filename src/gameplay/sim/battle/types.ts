@@ -93,6 +93,8 @@ export interface BattleResult {
   endReason: EndReason;
   /** Fingerprint of the final state, to check replays. */
   hash: string;
+  /** Rules 10: the longest wreck chain of the battle (absent in older records and without `battle.chain`). */
+  bestChain?: number;
 }
 
 export interface BattleRecord {

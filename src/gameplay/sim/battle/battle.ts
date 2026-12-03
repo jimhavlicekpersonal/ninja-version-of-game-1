@@ -55,8 +55,12 @@ import { heroShield } from './heroAbilities';
  * them at Keep 15 (per-warrior HP and damage factors in roster.json hpScale/dpsScale, Shuriken Storm and Hawk Tamer
  * trimmed), and the air family's HP and damage x1.3 with its training cost x0.6. Smoke Bomb unchanged (measured). No
  * older rules stay compatible; rules 8 is archived in server/rules/v8.
+ * 10 (2026-12-03 wreck chains): countable buildings that fall within `battle.chain.windowTicks` of each other form a
+ * chain; the result carries the longest (`bestChain`) and a raid carries a little more loot for it (`raids.chain`,
+ * `chainMultiplier` in sim/carry.ts). Combat itself is unchanged (same hashes), but what a raid banks is not, so no
+ * older rules stay compatible; rules 9 is archived in server/rules/v9.
  */
-export const SIM_RULES = 9;
+export const SIM_RULES = 10;
 
 /**
  * Older rules this code plays out identically (their battles never use the
@@ -222,6 +226,9 @@ export function createBattle(setup: BattleSetup, data: GameData): BattleSim {
     used: {},
     loot: {},
     destroyedCount: buildings.filter((b) => b.destroyed && b.kind !== 'hedge' && b.kind !== 'trap').length,
+    chain: 0,
+    chainTick: 0,
+    bestChain: 0,
     countable: buildings.filter((b) => b.kind !== 'hedge' && b.kind !== 'trap').length,
     hallDestroyed: buildings.some((b) => b.destroyed && b.kind === 'hall'),
     ended: false,
@@ -346,6 +353,15 @@ export function deploy(sim: BattleSim, d: Deployment): boolean {
   return true;
 }
 
+/** Rules 10: a countable building fell. Within `battle.chain.windowTicks` of the last one it continues the chain. */
+function noteWreck(sim: BattleSim): void {
+  const def = sim.data.battle.chain;
+  if (!def) return;
+  sim.chain = sim.chain > 0 && sim.tick - sim.chainTick <= def.windowTicks ? sim.chain + 1 : 1;
+  sim.chainTick = sim.tick;
+  if (sim.chain > sim.bestChain) sim.bestChain = sim.chain;
+}
+
 function damageBuilding(sim: BattleSim, bi: number, amount: number): void {
   const b = sim.buildings[bi];
   if (b.destroyed) return;
@@ -355,7 +371,10 @@ function damageBuilding(sim: BattleSim, bi: number, amount: number): void {
   b.hp = 0;
   b.destroyed = true;
   for (const [k, v] of Object.entries(b.loot) as [ResourceKind, number][]) sim.loot[k] = (sim.loot[k] ?? 0) + v;
-  if (b.kind !== 'hedge' && b.kind !== 'trap') sim.destroyedCount++;
+  if (b.kind !== 'hedge' && b.kind !== 'trap') {
+    sim.destroyedCount++;
+    noteWreck(sim);
+  }
   if (b.kind === 'hall') sim.hallDestroyed = true;
   const n = sim.grid.size;
   if (b.kind !== 'trap') for (let y = b.y; y < b.y + b.size; y++) for (let x = b.x; x < b.x + b.size; x++) sim.grid.cells[y * n + x] = 0;
@@ -887,6 +906,7 @@ export function result(sim: BattleSim): BattleResult {
     ticks: sim.tick,
     endReason: sim.endReason ?? 'time',
     hash: stateHash(sim),
+    ...(sim.data.battle.chain ? { bestChain: sim.bestChain } : {}),
   };
 }
 

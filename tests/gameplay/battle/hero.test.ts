@@ -52,7 +52,10 @@ describe('the Shadow Captain', () => {
       const setup: BattleSetup = { seed, base, army: originals, infiltration: true };
       const probe = createBattle(setup, data);
       const r = { setup, deployments: botDeployments(probe.deployable, probe.grid.size, originals, createRng(seed), data, {}, probe.entry) };
-      expect(runBattle(r.setup, r.deployments, data).result).toEqual(v4().runBattle(r.setup, r.deployments, v4().data).result);
+      // Rules 10 added `bestChain` to the result (wreck chains); the fight itself is the same.
+      const { bestChain, ...fought } = runBattle(r.setup, r.deployments, data).result;
+      expect(bestChain).toBeGreaterThanOrEqual(0);
+      expect(fought).toEqual(v4().runBattle(r.setup, r.deployments, v4().data).result);
     }
   });
 

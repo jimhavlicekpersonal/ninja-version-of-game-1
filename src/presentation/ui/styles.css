@@ -419,6 +419,10 @@ details summary { cursor: pointer; font-weight: 800; margin: 8px 0 4px; }
 .star.big { font-size: 3.25rem; animation: star-in .5s cubic-bezier(.3, 1.8, .5, 1) both; }
 @keyframes star-in { from { transform: scale(0) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .result-pct { text-align: center; font: 400 1.375rem var(--font-display); margin: 4px 0 8px !important; }
+.result-verdict { text-align: center; font-weight: 800; font-size: 1rem; margin: 0 0 10px !important; }
+.rival-taunt { display: block; margin-top: 4px; font-style: italic; font-weight: 700; }
+.rival-taunt::before { content: '\201C'; }
+.rival-taunt::after { content: '\201D'; }
 .b-troops {
   position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(76px + var(--safe-b));
   display: flex; gap: 8px; max-width: calc(100% - 16px); overflow-x: auto; padding: 6px; pointer-events: auto; touch-action: pan-x;

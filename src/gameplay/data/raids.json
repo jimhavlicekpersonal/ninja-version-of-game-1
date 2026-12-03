@@ -207,5 +207,13 @@
       { "id": "moon_veil_hunt", "name": "Moon Veil hunt", "text": "Won raids on Moon Veil outposts carry 20% more today.", "kind": "rival", "clan": "moon_veil", "bonus": 0.2 }
     ]
   },
+  "chain": {
+    "$comment": "Rules 10: a raid whose longest wreck chain (battle.json chain) reached `count` carries `bonus` more of its loot (the highest step reached; part of the carry, so under carryCap with stake, diversity and contract). Small on purpose: a reward for sending the army in together, never a reason to hold a raid back.",
+    "steps": [
+      { "count": 3, "bonus": 0.02 },
+      { "count": 5, "bonus": 0.04 },
+      { "count": 8, "bonus": 0.06 }
+    ]
+  },
   "carryCap": 2.2
 }

@@ -42,12 +42,14 @@ describe('aura lookups by kind (quality 28)', () => {
       ARMIES.forEach((army, i) => {
         for (const tempered of [false, true]) {
           const b = battle(keep, 11 + i, army, tempered);
-          const { result, sim } = runBattle(b.setup, b.deployments, data);
+          const { result: full, sim } = runBattle(b.setup, b.deployments, data);
+          // Rules 10 added `bestChain` to the result; left out here, the pin shows the fights themselves did not move.
+          const { bestChain: _chain, ...result } = full;
           parts.push(canonicalJson({ result, hp: sim.buildings.map((x) => x.hp), troops: sim.troops.map((t) => [t.type, t.hp, t.x, t.y, t.dead]) }));
         }
       });
     }
-    expect(SIM_RULES).toBe(9);
-    expect(fnv64(parts.join('|'))).toBe('7b32daf5ecedecb2'); // SIM_RULES 9 (2026-11-22) left these armies' warriors unchanged, so the rules-8 pin holds
+    expect(SIM_RULES).toBe(10);
+    expect(fnv64(parts.join('|'))).toBe('7b32daf5ecedecb2'); // SIM_RULES 9 (2026-11-22) left these armies' warriors unchanged, so the rules-8 pin holds; rules 10 (wreck chains) left combat itself unchanged
   }, 120_000);
 });

@@ -5,6 +5,10 @@
     "destruction": 50,
     "full": 100
   },
+  "chain": {
+    "$comment": "Rules 10: wreck chains. A countable building (never a wall or a trap) that falls within windowTicks of the last one continues the chain; the battle result carries the longest chain (bestChain). What a chain pays is in raids.json (chain).",
+    "windowTicks": 30
+  },
   "deployMarginTiles": 1,
   "hedgePathCost": 10,
   "maxReplays": 10,

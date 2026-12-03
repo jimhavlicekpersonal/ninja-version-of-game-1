@@ -1,34 +1,14 @@
 /**
- * Wreck chains: buildings brought down in quick succession count up (×2, ×3, …) and the battle answers louder each
- * time. Pure arithmetic on the battle clock (ticks), read from the battle and never fed back into it: the simulation,
- * the result and the loot know nothing about chains. Wordless on purpose (a number, no text to translate).
+ * Wreck chains on screen: buildings brought down in quick succession count up (×2, ×3, …) and the battle answers
+ * louder each time. The count is the simulation's (`BattleSim.chain`, battle rules 10: the longest one pays a little
+ * loot, `raids.chain`); this file only decides how a count looks, sounds and shakes. Pure arithmetic, no Phaser.
  */
-
-/** A wreck within this many battle ticks of the last one continues the chain (10 ticks/s, so 3 s). */
-export const CHAIN_WINDOW_TICKS = 30;
 
 /** 0 = no chain yet (a single wreck), then 1 (×2), 2 (×3–4), 3 (×5–7) and 4 (×8 and up). */
 export type ChainTier = 0 | 1 | 2 | 3 | 4;
 
 export function chainTier(count: number): ChainTier {
   return count >= 8 ? 4 : count >= 5 ? 3 : count >= 3 ? 2 : count >= 2 ? 1 : 0;
-}
-
-export class WreckChain {
-  private count = 0;
-  private lastTick = -Infinity;
-  /** The longest chain of this battle. */
-  best = 0;
-
-  /** A building fell at `tick`: the chain's count including it (1 = it stands alone so far). */
-  note(tick: number): number {
-    // A battle clock that went backwards is a new run (a replay stepped back): start over.
-    const gap = tick - this.lastTick;
-    this.count = gap >= 0 && gap <= CHAIN_WINDOW_TICKS ? this.count + 1 : 1;
-    this.lastTick = tick;
-    if (this.count > this.best) this.best = this.count;
-    return this.count;
-  }
 }
 
 export interface ChainFeel {

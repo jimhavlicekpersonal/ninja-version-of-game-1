@@ -24,7 +24,7 @@ import { totalLoot } from './gameplay/sim/battle/basegen';
 import { villageToBase } from './gameplay/sim/defense';
 import { testDefense } from './gameplay/sim/defenseTest';
 import { capacity } from './gameplay/sim/resources';
-import { armyDiversity, contractById, contractMultiplier, diversityPartOf, diversityShare, trainableRoles } from './gameplay/sim/carry';
+import { armyDiversity, chainMultiplier, contractById, contractMultiplier, diversityPartOf, diversityShare, trainableRoles } from './gameplay/sim/carry';
 import { BattleHud } from './presentation/ui/battleHud';
 import { progressLines, snapProgress } from './presentation/ui/resultProgress';
 import { sound } from './presentation/audio/sound';
@@ -560,7 +560,9 @@ export class App {
         // P5-03: the daily contract the raid met (its multiplier is taken out of the diversity share shown).
         const met = contractById(out.record.contract, c.data);
         const metMult = met ? contractMultiplier(met, out.record.result, out.record.setup, out.record.stake, c.data, trainableRoles(c.state, c.data)) : 1;
-        return { result: out.record.result, banked: out.banked, overflow: out.record.overflow, trophies: out.record.trophies ?? 0, bonus: out.record.leagueBonus, eventBonus: out.record.eventBonus, stake: out.record.stake, diversity: diversityPartOf(out.record.carry, out.record.stake, out.record.result.stars, c.data, metMult), contract: met ? localizedData(c.data).raids.contracts!.list.find((x) => x.id === met.id)!.name : undefined, ...(out.record.masteryXp ? { note: i18nText('mastery.gained', { xp: out.record.masteryXp }) } : {}) };
+        // Rules 10: the wreck chain's share, said only when the carry cap left it whole.
+        const chainMult = chainMultiplier(out.record.result.bestChain, c.data);
+        return { result: out.record.result, banked: out.banked, overflow: out.record.overflow, trophies: out.record.trophies ?? 0, bonus: out.record.leagueBonus, eventBonus: out.record.eventBonus, stake: out.record.stake, diversity: diversityPartOf(out.record.carry, out.record.stake, out.record.result.stars, c.data, metMult * chainMult), ...(chainMult > 1 && (out.record.carry ?? 1) <= (c.data.raids.carryCap ?? Infinity) ? { chainBonus: chainMult - 1 } : {}), contract: met ? localizedData(c.data).raids.contracts!.list.find((x) => x.id === met.id)!.name : undefined, ...(out.record.masteryXp ? { note: i18nText('mastery.gained', { xp: out.record.masteryXp }) } : {}) };
       }
     };
     this.d.hudRoot.hidden = true;

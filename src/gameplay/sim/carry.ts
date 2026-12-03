@@ -129,12 +129,19 @@ export function contractMultiplier(c: ContractDef | null, result: Pick<BattleRes
   return 1;
 }
 
+/** Rules 10: what a raid's longest wreck chain multiplies its loot by (1 without the rule or under the first step). */
+export function chainMultiplier(bestChain: number | undefined, data: GameData): number {
+  let bonus = 0;
+  for (const s of data.raids.chain?.steps ?? []) if ((bestChain ?? 0) >= s.count && s.bonus > bonus) bonus = s.bonus;
+  return 1 + bonus;
+}
+
 /**
  * The share of a raid's loot the attacker carries home: diversity times stake (`roles`: `trainableRoles`), times the
- * daily contract's multiplier when one is given (P5-03).
+ * daily contract's multiplier when one is given (P5-03), times the wreck chain's (rules 10).
  */
-export function raidCarry(result: Pick<BattleResult, 'used' | 'stars'>, setup: Pick<BattleSetup, 'hero'> & { base?: Pick<BattleSetup['base'], 'rival'> }, stake: number | undefined, data: GameData, roles = Infinity, contract: ContractDef | null = null): number {
-  return diversityShare(armyDiversity(result.used, setup, data), data, roles) * stakeMultiplier(stake, result.stars, data) * contractMultiplier(contract, result, setup, stake, data, roles);
+export function raidCarry(result: Pick<BattleResult, 'used' | 'stars' | 'bestChain'>, setup: Pick<BattleSetup, 'hero'> & { base?: Pick<BattleSetup['base'], 'rival'> }, stake: number | undefined, data: GameData, roles = Infinity, contract: ContractDef | null = null): number {
+  return diversityShare(armyDiversity(result.used, setup, data), data, roles) * stakeMultiplier(stake, result.stars, data) * contractMultiplier(contract, result, setup, stake, data, roles) * chainMultiplier(result.bestChain, data);
 }
 
 /** The diversity part of a record's `carry` (absent = 1), for the result screen: the stake's multiplier taken out. */

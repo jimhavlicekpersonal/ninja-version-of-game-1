@@ -1,23 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CHAIN_WINDOW_TICKS, WreckChain, chainFeel, chainNote, chainTier } from '../../../src/presentation/render/chain';
+import { chainFeel, chainNote, chainTier } from '../../../src/presentation/render/chain';
 
-describe('wreck chains', () => {
-  it('counts wrecks inside the window and starts over after it', () => {
-    const c = new WreckChain();
-    expect(c.note(100)).toBe(1);
-    expect(c.note(100)).toBe(2);
-    expect(c.note(100 + CHAIN_WINDOW_TICKS)).toBe(3);
-    expect(c.note(100 + CHAIN_WINDOW_TICKS * 2 + 1)).toBe(1);
-    expect(c.best).toBe(3);
-  });
-
-  it('starts over when the battle clock goes back', () => {
-    const c = new WreckChain();
-    c.note(50);
-    c.note(55);
-    expect(c.note(10)).toBe(1);
-  });
-
+describe('wreck chains on screen', () => {
   it('a lone wreck is no chain; tiers rise at 2, 3, 5 and 8', () => {
     expect([1, 2, 3, 4, 5, 7, 8, 30].map(chainTier)).toEqual([0, 1, 2, 2, 3, 3, 4, 4]);
   });

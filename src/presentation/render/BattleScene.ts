@@ -21,7 +21,7 @@ import { haptic, sound } from '../audio/sound';
 import { placeCallout, type CalloutBox } from './calloutLayout';
 import { OPENING_GLIDE_MS, OPENING_HOLD_MS, actionShot, battleOpening, type WorldBox } from './cameraFrame';
 import { DAMAGE_TINT, calmEffects, damageStage, reducedMotion, turnToward, warriorPose } from './motion';
-import { WreckChain, chainFeel, chainNote } from './chain';
+import { chainFeel, chainNote, chainTier } from './chain';
 import { fmtNumber } from '../ui/i18n';
 import { BARREL_ORIGIN_X, BARREL_REACH, barrelTexture, crackTexture } from './battleMarks';
 
@@ -170,9 +170,8 @@ export class BattleScene extends Phaser.Scene {
   private starsShown = 0;
   private perfectShown = false;
   private slowUntil = 0;
-  /** Buildings wrecked in quick succession (`render/chain.ts`), and the ×N stamp on screen. */
-  private chain = new WreckChain();
-  private chainStamp: Phaser.GameObjects.Text | null = null;
+  /** The ×N stamp of the running wreck chain (`render/chain.ts`): the number and its shout. */
+  private chainStamp: Phaser.GameObjects.Text[] | null = null;
   private sviews = new Map<number, SView>();
   private zone!: Phaser.GameObjects.Graphics;
   /** Infiltration Points: circles on the ground and a label (letter + space left) over each. */
@@ -196,7 +195,6 @@ export class BattleScene extends Phaser.Scene {
     this.starsShown = 0;
     this.perfectShown = false;
     this.slowUntil = 0;
-    this.chain = new WreckChain();
     this.chainStamp = null;
     this.sviews = new Map();
     this.entryGfx = null;
@@ -1009,7 +1007,8 @@ export class BattleScene extends Phaser.Scene {
    * shake, and long chains get a blink of slow motion. Calm effects keep the stamp and the sound only.
    */
   private wreckChain(x: number, y: number, size: number, keep: boolean): void {
-    const n = this.chain.note(this.session.sim.tick);
+    // The simulation's own count (rules 10): the stamp shows exactly the chain the result is paid for.
+    const n = this.session.sim.chain;
     const feel = chainFeel(n);
     const calm = calmEffects();
     if (!keep && !calm) this.cameras.main.shake(feel.shakeMs, feel.shake * Math.min(2, size / 2));
@@ -1020,27 +1019,37 @@ export class BattleScene extends Phaser.Scene {
     const sparks = Math.round(feel.sparks * quality().particleScale);
     if (sparks && !reducedMotion()) this.stars(x, y - 20, sparks);
     // One stamp at a time: the new count replaces the last one.
-    this.chainStamp?.destroy();
+    this.chainStamp?.forEach((l) => l.destroy());
     const zoom = this.cam.userZoom;
     const s = 1 / zoom;
-    const label = this.add
-      .text(x, y - 54 - size * 8, `×${fmtNumber(n)}`, { fontFamily: DISPLAY_FONT, fontSize: scaledPx(feel.sizePx), color: feel.color, stroke: '#26303d', strokeThickness: Math.round(feel.sizePx / 5), resolution: Math.max(2, this.renderScale) })
+    const style = { stroke: '#26303d', resolution: Math.max(2, this.renderScale) };
+    const top = y - 54 - size * 8;
+    const shout = this.add
+      .text(x, top, t(`chain.tier${chainTier(n)}`), { ...style, fontFamily: BODY_FONT, fontStyle: 'bold', fontSize: scaledPx(13 + chainTier(n)), color: feel.color, strokeThickness: 4 })
+      .setShadow(0, 2, 'rgba(15,20,30,0.45)', 3, true, true)
+      .setOrigin(0.5, 1)
+      .setDepth(OVER + 1);
+    const count = this.add
+      .text(x, top - (shout.height - 4) / zoom, `×${fmtNumber(n)}`, { ...style, fontFamily: DISPLAY_FONT, fontSize: scaledPx(feel.sizePx), color: feel.color, strokeThickness: Math.round(feel.sizePx / 5) })
       .setShadow(0, 3, 'rgba(15,20,30,0.5)', 4, true, true)
       .setOrigin(0.5, 1)
       .setDepth(OVER + 1);
-    this.chainStamp = label;
+    const stamp = [count, shout];
+    this.chainStamp = stamp;
     const done = () => {
-      if (this.chainStamp === label) this.chainStamp = null;
-      label.destroy();
+      if (this.chainStamp === stamp) this.chainStamp = null;
+      stamp.forEach((l) => l.destroy());
     };
     if (reducedMotion()) {
-      label.setScale(s);
-      this.tweens.add({ targets: label, alpha: 0, delay: 900, duration: 200, onComplete: done });
+      stamp.forEach((l) => l.setScale(s));
+      this.tweens.add({ targets: stamp, alpha: 0, delay: 1100, duration: 200, onComplete: done });
       return;
     }
-    label.setScale(s * 2.2).setAlpha(0).setAngle(n % 2 ? -7 : 7);
-    this.tweens.add({ targets: label, scale: s, alpha: 1, angle: 0, duration: 170, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: label, y: label.y - 22 / zoom, alpha: 0, delay: 950, duration: 380, ease: 'Cubic.easeIn', onComplete: done });
+    shout.setScale(s).setAlpha(0);
+    count.setScale(s * 2.2).setAlpha(0).setAngle(n % 2 ? -7 : 7);
+    this.tweens.add({ targets: count, scale: s, alpha: 1, angle: 0, duration: 170, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: shout, alpha: 1, delay: 90, duration: 120 });
+    this.tweens.add({ targets: stamp, y: `-=${22 / zoom}`, alpha: 0, delay: 1150, duration: 380, ease: 'Cubic.easeIn', onComplete: done });
   }
 
   private puff(x: number, y: number, scale: number): void {

@@ -207,6 +207,10 @@ export interface BattleSim {
   used: Record<string, number>;
   loot: Cost;
   destroyedCount: number;
+  /** Rules 10 (wreck chains): the running chain, the tick of its last wreck and the longest chain so far. Never read by combat. */
+  chain: number;
+  chainTick: number;
+  bestChain: number;
   countable: number;
   hallDestroyed: boolean;
   ended: boolean;

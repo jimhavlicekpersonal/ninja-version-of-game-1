@@ -705,6 +705,8 @@ export interface BattleDef {
   ticksPerSecond: number;
   durationSeconds: number;
   starThresholds: { destruction: number; full: number };
+  /** Rules 10: countable buildings that fall within `windowTicks` of each other form a wreck chain (`BattleResult.bestChain`). */
+  chain?: { windowTicks: number };
   deployMarginTiles: number;
   hedgePathCost: number;
   maxReplays: number;
@@ -749,6 +751,8 @@ export interface RivalClan {
   name: string;
   leader: string;
   bio: string;
+  /** A line the leader throws at whoever scouts one of the clan's outposts (shown with the bio; fiction, like the bio). */
+  taunt?: string;
 }
 
 export interface BuildingDef {
@@ -1033,7 +1037,9 @@ export interface RaidsDef {
    * day, never the battle. `list[day mod length]`.
    */
   contracts?: { list: ContractDef[] };
-  /** P5-03: a raid carries at most this many times its plain loot (contract x stake x diversity x event bonus). */
+  /** Rules 10: the extra share of its loot a raid carries for its longest wreck chain (the highest `count` reached; `chainMultiplier`). */
+  chain?: { steps: { count: number; bonus: number }[] };
+  /** P5-03: a raid carries at most this many times its plain loot (contract x stake x diversity x chain x event bonus). */
   carryCap?: number;
 }
 

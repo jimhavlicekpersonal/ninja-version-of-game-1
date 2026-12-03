@@ -60,7 +60,7 @@ interface BattleHudDeps {
   onAttack(): boolean | Promise<boolean>;
   /** Called once when a live battle ends; returns the loot actually banked. */
   /** `banked` is what reached storage (bonuses included); `overflow` is what was won but did not fit. */
-  onFinished(): { result: BattleResult; banked: Cost; trophies: number; bonus?: Cost; eventBonus?: Cost; overflow?: Cost; note?: string; pending?: boolean; stake?: number; /** The diversity share the raid carried (sim/carry.ts; absent = 1). */ diversity?: number; /** P5-03: the daily contract it met (its name). */ contract?: string; /** P6-07: what the battle moved. */ progress?: ProgressLine[] } | null;
+  onFinished(): { result: BattleResult; banked: Cost; trophies: number; bonus?: Cost; eventBonus?: Cost; overflow?: Cost; note?: string; pending?: boolean; stake?: number; /** The diversity share the raid carried (sim/carry.ts; absent = 1). */ diversity?: number; /** P5-03: the daily contract it met (its name). */ contract?: string; /** P6-07: what the battle moved. */ progress?: ProgressLine[]; /** Rules 10: the extra share the raid's wreck chain carried (absent: none, or the carry cap took it). */ chainBonus?: number } | null;
   /** A raid that may declare a stake (sim/carry.ts): offline, or on a server with the `stakes` feature. */
   stakes?: boolean;
   /** Beast Mode GT-10: the attacker's Keep (stakes open from `raids.stakes.minKeep`). */
@@ -452,7 +452,7 @@ export class BattleHud {
       ...(() => {
         // Report section 5 step 8: who holds this outpost (a computer rival clan).
         const clan = rivalById(this.s.setup.base.rival, localizedData(this.s.data));
-        return clan ? [h('p', { class: 'small rival-bio' }, h('b', {}, i18nText("ui.led_by_5ac31159c9", { arg1: clan.name, arg2: clan.leader })), clan.bio)] : [];
+        return clan ? [h('p', { class: 'small rival-bio' }, h('b', {}, i18nText("ui.led_by_5ac31159c9", { arg1: clan.name, arg2: clan.leader })), clan.bio, clan.taunt ? h('span', { class: 'rival-taunt' }, clan.taunt) : null)] : [];
       })(),
     );
     more.hidden = !this.scoutOpen;
@@ -793,7 +793,7 @@ export class BattleHud {
       this.finished = true;
       if (this.s.mode === 'live') {
         const out = this.deps.onFinished();
-        if (out) this.showResults(out.result, out.banked, out.trophies, out.bonus, out.eventBonus, out.note, out.overflow, out.pending, out.stake, out.diversity, out.contract, out.progress);
+        if (out) this.showResults(out.result, out.banked, out.trophies, out.bonus, out.eventBonus, out.note, out.overflow, out.pending, out.stake, out.diversity, out.contract, out.progress, out.chainBonus);
       } else {
         this.toast(i18nText("ui.replay_finished_c807fbe581"));
       }
@@ -836,7 +836,7 @@ export class BattleHud {
     );
   }
 
-  private showResults(r: BattleResult, banked: Cost, trophies: number, bonus?: Cost, eventBonus?: Cost, note?: string, overflow?: Cost, pending = false, stake?: number, diversity?: number, contract?: string, progress: ProgressLine[] = []): void {
+  private showResults(r: BattleResult, banked: Cost, trophies: number, bonus?: Cost, eventBonus?: Cost, note?: string, overflow?: Cost, pending = false, stake?: number, diversity?: number, contract?: string, progress: ProgressLine[] = [], chainBonus?: number): void {
     // P6-07: a missed stake brings home only the league bonus; the line says that, never "Loot".
     const stakeMissed = stake !== undefined && !pending && r.stars < stake;
     const carried = Object.values(banked).some((v) => (v ?? 0) > 0);
@@ -860,6 +860,7 @@ export class BattleHud {
       r.destruction >= 100 ? h('div', { class: 'result-banner', role: 'status' }, h('b', {}, '100%'), h('span', {}, i18nText("ui.every_building_down_10af907f34"))) : null,
       starsRow,
       h('p', { class: 'result-pct' }, i18nText("ui.destroyed_788f690ec9", { arg1: r.destruction })),
+      h('p', { class: 'result-verdict' }, t(`result.verdict${Math.max(0, Math.min(3, r.stars))}`)),
       note ? h('p', { class: 'note' }, i18nMessage(note)) : null,
       this.deps.grove
         ? h('p', { class: 'muted' }, i18nText("ui.your_stars_count_toward_the_alliance_w_5c35bacca4"))
@@ -873,6 +874,12 @@ export class BattleHud {
       this.deps.grove || this.deps.trial || this.deps.practice || this.deps.special || pending ? '' : h('p', {}, i18nLabel('Honor: '), h('span', { class: `chip ${trophies >= 0 ? 'good' : 'short'}` }, icon(icons.leaf), `${trophies >= 0 ? '+' : ''}${trophies}`)),
       ...this.carryNotes(r, stake, pending, diversity, carried),
       contract ? h('p', { class: 'note good' }, t('contract.met', { name: contract })) : null,
+      // Rules 10: the longest wreck chain, and what it carried only when it really did (a settled raid that banked loot).
+      (r.bestChain ?? 0) >= 2
+        ? chainBonus && chainBonus > 0 && carried && !pending && !stakeMissed
+          ? h('p', { class: 'note good', 'data-id': 'chain-bonus' }, t('result.chainBonus', { n: formatNumber(r.bestChain!), pct: fmtPercent(chainBonus * 100) }))
+          : h('p', { class: 'muted small', 'data-id': 'best-chain' }, t('result.bestChain', { n: formatNumber(r.bestChain!) }))
+        : null,
       bonus && Object.keys(bonus).length && !stakeMissed ? h('p', { class: 'muted small' }, i18nText("ui.includes_your_league_bonus_b40d9ae1a0"), lootChips(bonus)) : null,
       eventBonus && Object.keys(eventBonus).length ? h('p', { class: 'muted small' }, i18nText("ui.includes_the_event_bonus_8c87bb2bac"), lootChips(eventBonus)) : null,
       ...closeCalls(this.s.sim, localizedData(this.s.data)).map((cc) => h('p', { class: 'close-call' }, i18nMessage(cc.text))),
