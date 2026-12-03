@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "Viteza de glisare a hărții" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "Viteza de zoom" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "Ultimele tale {raids} raiduri: 2★ sau mai mult în {two}, 3★ în {three}." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Noutăți: alege un text mai mare și redu tremuratul ecranului și luminile intermitente din Setări. Alegerea mizei arată cât de des raidurile tale recente au atins două și trei stele. Încercările Umbrei urcă mai uniform, iar raidurile la Fortăreața 4 și 15 întâlnesc adversari mai corecți." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Noutăți: alege un text mai mare și redu tremuratul ecranului și luminile intermitente din Setări. Alegerea mizei arată cât de des raidurile tale recente au atins două și trei stele. Încercările Umbrei urcă mai uniform, iar raidurile la Fortăreața 4 și 15 întâlnesc adversari mai corecți." },
+  "chain.tier1": { "en": "Double tap!", "text": "Lovitură dublă!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "Demolare!" },
+  "chain.tier3": { "en": "Rampage!", "text": "Dezlănțuire!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "Praf și pulbere!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "Cel mai bun lanț: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Lanț ×{n}: cu {pct} mai multă pradă dusă acasă." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "Au rezistat. Revino cu mai multă forță." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "Rapid și curat. Treabă făcută." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "Lovitură grea. Pe asta au simțit-o." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "Impecabil. Nici nu te-au văzut venind." }
 }

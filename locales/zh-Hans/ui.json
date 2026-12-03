@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "地图拖动速度" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "缩放速度" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "最近 {raids} 次突袭：{two} 次达到 2★ 或以上，{three} 次 3★。" },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "新内容：可在设置中选择更大的文字，并减少屏幕震动和闪光。押注选择会显示你最近的突袭达到两星和三星的次数。暗影试炼的难度上升更平稳，天守 4 和天守 15 的突袭会遇到更公平的对手。" }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "新内容：可在设置中选择更大的文字，并减少屏幕震动和闪光。押注选择会显示你最近的突袭达到两星和三星的次数。暗影试炼的难度上升更平稳，天守 4 和天守 15 的突袭会遇到更公平的对手。" },
+  "chain.tier1": { "en": "Double tap!", "text": "二连击！" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "拆迁大队！" },
+  "chain.tier3": { "en": "Rampage!", "text": "横扫千军！" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "片甲不留！" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "最高连击：×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "连击 ×{n}：多带回 {pct} 的战利品。" },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "对方守住了。磨利刀刃再来。" },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "来去如风，任务完成。" },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "一记重击，够对方受的。" },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "完美无瑕。对方连影子都没看见。" }
 }

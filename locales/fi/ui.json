@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "Kartan vetämisen nopeus" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "Zoomauksen nopeus" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "Viimeiset {raids} ryöstöretkeäsi: 2★ tai enemmän {two} kertaa, 3★ {three} kertaa." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Uutta: valitse asetuksista suurempi tekstikoko ja vähennä näytön tärinää ja välähdyksiä. Panoksen valinta näyttää, kuinka usein viimeisimmät ryöstöretkesi saivat kaksi ja kolme tähteä. Varjokoetukset vaikeutuvat tasaisemmin, ja ryöstöt Linnoituksissa 4 ja 15 kohtaavat reilumpia vastustajia." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Uutta: valitse asetuksista suurempi tekstikoko ja vähennä näytön tärinää ja välähdyksiä. Panoksen valinta näyttää, kuinka usein viimeisimmät ryöstöretkesi saivat kaksi ja kolme tähteä. Varjokoetukset vaikeutuvat tasaisemmin, ja ryöstöt Linnoituksissa 4 ja 15 kohtaavat reilumpia vastustajia." },
+  "chain.tier1": { "en": "Double tap!", "text": "Tuplaisku!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "Purkuporukka!" },
+  "chain.tier3": { "en": "Rampage!", "text": "Myllytys!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "Täystyrmäys!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "Paras ketju: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Ketju ×{n}: saalista mukaan {pct} enemmän." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "He kestivät. Palaa terävämpänä." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "Sisään ja ulos. Homma hoidettu." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "Kova isku. Se tuntui." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "Virheetöntä. He eivät huomanneet mitään." }
 }

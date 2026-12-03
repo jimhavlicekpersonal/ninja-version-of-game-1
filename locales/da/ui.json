@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "Hastighed for træk på kortet" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "Zoomhastighed" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "Dine seneste {raids} raids: 2★ eller mere i {two}, 3★ i {three}." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Nyt: Vælg en større tekststørrelse, og skru ned for skærmrystelser og blink i Indstillinger. Indsatsvælgeren viser, hvor ofte dine seneste raids nåede to og tre stjerner. Skyggeprøverne stiger mere jævnt, og raids ved Borg 4 og Borg 15 møder mere fair modstandere." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Nyt: Vælg en større tekststørrelse, og skru ned for skærmrystelser og blink i Indstillinger. Indsatsvælgeren viser, hvor ofte dine seneste raids nåede to og tre stjerner. Skyggeprøverne stiger mere jævnt, og raids ved Borg 4 og Borg 15 møder mere fair modstandere." },
+  "chain.tier1": { "en": "Double tap!", "text": "Dobbeltslag!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "Nedrivning!" },
+  "chain.tier3": { "en": "Rampage!", "text": "Raseri!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "Alt i ruiner!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "Bedste kæde: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Kæde ×{n}: {pct} mere bytte med hjem." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "De holdt stand. Kom skarpere tilbage." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "Ind og ud. Opgaven løst." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "Hårdt slag. Den kunne de mærke." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "Fejlfrit. De så dig aldrig komme." }
 }

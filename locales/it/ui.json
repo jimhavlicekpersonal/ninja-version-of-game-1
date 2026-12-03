@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "Velocità di trascinamento della mappa" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "Velocità dello zoom" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "Le tue ultime {raids} incursioni: 2★ o più in {two}, 3★ in {three}." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Novità: nelle Impostazioni scegli un testo più grande e riduci scosse e lampi dello schermo. La scelta della posta mostra quante volte le tue ultime incursioni hanno raggiunto due e tre stelle. Le Prove dell’Ombra salgono in modo più regolare e le incursioni alla Rocca 4 e 15 trovano avversari più equi." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Novità: nelle Impostazioni scegli un testo più grande e riduci scosse e lampi dello schermo. La scelta della posta mostra quante volte le tue ultime incursioni hanno raggiunto due e tre stelle. Le Prove dell’Ombra salgono in modo più regolare e le incursioni alla Rocca 4 e 15 trovano avversari più equi." },
+  "chain.tier1": { "en": "Double tap!", "text": "Doppio colpo!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "Demolizione!" },
+  "chain.tier3": { "en": "Rampage!", "text": "Furia cieca!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "Tabula rasa!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "Catena migliore: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Catena ×{n}: {pct} di bottino in più." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "Hanno retto. Torna con più grinta." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "Dentro e fuori. Missione compiuta." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "Colpo duro. Questo l'hanno sentito." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "Impeccabile. Non si sono accorti di niente." }
 }

@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "નકશો ખેંચવાની ઝડપ" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "ઝૂમની ઝડપ" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "તમારા છેલ્લા {raids} હુમલા: {two}માં 2★ કે વધુ, {three}માં 3★." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "નવું શું છે: સેટિંગ્સમાં મોટું લખાણ પસંદ કરો, અને સ્ક્રીનનું હલવું અને ઝબકારા ઘટાડો. દાવ પસંદગી બતાવે છે કે તમારા તાજેતરના હુમલાએ કેટલી વાર બે અને ત્રણ તારા મેળવ્યા. શેડો ટ્રાયલ વધુ સરખી રીતે ચઢે છે, અને કિપ ૪ અને કિપ ૧૫ પરના હુમલાને વધુ ન્યાયી વિરોધીઓ મળે છે." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "નવું શું છે: સેટિંગ્સમાં મોટું લખાણ પસંદ કરો, અને સ્ક્રીનનું હલવું અને ઝબકારા ઘટાડો. દાવ પસંદગી બતાવે છે કે તમારા તાજેતરના હુમલાએ કેટલી વાર બે અને ત્રણ તારા મેળવ્યા. શેડો ટ્રાયલ વધુ સરખી રીતે ચઢે છે, અને કિપ ૪ અને કિપ ૧૫ પરના હુમલાને વધુ ન્યાયી વિરોધીઓ મળે છે." },
+  "chain.tier1": { "en": "Double tap!", "text": "બેવડો ઘા!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "તોડફોડ ટોળી!" },
+  "chain.tier3": { "en": "Rampage!", "text": "તરખાટ!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "સંપૂર્ણ સફાયો!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "શ્રેષ્ઠ સાંકળ: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "સાંકળ ×{n}: {pct} વધુ લૂંટ ઘરે આવી." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "તેઓ ટકી ગયા. વધુ ધારદાર તૈયારી સાથે પાછા આવો." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "અંદર અને બહાર. કામ પૂરું." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "જોરદાર ફટકો. એમને બરાબર વાગ્યો." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "દોષરહિત. એમને ગંધ સુધ્ધાં ન આવી." }
 }

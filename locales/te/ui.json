@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "మ్యాప్ లాగే వేగం" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "జూమ్ వేగం" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "మీ చివరి {raids} దాడులు: {two}లో 2★ లేదా అంతకంటే ఎక్కువ, {three}లో 3★." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "కొత్తవి: సెట్టింగ్‌లలో పెద్ద అక్షరాలు ఎంచుకోండి, స్క్రీన్ కదలికలు మరియు మెరుపులను తగ్గించండి. మీ ఇటీవలి దాడులు ఎన్నిసార్లు రెండు, మూడు నక్షత్రాలు పొందాయో పందెం ఎంపిక చూపిస్తుంది. నీడ పరీక్షలు మరింత సమంగా పెరుగుతాయి, కోట 4 మరియు 15 దాడులకు న్యాయమైన ప్రత్యర్థులు ఎదురవుతారు." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "కొత్తవి: సెట్టింగ్‌లలో పెద్ద అక్షరాలు ఎంచుకోండి, స్క్రీన్ కదలికలు మరియు మెరుపులను తగ్గించండి. మీ ఇటీవలి దాడులు ఎన్నిసార్లు రెండు, మూడు నక్షత్రాలు పొందాయో పందెం ఎంపిక చూపిస్తుంది. నీడ పరీక్షలు మరింత సమంగా పెరుగుతాయి, కోట 4 మరియు 15 దాడులకు న్యాయమైన ప్రత్యర్థులు ఎదురవుతారు." },
+  "chain.tier1": { "en": "Double tap!", "text": "డబుల్ దెబ్బ!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "విధ్వంస దళం!" },
+  "chain.tier3": { "en": "Rampage!", "text": "వీరవిహారం!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "సర్వనాశనం!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "ఉత్తమ వరుస: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "వరుస ×{n}: {pct} అదనపు దోపిడీ దక్కింది." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "వాళ్లు నిలబడ్డారు. మరింత పదునుతో తిరిగి రండి." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "వెళ్లడం, రావడం. పని పూర్తి." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "గట్టి దెబ్బ. వాళ్లకు బాగా తగిలింది." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "మచ్చలేని దాడి. మీ రాక వాళ్లకు తెలియనే లేదు." }
 }

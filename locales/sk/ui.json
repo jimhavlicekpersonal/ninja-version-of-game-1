@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "Rýchlosť posúvania mapy" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "Rýchlosť priblíženia" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "Tvojich posledných {raids} nájazdov: 2★ a viac v {two}, 3★ v {three}." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Novinky: v Nastaveniach si zvoľ väčšie písmo a obmedz otrasy obrazovky a záblesky. Výber stávky ukazuje, ako často tvoje posledné nájazdy dosiahli dve a tri hviezdy. Skúšky tieňov stúpajú rovnomernejšie a nájazdy na Pevnosti 4 a 15 stretávajú férovejších súperov." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Novinky: v Nastaveniach si zvoľ väčšie písmo a obmedz otrasy obrazovky a záblesky. Výber stávky ukazuje, ako často tvoje posledné nájazdy dosiahli dve a tri hviezdy. Skúšky tieňov stúpajú rovnomernejšie a nájazdy na Pevnosti 4 a 15 stretávajú férovejších súperov." },
+  "chain.tier1": { "en": "Double tap!", "text": "Dvojitý zásah!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "Demoličná čata!" },
+  "chain.tier3": { "en": "Rampage!", "text": "Smršť!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "Totálna skaza!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "Najlepšia séria: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Séria ×{n}: odnesené o {pct} viac koristi." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "Udržali sa. Vráť sa s lepším plánom." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "Tam a späť. Hotovo." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "Tvrdý úder. Toto pocítili." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "Bezchybné. Vôbec si ťa nevšimli." }
 }

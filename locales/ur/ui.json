@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "نقشہ کھینچنے کی رفتار" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "زوم کی رفتار" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "آپ کے آخری {raids} چھاپے: {two} میں 2★ یا زیادہ، {three} میں 3★۔" },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "نیا کیا ہے: سیٹنگز میں بڑا متن منتخب کریں، اور اسکرین کا ہلنا اور چمک کم کریں۔ شرط کے انتخاب میں دکھتا ہے کہ آپ کے حالیہ چھاپوں نے کتنی بار دو اور تین ستارے حاصل کیے۔ سایہ آزمائشیں زیادہ ہموار انداز میں مشکل ہوتی ہیں، اور قلعہ 4 اور 15 کے چھاپوں کو زیادہ منصفانہ مخالف ملتے ہیں۔" }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "نیا کیا ہے: سیٹنگز میں بڑا متن منتخب کریں، اور اسکرین کا ہلنا اور چمک کم کریں۔ شرط کے انتخاب میں دکھتا ہے کہ آپ کے حالیہ چھاپوں نے کتنی بار دو اور تین ستارے حاصل کیے۔ سایہ آزمائشیں زیادہ ہموار انداز میں مشکل ہوتی ہیں، اور قلعہ 4 اور 15 کے چھاپوں کو زیادہ منصفانہ مخالف ملتے ہیں۔" },
+  "chain.tier1": { "en": "Double tap!", "text": "دوہرا وار!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "تباہی دستہ!" },
+  "chain.tier3": { "en": "Rampage!", "text": "تہلکہ!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "مکمل صفایا!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "بہترین سلسلہ: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "سلسلہ ×{n}: {pct} زیادہ مال اٹھایا گیا۔" },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "وہ ڈٹے رہے۔ اگلی بار اور تیز دھار کے ساتھ۔" },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "اندر، باہر۔ کام تمام۔" },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "کاری ضرب۔ انہیں خوب محسوس ہوئی۔" },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "بے داغ۔ انہیں آپ کے آنے کی خبر تک نہ ہوئی۔" }
 }

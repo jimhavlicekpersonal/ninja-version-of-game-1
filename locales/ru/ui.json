@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "Скорость перемещения карты" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "Скорость масштабирования" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "Последние набеги ({raids}): 2★ и больше — {two}, 3★ — {three}." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Новое: в настройках можно выбрать крупный текст и уменьшить тряску экрана и вспышки. При выборе ставки видно, как часто ваши недавние набеги брали две и три звезды. Испытания Тени усложняются ровнее, а набеги на Крепости 4 и 15 встречают более честных соперников." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Новое: в настройках можно выбрать крупный текст и уменьшить тряску экрана и вспышки. При выборе ставки видно, как часто ваши недавние набеги брали две и три звезды. Испытания Тени усложняются ровнее, а набеги на Крепости 4 и 15 встречают более честных соперников." },
+  "chain.tier1": { "en": "Double tap!", "text": "Дуплет!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "Бригада сноса!" },
+  "chain.tier3": { "en": "Rampage!", "text": "Разгром!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "Полный разнос!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "Лучшая серия: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Серия ×{n}: добычи унесено на {pct} больше." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "Они устояли. Возвращайся с планом получше." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "Туда и обратно. Дело сделано." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "Мощный удар. Они это запомнят." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "Безупречно. Они тебя даже не заметили." }
 }

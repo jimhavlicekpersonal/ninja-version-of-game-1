@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "ম্যাপ টানার গতি" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "জুমের গতি" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "তোমার শেষ {raids}টি অভিযান: {two}টিতে 2★ বা তার বেশি, {three}টিতে 3★।" },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "নতুন কী: সেটিংসে বড় লেখার আকার বেছে নিন, আর স্ক্রিন কাঁপা ও ঝলকানি কমান। বাজি বাছাইয়ে দেখা যায় সাম্প্রতিক অভিযানগুলো কতবার দুই ও তিন তারা পেয়েছে। শ্যাডো ট্রায়াল আরও সমানভাবে কঠিন হয়, আর কিপ ৪ ও কিপ ১৫-এর অভিযান আরও ন্যায্য প্রতিপক্ষ পায়।" }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "নতুন কী: সেটিংসে বড় লেখার আকার বেছে নিন, আর স্ক্রিন কাঁপা ও ঝলকানি কমান। বাজি বাছাইয়ে দেখা যায় সাম্প্রতিক অভিযানগুলো কতবার দুই ও তিন তারা পেয়েছে। শ্যাডো ট্রায়াল আরও সমানভাবে কঠিন হয়, আর কিপ ৪ ও কিপ ১৫-এর অভিযান আরও ন্যায্য প্রতিপক্ষ পায়।" },
+  "chain.tier1": { "en": "Double tap!", "text": "জোড়া আঘাত!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "ভাঙচুর বাহিনী!" },
+  "chain.tier3": { "en": "Rampage!", "text": "তাণ্ডব!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "সব ধূলিসাৎ!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "সেরা চেইন: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "চেইন ×{n}: {pct} বেশি লুট পাওয়া গেছে।" },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "ওরা টিকে গেছে। আরও তৈরি হয়ে ফিরে আসুন।" },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "ঝটপট হানা। কাজ শেষ।" },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "জোরালো আঘাত। ওরা টের পেয়েছে।" },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "নিখুঁত। ওরা টেরই পায়নি।" }
 }

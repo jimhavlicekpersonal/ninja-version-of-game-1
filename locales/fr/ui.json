@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "Vitesse de défilement de la carte" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "Vitesse du zoom" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "Tes {raids} derniers raids : 2★ ou plus dans {two}, 3★ dans {three}." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Nouveautés : choisis une taille de texte plus grande et réduis les secousses et les flashs de l’écran dans les Paramètres. Le choix de l’enjeu montre combien de fois tes derniers raids ont atteint deux et trois étoiles. Les Épreuves de l’ombre progressent plus régulièrement, et les raids au Donjon 4 et 15 trouvent des adversaires plus équitables." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Nouveautés : choisis une taille de texte plus grande et réduis les secousses et les flashs de l’écran dans les Paramètres. Le choix de l’enjeu montre combien de fois tes derniers raids ont atteint deux et trois étoiles. Les Épreuves de l’ombre progressent plus régulièrement, et les raids au Donjon 4 et 15 trouvent des adversaires plus équitables." },
+  "chain.tier1": { "en": "Double tap!", "text": "Doublé !" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "Démolition !" },
+  "chain.tier3": { "en": "Rampage!", "text": "Déchaînement !" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "Table rase !" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "Meilleur enchaînement : ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Enchaînement ×{n} : {pct} de butin en plus." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "Ils ont tenu. Reviens avec plus de mordant." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "Aller-retour éclair. Mission accomplie." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "Coup dur. Celui-là, ils l'ont senti." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "Sans faute. Ils n'ont rien vu venir." }
 }

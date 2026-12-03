@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "नकाशा ओढण्याचा वेग" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "झूमचा वेग" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "तुमचे शेवटचे {raids} छापे: {two} मध्ये 2★ किंवा जास्त, {three} मध्ये 3★." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "नवीन काय: सेटिंग्जमध्ये मोठा मजकूर निवडा, आणि स्क्रीन हलणे आणि चमक कमी करा. पैज निवडताना तुमच्या अलीकडच्या छाप्यांनी किती वेळा दोन आणि तीन तारे मिळवले ते दिसते. छाया परीक्षा अधिक समानपणे कठीण होतात, आणि किल्ला 4 आणि 15 वरील छाप्यांना अधिक न्याय्य विरोधक मिळतात." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "नवीन काय: सेटिंग्जमध्ये मोठा मजकूर निवडा, आणि स्क्रीन हलणे आणि चमक कमी करा. पैज निवडताना तुमच्या अलीकडच्या छाप्यांनी किती वेळा दोन आणि तीन तारे मिळवले ते दिसते. छाया परीक्षा अधिक समानपणे कठीण होतात, आणि किल्ला 4 आणि 15 वरील छाप्यांना अधिक न्याय्य विरोधक मिळतात." },
+  "chain.tier1": { "en": "Double tap!", "text": "दुहेरी वार!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "तोडफोड पथक!" },
+  "chain.tier3": { "en": "Rampage!", "text": "धुमाकूळ!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "पूर्ण सफाया!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "सर्वोत्तम साखळी: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "साखळी ×{n}: {pct} जास्त लूट मिळाली." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "ते टिकले. अधिक तयारीने परत या." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "झटपट छापा. काम फत्ते." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "जबरदस्त वार. हा त्यांना चांगलाच जाणवला." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "निर्दोष. त्यांना सुगावाही लागला नाही." }
 }

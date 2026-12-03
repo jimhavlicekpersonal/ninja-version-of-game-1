@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "ความเร็วในการลากแผนที่" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "ความเร็วในการซูม" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "การบุก {raids} ครั้งล่าสุด: 2★ ขึ้นไป {two} ครั้ง, 3★ {three} ครั้ง" },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "มีอะไรใหม่: เลือกขนาดตัวอักษรที่ใหญ่ขึ้น และลดการสั่นของหน้าจอและแสงวาบได้ในการตั้งค่า ตัวเลือกเดิมพันจะแสดงว่าการบุกล่าสุดของคุณได้ 2★ และ 3★ บ่อยแค่ไหน ด่านทดสอบเงาไต่ระดับสม่ำเสมอขึ้น และการบุกที่ป้อม 4 และป้อม 15 จะเจอคู่ต่อสู้ที่ยุติธรรมกว่าเดิม" }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "มีอะไรใหม่: เลือกขนาดตัวอักษรที่ใหญ่ขึ้น และลดการสั่นของหน้าจอและแสงวาบได้ในการตั้งค่า ตัวเลือกเดิมพันจะแสดงว่าการบุกล่าสุดของคุณได้ 2★ และ 3★ บ่อยแค่ไหน ด่านทดสอบเงาไต่ระดับสม่ำเสมอขึ้น และการบุกที่ป้อม 4 และป้อม 15 จะเจอคู่ต่อสู้ที่ยุติธรรมกว่าเดิม" },
+  "chain.tier1": { "en": "Double tap!", "text": "สองเด้ง!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "ทีมถล่ม!" },
+  "chain.tier3": { "en": "Rampage!", "text": "อาละวาด!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "ราบเป็นหน้ากลอง!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "ทำลายต่อเนื่องสูงสุด: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "ต่อเนื่อง ×{n}: ขนของปล้นได้เพิ่ม {pct}" },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "อีกฝ่ายต้านไว้ได้ กลับมาใหม่ให้คมกว่าเดิม" },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "เข้าเร็ว ออกไว งานสำเร็จ" },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "โจมตีหนักหน่วง อีกฝ่ายสะเทือนแน่" },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "ไร้ที่ติ อีกฝ่ายไม่ทันรู้ตัวด้วยซ้ำ" }
 }

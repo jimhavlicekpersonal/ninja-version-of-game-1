@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "Hastighet när du drar kartan" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "Zoomhastighet" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "Dina senaste {raids} räder: 2★ eller mer i {two}, 3★ i {three}." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Nytt: välj större text och minska skärmskakningar och blixtar i Inställningar. Insatsväljaren visar hur ofta dina senaste räder nådde två och tre stjärnor. Skuggprövningarna stiger jämnare, och räder vid Borg 4 och Borg 15 möter rättvisare motståndare." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Nytt: välj större text och minska skärmskakningar och blixtar i Inställningar. Insatsväljaren visar hur ofta dina senaste räder nådde två och tre stjärnor. Skuggprövningarna stiger jämnare, och räder vid Borg 4 och Borg 15 möter rättvisare motståndare." },
+  "chain.tier1": { "en": "Double tap!", "text": "Dubbelsmäll!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "Rivningsgäng!" },
+  "chain.tier3": { "en": "Rampage!", "text": "Bärsärkagång!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "Allt i spillror!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "Bästa kedja: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Kedja ×{n}: {pct} mer byte med hem." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "De höll stånd. Kom tillbaka vassare." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "In och ut. Jobbet gjort." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "Hårt slag. Det där kändes." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "Felfritt. De såg dig aldrig komma." }
 }

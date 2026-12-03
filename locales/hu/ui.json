@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "Térkép húzásának sebessége" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "Nagyítás sebessége" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "Utolsó {raids} rajtaütésed: 2★ vagy több {two} alkalommal, 3★ {three} alkalommal." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Újdonságok: a Beállításokban választhatsz nagyobb betűméretet, és csökkentheted a képernyőrázkódást és a villanásokat. A tét választója mutatja, milyen gyakran ért el két és három csillagot a legutóbbi rajtaütésed. Az Árnyékpróbák egyenletesebben nehezednek, a 4-es és 15-ös Erődnél pedig igazságosabb ellenfelek várnak." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Újdonságok: a Beállításokban választhatsz nagyobb betűméretet, és csökkentheted a képernyőrázkódást és a villanásokat. A tét választója mutatja, milyen gyakran ért el két és három csillagot a legutóbbi rajtaütésed. Az Árnyékpróbák egyenletesebben nehezednek, a 4-es és 15-ös Erődnél pedig igazságosabb ellenfelek várnak." },
+  "chain.tier1": { "en": "Double tap!", "text": "Dupla találat!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "Rombolóbrigád!" },
+  "chain.tier3": { "en": "Rampage!", "text": "Tombolás!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "Teljes tarolás!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "Legjobb sorozat: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Sorozat ×{n}: +{pct} zsákmány hazavive." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "Kitartottak. Gyere vissza jobb tervvel." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "Be és ki. Munka elvégezve." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "Kemény csapás. Ezt megérezték." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "Hibátlan. Észre sem vettek." }
 }

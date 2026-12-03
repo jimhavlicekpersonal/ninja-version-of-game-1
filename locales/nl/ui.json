@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "Snelheid van kaart verslepen" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "Zoomsnelheid" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "Je laatste {raids} overvallen: 2★ of meer in {two}, 3★ in {three}." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Nieuw: kies in Instellingen een grotere tekst en verminder schermschudden en flitsen. De inzetkeuze laat zien hoe vaak je laatste overvallen twee en drie sterren haalden. De Schaduwbeproevingen lopen gelijkmatiger op, en overvallen bij Burcht 4 en 15 treffen eerlijkere tegenstanders." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Nieuw: kies in Instellingen een grotere tekst en verminder schermschudden en flitsen. De inzetkeuze laat zien hoe vaak je laatste overvallen twee en drie sterren haalden. De Schaduwbeproevingen lopen gelijkmatiger op, en overvallen bij Burcht 4 en 15 treffen eerlijkere tegenstanders." },
+  "chain.tier1": { "en": "Double tap!", "text": "Dubbelslag!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "Sloopploeg!" },
+  "chain.tier3": { "en": "Rampage!", "text": "Razernij!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "Alles plat!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "Beste keten: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Keten ×{n}: {pct} meer buit meegenomen." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "Ze hielden stand. Kom scherper terug." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "Erin en eruit. Klus geklaard." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "Harde klap. Die hebben ze gevoeld." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "Foutloos. Ze zagen je niet eens aankomen." }
 }

@@ -375,5 +375,15 @@
   "settings.panSpeed": { "en": "Map drag speed", "text": "Tốc độ kéo bản đồ" },
   "settings.zoomSpeed": { "en": "Zoom speed", "text": "Tốc độ thu phóng" },
   "stake.recentHits": { "en": "Your last {raids} raids: 2★ or more in {two}, 3★ in {three}.", "text": "{raids} trận đột kích gần nhất: 2★ trở lên trong {two} trận, 3★ trong {three} trận." },
-  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Có gì mới: chọn cỡ chữ lớn hơn, và giảm rung màn hình cùng chớp sáng trong Cài đặt. Phần chọn cược cho thấy các trận đột kích gần đây của bạn đạt hai và ba sao thường xuyên đến mức nào. Thử thách Bóng tối tăng độ khó đều hơn, và các trận đột kích ở Thành 4 và 15 gặp đối thủ công bằng hơn." }
+  "whatsNew.0_2_0": { "en": "What's new: choose a larger text size, and turn screen shake and flashes down, in Settings. The stake picker shows how often your recent raids reached two and three stars. Shadow Trials climb more evenly, and raids at Keep 4 and Keep 15 meet fairer opponents.", "text": "Có gì mới: chọn cỡ chữ lớn hơn, và giảm rung màn hình cùng chớp sáng trong Cài đặt. Phần chọn cược cho thấy các trận đột kích gần đây của bạn đạt hai và ba sao thường xuyên đến mức nào. Thử thách Bóng tối tăng độ khó đều hơn, và các trận đột kích ở Thành 4 và 15 gặp đối thủ công bằng hơn." },
+  "chain.tier1": { "en": "Double tap!", "text": "Cú đúp!" },
+  "chain.tier2": { "en": "Wrecking crew!", "text": "Đội phá dỡ!" },
+  "chain.tier3": { "en": "Rampage!", "text": "Càn quét!" },
+  "chain.tier4": { "en": "Total shutdown!", "text": "San phẳng tất cả!" },
+  "result.bestChain": { "en": "Best chain: ×{n}", "text": "Chuỗi dài nhất: ×{n}" },
+  "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Chuỗi ×{n}: mang về thêm {pct} chiến lợi phẩm." },
+  "result.verdict0": { "en": "They held. Come back sharper.", "text": "Họ đã trụ vững. Hãy trở lại sắc bén hơn." },
+  "result.verdict1": { "en": "In and out. Job done.", "text": "Vào nhanh, rút gọn. Xong việc." },
+  "result.verdict2": { "en": "Hard hit. They felt that one.", "text": "Đòn đau đấy. Họ thấm rồi." },
+  "result.verdict3": { "en": "Flawless. They never saw you coming.", "text": "Hoàn hảo. Họ chẳng kịp thấy bạn đến." }
 }
