@@ -1579,3 +1579,19 @@ Checks on the merged tree: see the ledger section (npm test with Postgres and Re
 ### 2026-11-21 release bulletproofing checklist audit (audited commit `560ce7a`; report only, no fixes)
 
 The owner's "Game Release Bulletproofing Checklist" (17 sections, including game theory 17a–17h) was applied to the whole game: [`docs/audit/BULLETPROOFING_AUDIT_2026-11-21.md`](../audit/BULLETPROOFING_AUDIT_2026-11-21.md). Baseline at that commit: `npm test` 2,348 passed / 19 skipped, lint, build, server typecheck and build pass, `npm audit --omit=dev` 0 vulnerabilities. It records 37 new findings, all **OPEN**, with file:line evidence and a fix each. The highest: E-1 (no in-flight guard on real-money Buy; double purchase possible), S-1 (device-held villages bypass the server economy in PvP; the move is a client-side decision and the server cannot require it), R-1 (player-settable server address ships in store builds), I-1/I-2 (cancelled touches and HUD fingers corrupt battle input; reproduced by probe), O-1 (no source maps for Sentry), O-2 (Android WebView renderer death unhandled), G-1 (raids solvable offline by a modified client), R-2 (version never bumped, so `MIN_CLIENT_BUILD` cannot target a hotfix). It re-confirms X1, F2, E06, E11/E21, E26 and P2-12 as still open. Limits: no device, signed build, deployed server, Postgres/Redis run, Playwright screenshot or real player; balance numbers come from single-seed models and scratch simulations.
+### 2026-11-21 release bulletproofing audit (audited commit `560ce7a`): findings recorded, none fixed yet
+
+Seven auditors, one lane each, checked the *Game Release Bulletproofing Checklist* (17 sections) and *Masterclass* (27 chapters, the Go/No-Go gate) against the code. They also checked the labels on page 15 of an earlier bulletproofing audit of the same day. The result is a beast-mode agent prompt, [`docs/prompts/BEAST_MODE_2026-11-21.md`](../prompts/BEAST_MODE_2026-11-21.md), with its PDF and lane reports in [`docs/audit/bulletproof-2026-11-21/`](../audit/bulletproof-2026-11-21/README.md). It has 97 work items: 1 BLOCKER, 22 HIGH, 41 MEDIUM, 33 LOW, or 85 after folding duplicates. It also has 35 owner and device steps and the ledger `PROGRESS.md`.
+
+The highest items, each re-read in code by the integrating session:
+
+- **SEC-01, BLOCKER.** Device-held villages are trusted in ranked play, and no `REQUIRE_SERVER_VILLAGE` policy exists.
+- **ECO-01/UX-01.** One purchase can be charged twice. This was reproduced in Chromium: the purchase count went from 0 to 2. A verified receipt re-grants a Season Scroll.
+- **SEC-03.** The server-address field is in store builds.
+- **SAV-01.** If IndexedDB fails to open, a throwaway village can replace the real one through the server.
+- **STB-01.** The Android app can crash-loop in push registration when Firebase is not configured.
+- **OPS-01/02/03.** The version is frozen at 0.1.0, there are no source maps, and an Android renderer death is not handled.
+- **GT-01.** Honor is not zero-sum.
+- **GT-03/04.** Air is dominated, and newer warrior tiers score below older ones.
+
+The open items of the 2026-11-20 security audit are carried as SAV-12/SEC-05 (X1), SEC-12/ECO-07 (P4), SEC-10 (F2), SEC-11 (F3), SEC-13 (L1) and SEC-06 (S5). Nothing was run on a device, in a store sandbox, against Postgres or Redis, or by a player (Appendix C of the prompt). Each item closes with its fixing commit and proving test, recorded in a later closure record.
