@@ -421,7 +421,7 @@
   "lesson.walls": { "en": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.", "text": "الأسوار الحجرية تجبر المغيرين على الالتفاف حولها أو تحطيمها تحت النيران. وتبقى حفر الأوتاد وحقول الحسك مخفية حتى يقترب منها المحاربون." },
   "lesson.research": { "en": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.", "text": "في لوحة الجيش، يجعل تبويب «البحث» المحارب أقوى بشكل دائم. البداية المثلى بالمحاربين الذين تدرّبهم أكثر من غيرهم." },
   "lesson.strategies": { "en": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.", "text": "ما الجيش المناسب هذه المرة؟ تبويب «تدريب» يعرض «الجيش المقترح» و«الاستراتيجيات الجاهزة»: لمسة واحدة تضع تشكيلة كاملة في الطابور، وكل منها يذكر ما تتفوق عليه." },
-  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "", "old": "المؤن لا تكفي؟ الأزرار الذهبية تشتري الناقص فقط باليشم، لمحارب واحد أو خمسة أو عشرة أو لساحة كاملة. كل عملية شراء تطلب التأكيد أولًا، والانتظار ينفع دائمًا أيضًا." },
+  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "على عجلة؟ الأزرار الذهبية تشتري المحاربين باليشم فيجهزون فورًا: محارب واحد أو خمسة أو عشرة أو ساحة كاملة أو جيش مقترح كامل. السعر يشمل وقت التدريب وما ينقص من المؤن. كل عملية شراء تطلب التأكيد أولًا، والانتظار ينفع دائمًا أيضًا.", "old": "المؤن لا تكفي؟ الأزرار الذهبية تشتري الناقص فقط باليشم، لمحارب واحد أو خمسة أو عشرة أو لساحة كاملة. كل عملية شراء تطلب التأكيد أولًا، والانتظار ينفع دائمًا أيضًا." },
   "lesson.saveArmy": { "en": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.", "text": "وجدت تشكيلة تعجبك؟ في تبويب «الجيش» يكفي لمس «حفظ هذا الجيش». وفي المرة القادمة تُعاد تعبئتها بلمسة واحدة." },
   "lesson.scout": { "en": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.", "text": "قبل كل غارة، لنقرأ تقرير الاستطلاع: يعرض نقاط التسلل والدفاعات التي تغطي كل مسار. أفضل مدخل هو حيث يصل أقل عدد من الدفاعات." },
   "lesson.abilities": { "en": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.", "text": "في المعركة، تخفي قنبلة الدخان محاربيك: داخل الدخان لا يمكن إصابتهم إلا من قريب. ويعطّل المخرّبون دفاعًا لبضع ثوانٍ. التعطيل أولًا ثم الضربة." },
@@ -433,8 +433,8 @@
   "lesson.end": { "en": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.", "text": "هذا كل ما يمكنني تعليمه الآن. والآن: الجمع، والترقية، والإغارة، وتنمية عشيرتك. يمكنك إعادة هذه الدروس من الإعدادات." },
   "lesson.end.button": { "en": "Finish", "text": "إنهاء" },
   "army.buyAll": { "en": "Buy all", "text": "شراء الكل" },
-  "army.buyNow.title": { "en": "Buy warriors", "text": "" },
-  "army.buyNow.what": { "en": "Get {army} ready now", "text": "" },
-  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "" },
-  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "" }
+  "army.buyNow.title": { "en": "Buy warriors", "text": "شراء محاربين" },
+  "army.buyNow.what": { "en": "Get {army} ready now", "text": "تجهيز {army} فورًا" },
+  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "مع خصم {cost} من مخزنك أيضًا." },
+  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "{n, plural, zero {لا محاربين جاهزين.} one {محارب واحد جاهز.} two {محاربان جاهزان.} few {# محاربين جاهزين.} many {# محاربًا جاهزًا.} other {# محارب جاهز.}}" }
 }

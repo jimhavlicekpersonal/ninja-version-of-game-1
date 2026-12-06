@@ -21,6 +21,7 @@ export function ledgerReason(code: string): string {
     'command:skipTraining': 'Finished with Jade',
     'command:skipResearch': 'Finished with Jade',
     'command:topUp': 'Bought with Jade',
+    'command:buyWarriors': 'Bought with Jade',
     'command:openDailyChest': 'Daily chest',
     'command:scout': 'Next opponent',
     'command:trialEnd': 'Shadow Trial',

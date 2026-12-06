@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/** Army panel (2026-11-25): Jade buys +1, +5, +10 as well as a full Fill, and prebuilt strategies train in one tap. */
+/** Army panel: Jade buys warriors ready now (+1, +5, +10, as many as fit, a whole suggested army), and prebuilt strategies train in one tap. */
 import { describe, expect, it } from 'vitest';
 import { buildHud } from './harness';
 
@@ -23,15 +23,15 @@ async function armyVillage(dew: number) {
   return env;
 }
 
-describe('Army panel Jade batches', () => {
-  it('shows +1, +5 and Fill buy buttons when Provisions run short, each asking before it spends', async () => {
+describe('Army panel Jade buys (warriors ready now, 2026-12-06)', () => {
+  it('shows +1, +5 and as-many-as-fit buy buttons when Provisions run short, each asking before it spends', async () => {
     const { controller } = await armyVillage(0);
     const card = document.querySelector('.army-card') as HTMLElement;
     const buys = [...card.querySelectorAll<HTMLButtonElement>('.army-buys .btn.buy')];
     const ids = buys.map((b) => b.dataset.id);
     expect(ids).toContain('buy-train-1');
     expect(ids).toContain('buy-train-5');
-    expect(buys.at(-1)!.textContent).toMatch(/^Buy all/);
+    expect(buys.at(-1)!.textContent).toMatch(/^Buy \+\d+/);
     const jade = controller.state.resources.moonstones;
     card.querySelector<HTMLButtonElement>('[data-id="buy-train-1"]')!.click();
     await settle();
@@ -40,9 +40,44 @@ describe('Army panel Jade batches', () => {
     expect(controller.state.resources.moonstones).toBe(jade);
   });
 
-  it('shows no buy button while Provisions cover the warriors', async () => {
+  it('offers them with Provisions in storage too, and the confirm says what leaves storage', async () => {
     await armyVillage(1e6);
-    expect(document.querySelectorAll('.army-buys .btn.buy').length).toBe(0);
+    const card = document.querySelector('.army-card') as HTMLElement;
+    expect(card.querySelectorAll('.army-buys .btn.buy').length).toBeGreaterThan(1);
+    card.querySelector<HTMLButtonElement>('[data-id="buy-train-5"]')!.click();
+    await settle();
+    const top = [...document.querySelectorAll('.modal-backdrop:not(.out)')].at(-1)!;
+    expect(top.textContent).toMatch(/ready now for \d+ Jade\?/);
+    expect(top.textContent).toMatch(/also uses [\d,]+ Provisions from your storage/);
+  });
+
+  it('confirming delivers the warriors ready: in the army, none queued', async () => {
+    const { controller } = await armyVillage(0);
+    const jade = controller.state.resources.moonstones;
+    (document.querySelector('.army-card [data-id="buy-train-5"]') as HTMLButtonElement).click();
+    await settle();
+    const top = [...document.querySelectorAll('.modal-backdrop:not(.out)')].at(-1)!;
+    [...top.querySelectorAll<HTMLButtonElement>('button')].find((b) => /^Spend/.test(b.textContent ?? ''))!.click();
+    await settle();
+    expect(Object.values(controller.state.army).reduce((a, b) => a + b, 0)).toBe(5);
+    expect(controller.state.training).toHaveLength(0);
+    expect(controller.state.resources.moonstones).toBeLessThan(jade);
+  });
+
+  it('the Suggested army and each strategy carry one combined Jade price', async () => {
+    const { controller } = await armyVillage(0);
+    const buy = document.querySelector<HTMLButtonElement>('[data-id="buy-army-suggested"]')!;
+    expect(buy.textContent).toMatch(/^Buy all\d/);
+    expect(document.querySelectorAll('[data-id="strategies"] .btn.buy').length).toBeGreaterThan(0);
+    buy.click();
+    await settle();
+    const top = [...document.querySelectorAll('.modal-backdrop:not(.out)')].at(-1)!;
+    [...top.querySelectorAll<HTMLButtonElement>('button')].find((b) => /^Spend/.test(b.textContent ?? ''))!.click();
+    await settle();
+    expect(Object.values(controller.state.army).reduce((a, b) => a + b, 0)).toBeGreaterThan(5);
+    expect(controller.state.training).toHaveLength(0);
+    // Nothing left to buy: the button is gone.
+    expect(document.querySelector('[data-id="buy-army-suggested"]')).toBeNull();
   });
 });
 

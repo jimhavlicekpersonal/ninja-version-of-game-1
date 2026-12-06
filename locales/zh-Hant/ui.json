@@ -421,7 +421,7 @@
   "lesson.walls": { "en": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.", "text": "石牆讓突襲者必須頂著火力繞路或破牆而入。竹刺陷阱和鐵蒺藜陣會一直隱藏，直到戰士靠近。" },
   "lesson.research": { "en": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.", "text": "在「軍隊」面板中，「研究」分頁能永久強化戰士。先從你最常訓練的戰士開始。" },
   "lesson.strategies": { "en": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.", "text": "不知道要帶什麼？「訓練」分頁有「建議的軍隊」和「現成戰術」：點一下就能把整套組合排入佇列，每種都寫明它擅長對付什麼。" },
-  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "", "old": "糧草不夠？金色按鈕只用翡翠購買缺少的部分，可用於 1 名、5 名、10 名戰士或補滿整個庭院。每次購買前都會先確認，而且等待也一定可以。" },
+  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "趕時間？金色按鈕可以用翡翠購買戰士，立即就緒：1 名、5 名、10 名、補滿整個庭院，或是一整支建議的軍隊。價格包含訓練時間和你缺少的糧草。每次購買前都會先確認，而且等待也一定可以。", "old": "糧草不夠？金色按鈕只用翡翠購買缺少的部分，可用於 1 名、5 名、10 名戰士或補滿整個庭院。每次購買前都會先確認，而且等待也一定可以。" },
   "lesson.saveArmy": { "en": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.", "text": "找到喜歡的組合了嗎？在「軍隊」分頁點「儲存這支軍隊」。下次點一下就能補滿。" },
   "lesson.scout": { "en": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.", "text": "每次突襲前，先看偵察報告：上面列出潛入點，以及涵蓋每條路線的防禦設施。從最少防禦設施打得到的地方進攻。" },
   "lesson.abilities": { "en": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.", "text": "戰鬥中，煙霧彈能隱藏你的戰士：在煙霧裡，敵人只能從近距離射中他們。破壞者能讓一座防禦設施停擺幾秒。先干擾，再出擊。" },
@@ -433,8 +433,8 @@
   "lesson.end": { "en": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.", "text": "我現在能教你的就這些了。收集、升級、突襲，壯大你的一族吧。你可以在「設定」中重溫這些課程。" },
   "lesson.end.button": { "en": "Finish", "text": "完成" },
   "army.buyAll": { "en": "Buy all", "text": "全部購買" },
-  "army.buyNow.title": { "en": "Buy warriors", "text": "" },
-  "army.buyNow.what": { "en": "Get {army} ready now", "text": "" },
-  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "" },
-  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "" }
+  "army.buyNow.title": { "en": "Buy warriors", "text": "購買戰士" },
+  "army.buyNow.what": { "en": "Get {army} ready now", "text": "讓{army}立即就緒" },
+  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "這還會消耗倉庫裡的 {cost}。" },
+  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "{n, plural, other {# 名戰士已就緒。}}" }
 }

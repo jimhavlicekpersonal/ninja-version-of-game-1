@@ -482,6 +482,10 @@ Closure record: `docs/store/WORLDWIDE_AUDIT.md` "2026-11-20 security audit". Tes
 - **Reported heroes (`checkArmy`).** `BattleReport.hero` may name any live hero the attacker's Keep (plus one, the existing slack) has unlocked, at no more than its level at that Keep (`heroLevelAllowed`): the Shadow Captain, the Iron Matriarch (Keep 9) or the Sky Admiral (Keep 11). Like warriors, this is a legality check, not an inventory: the server does not know whether a device village built a Hero Hall. Anything else is `400 army.bad_hero` as before.
 - **New building types in bases.** `steam_vent`, `lightning_rod_pagoda`, `mirror_screen` and `hero_shrine` are live (`buildings.json`, `hall.json` limits), so `validateBase` accepts them at the counts and levels the Keep allows; an older server refuses a base holding one (`unknown building`).
 
+## Warriors bought ready (2026-12-06, additive, no protocol bump)
+
+- **`buyWarriors { army: Record<troopId, count> }`.** New player command in `PLAYER_COMMANDS`: the warriors join the army at once for one Jade price (the top-up price of the missing Provisions plus the Finish price of their training time; `buyWarriorsQuoteOn` in `sim/village.ts`). The server replays it with the same rules, so a held village needs no other change. A server without it refuses the command as unknown: deploy the server first.
+
 ## Server-owned village (beta)
 
 | | request | response |
