@@ -235,7 +235,81 @@ Fifteen older branches (last commits 2026-11-03 to 2026-11-13, 1 to 11 commits e
 
 Source: `docs/audit/blueprint-2026-11-27/FINDINGS.md` and `closure/` on `origin/claude/amazing-feynman-jzww6u` (audited tree `4b79711`). "done" means fixed on that branch with a test that failed before; none of it is on `main`. After INT-02, the six "partial" rows and the five owner rows are what remains.
 
-<!--BLUEPRINT-->
+| ID | Sev | State on the branch | Fix commit(s) | Finding (live on `main` today) |
+|---|---|---|---|---|
+| X-1 | HIGH | blocked-owner | — | Three unmerged lines of work have left main; two of them conflict in 53 files |
+| FUZ-1 | HIGH | done | f367ac1, 77c7aa3 | One crafted abandonBattle command switches off the army size limit for the rest of the batch: an army of two, then four, times the camps on a… |
+| FUZ-2 | HIGH | partial | b9f1659 | Walls placed against a building protect nothing from melee warriors, and make each of them run a failed whole-map path search every tick |
+| RUN-1 | HIGH | done | 8bc10fe | On a 360x640 phone the "End the battle?" dialog cannot be answered: the squad-order strip is drawn over both of its buttons |
+| NAT-1 | HIGH | done | 1782533 | The iOS privacy manifest declares no required-reason API, but the app's own Swift uses UserDefaults: the first TestFlight upload is refused |
+| DB-1 | HIGH | done | 208321c | Deleting an account gets slower with all-time history and will start failing outright |
+| API-1 | HIGH | partial | 234da79, e474c29 | Joining and leaving an Alliance has no cooldown or rate rule: one free account can flood any Alliance's chat, and nobody can stop it |
+| REPO-1 | HIGH | blocked-owner | — | main is unprotected and was red 43 % of the time while work and closure records kept landing on it |
+| REPO-2 | HIGH | blocked-owner | — | The repository is public: the exploit catalogues, open security items, anti-cheat code and CI artifacts are readable by anyone |
+| X-2 | MEDIUM | done | 27586c5 | A tutorial timer that is never stopped turns CI red at random |
+| X-3 | MEDIUM | done | f61a50a | The evidence the Beast Mode prompt calls canonical is not in the repository |
+| X-4 | MEDIUM | blocked-owner | — | Every sentence lives in 50 files, so any two branches that touch text collide |
+| SOAK-1 | MEDIUM | done | b648568 | Every opening of the Store stays in memory for the rest of the session |
+| FUZ-3 | MEDIUM | done | 3054064 | A save whose tasks, Season Scroll or calendar has the wrong shape passes validation, and the game then throws instead of offering the damaged save… |
+| RUN-2 | MEDIUM | partial | 169648a | Tutorial step 6 rings a button that does not respond for up to 22 seconds, under a message that contradicts the screen |
+| DATA-1 | MEDIUM | done | 189a46b, 7f63003 | A Trial catch-up clear counts as one tier, so late starters can never finish the Trial Walker achievement |
+| DATA-2 | MEDIUM | done | e8ec758 | The last step of the Master Artisan achievement (1,000 upgrades, 100 Jade) cannot be reached |
+| TIME-1 | MEDIUM | done | 3f064bf, 35a881a | One session with the phone's date set ahead freezes a device-held village for as long as the error, once the date is corrected |
+| NAT-2 | MEDIUM | done | 76ab1b2 | The gate that should tell players with an old Android System WebView to update does not work |
+| NAT-3 | MEDIUM | done | 76ab1b2 | A dead WebView renderer rebuilds the Android activity at once, every time, with no limit: a renderer that crashes at start loops forever |
+| NAT-4 | MEDIUM | done | 76ab1b2 | getBridge() is used without a null check: when Android cannot create a WebView the app crashes at launch instead of showing Capacitor's notice |
+| DB-2 | MEDIUM | done | 2cf03c0 | After a Redis outage, two server instances rebuilding the leaderboard overwrite each other and leave most players off it |
+| DB-3 | MEDIUM | done | c08816e | A job lease can be re-taken by its own holder: the "daily" dormant-account job runs every hour, and slow jobs overlap themselves |
+| DB-4 | MEDIUM | done | 7586cd4 | Migrations wait for table locks with no timeout: one long reader plus one ALTER TABLE stalls every query on that table |
+| DB-5 | MEDIUM | done | aad172e | Three alerts cannot fire in the situations they exist for |
+| API-2 | MEDIUM | done | 3ec6ac2 | Chat keeps text-direction overrides and invisible characters, so a link or contact typed backwards passes the filter and displays forwards |
+| API-3 | MEDIUM | partial | 012a726, e474c29 | Three throwaway accounts can hide any chat message in any Alliance, from its author too |
+| API-4 | MEDIUM | done | aa8af06 | Alliance browse and search only look at the 200 oldest Alliances, and war pairing only at the oldest 1,000 |
+| API-5 | MEDIUM | done | 67ca666 | The server sets no request timeout: half-sent requests are held open indefinitely |
+| API-6 | MEDIUM | partial | 46c4b2f, e474c29 | Staff queues show only the oldest 200 items and have no bulk action, so junk reports bury genuine ones |
+| A11Y-1 | MEDIUM | done | 06c0f38 | White labels on the green and blue buttons, including the Store's price buttons, fall below the contrast minimum |
+| A11Y-2 | MEDIUM | partial | 8cdcf69 | Keyboard-only play stops at the map, although the canvas tells screen-reader users that every action has a button |
+| LOC-1 | MEDIUM | done | c652390 | Labels drawn on the game canvas cut off the tops and bottoms of tall scripts |
+| LOC-2 | MEDIUM | done | 47c0c87 | 36 Arabic strings lost the trailing space of a fragment the code glues to a value |
+| LOC-3 | MEDIUM | done | fd897a5 | Bangla mixes two sets of digits in the same sentence |
+| LOC-6 | MEDIUM | done | 242117b | The under-18 spending-limit refusal shows a bare "$" in every language |
+| REPO-3 | MEDIUM | done | 60822c7 | A push to main now takes 46 minutes to publish, and the documented hotfix path cannot publish the web game |
+| REPO-4 | MEDIUM | done | 60822c7 | The nightly "backup and restore drill" has passed 22 times without making a backup |
+| REPO-5 | MEDIUM | done | 60822c7 | The store-build workflows hand the signing keystore and its passwords to every step |
+| REPO-6 | MEDIUM | done | 356000a | CI never runs the built game, which uses a different Phaser than the tests; five tool scripts need an undeclared Playwright |
+| REPO-7 | MEDIUM | done | 225414a | .gitignore does not cover the secret files the project's own tools and guides create |
+| REPO-8 | MEDIUM | done | d7ca33f | There is no single list of what is open; required reading for every session has grown to about 55,000 words |
+| SOAK-2 | LOW | done | f59c3d9 | The service worker answers any address that does not exist with the game page, which then blames the connection; two Retry taps delete the offline… |
+| SOAK-3 | LOW | done | 1bc32e2 | "A new version is ready" is shown inside the hidden village HUD when the update arrives during a battle |
+| FUZ-4 | LOW | done | 408edc6 | The drill army is sorted with the device's language rules, so Czech, Slovak, Hausa and Igbo devices can build a different drill army than the server |
+| FUZ-5 | LOW | done | 946770b | Battle commands store the client's record fields as sent |
+| FUZ-6 | LOW | done | f367ac1 | Several commands throw on malformed input instead of refusing it |
+| RUN-3 | LOW | done | 3304d38 | A new player whose browser cannot save is told only after the tutorial |
+| RUN-4 | LOW | done | 27586c5 | Tapping "Skip tutorial" three times opens three stacked confirmation dialogs |
+| DATA-3 | LOW | done | 2215d85 | "Day 28 gives a Keep look" stays on screen after the looks have run out |
+| TIME-2 | LOW | done | 284dab7 | A loop sized by the saved best Trial tier has no upper bound |
+| NAT-5 | LOW | done | 76ab1b2 | WebView 80 to 87 passes every gate, but the bundle needs 85 for JavaScript and 87 to 88 for CSS |
+| NAT-6 | LOW | done | 76ab1b2 | The Android memory warning waits for signals that Android 14 and later no longer send |
+| NAT-7 | LOW | done | 76ab1b2 | The iOS sign-in token survives deleting the app: a reinstall is silently signed in to the old account |
+| NAT-8 | LOW | done | 76ab1b2 | Android reminders show the system "(i)" icon instead of the game's mark |
+| DB-6 | LOW | done | e879556 | Redis errors on a live connection never trip the fallback: with Redis full, every attacker is granted the same defender |
+| DB-7 | LOW | done | 34fd716 | After a database restore the statistics rollup silently reads nothing |
+| DB-8 | LOW | done | 86f667f | Raid settlement and the defender's own command batch take two locks in opposite order |
+| DB-9 | LOW | done | f640bf5 | A dozen tables are never pruned and are missing from the retention table in the privacy notes |
+| DB-10 | LOW | done | 6b1ff60 | Gang War reminders read only the 500 wars ending soonest, with a full-table scan each run |
+| API-7 | LOW | done | 34ca57e | Alliance names skip the reserved-word check that player and Gang names get |
+| API-8 | LOW | done | cefacc0 | Answers to repeat-safe writes are stored for 24 hours with no size or count limit |
+| API-9 | LOW | done | b592c87 | The limit on looking up shared replays follows a header the caller chooses |
+| API-10 | LOW | done | 8b5dc8a | Cancelling and re-sending a friend request, or repeating a Gang invite, pushes a notification every time |
+| API-11 | LOW | done | b592c87 | No nosniff or no-store headers on account data; friend and share codes reach Sentry in the request path |
+| A11Y-3 | LOW | done | 591e2c5 | Nothing handles Windows contrast themes: progress bars, button outlines and panels vanish |
+| LOC-4 | LOW | done | fd897a5 | Dates in Marathi and Bangla use native digits while every other number is Western |
+| LOC-5 | LOW | done | 4f749f4 | Four Urdu strings keep a left-to-right arrow, so "level 3 to 4" points backwards |
+| LOC-7 | LOW | done | afcb01c | Portuguese uses a different word for "village" and "device" in the terms gate, the Apple consent and the under-13 notice than everywhere else |
+| REPO-9 | LOW | done | 60822c7 | No dependency update process; the CI audit skips dev packages and cannot fail |
+| REPO-10 | LOW | done | 29a9e8b | docs/STATUS.md embeds the test-file count, so two branches that each add a test break main when merged |
+| REPO-11 | LOW | done | 817321c | A test App Store signing key is committed and the server accepts an override of Apple's root certificate with no production guard |
+| REPO-12 | LOW | blocked-owner | — | No licence or copyright statement on a public repository; Google Play library notices missing from the licences page |
 
 What stays open after INT-02 (the partial rows):
 
@@ -250,7 +324,61 @@ What stays open after INT-02 (the partial rows):
 | NAT-8 | Placeholder notification icon: the art session replaces `ic_stat_kagemura.xml` |
 | REPO-4, REPO-5, REPO-9 | A backup environment without reviewers and a "no backup in 36 h" alert; `npm ci --ignore-scripts`; a dated audit allowlist |
 
-<!--R10-->
+## 5. New findings: the rules-10 change on `main` (commits `7f9b20b` to `d4ba626`)
+
+This is the only code on `main` that no earlier pass had audited. No exploit and no blocker was found in it. What held: the chain count is integer add and compare at the one place buildings fall (`noteWreck`, `src/gameplay/sim/battle/battle.ts:356-363`), is not read by combat and is not in the state hash; `server/rules/v9` is byte-identical to the rules-9 tree and was archived (`4722ca7`) before the bump; the server pays chain loot from its own re-simulation (`server/core/pvp.ts:820, 908-911`) and `battleEnd` and `settleOnlineAttack` are not player commands, so a server-held village cannot forge a chain; all 13 new strings go through `t()` and exist in 50 languages; rival taunts sit under the "Computer rival" label with no purchase link; shake and slow motion respect calm effects and reduced motion.
+
+### R10-1: a gate the owner has not accepted was switched off
+
+- **Severity:** HIGH (process rule "never loosen a gate to get green"). **Kind:** CODE then OWNER (D13). **Who:** code.
+- **Evidence:** commit `89073bb` adds `if (id === 'casual' && keep === 4) continue;` at `tests/gameplay/balance/campaign-gates.test.ts:151`, which skips all three casual Keep 4 assertions. The replacement `it.fails` at `:159` names only stars and share won. Measured in `campaign.json` (41 raids): 0.878 stars, 53.7 % won, and a Wilson lower bound of 0.410 against the 0.5 gate. That third miss is mentioned nowhere (test, commit, `docs/game-theory/REQUESTS.md:7`). The 24-seed "it is noise" run the commit cites is not committed.
+- **Fix:** remove the `continue`; express each of the three misses as its own `it.fails` with the measured value, or fix the dip (D13 recommends fixing). Commit the 24-seed evidence under `docs/audit/release-2026-12-06/evidence/` or stop citing it. Re-measure after INT-03, since both rules changes move Keep 4.
+- **Test:** `campaign-gates.test.ts` with no exemption branch; a meta-test that fails when a gate loop contains a policy-and-Keep `continue`.
+- **Done when:** no assertion is skipped silently; the Keep 4 numbers pass, or the owner's acceptance is quoted in `docs/DECISIONS.md` beside each `it.fails`.
+
+### R10-2: no closure record, no ledger row, protocol field undocumented
+
+- **Severity:** MEDIUM. **Kind:** DOCS. **Who:** code.
+- **Evidence:** `docs/store/WORLDWIDE_AUDIT.md` and the ledger have nothing on rules 10; `docs/PROTOCOL.md` does not mention the optional `result.bestChain`.
+- **Fix:** with INT-09. Add `bestChain` to `docs/PROTOCOL.md` (optional, absent on rules ≤ 9) and a contract test that an old client's result without it is accepted.
+- **Done when:** the record exists and the contract test passes.
+
+### R10-3: "Chain ×N: 6 % more loot carried" is shown when the chain added nothing
+
+- **Severity:** MEDIUM (honesty invariant: a note only when true). **Kind:** CODE. **Who:** code. **Status:** reproduced.
+- **Evidence:** `src/app.ts:564-565` and `src/presentation/ui/battleHud.ts:877-881` decide from the multiplier, not from amounts. Scratch run: with full storage both variants banked 1 800; with stake + contract + event the chain added 1 of 879 because `cappedCarry` shrinks the event bonus under the carry cap.
+- **Fix:** the simulation's carry result returns the amount the chain actually added per resource (banked with the chain minus banked without it, after caps and storage). Show the line only when that amount is above zero, and show the amount, not the percentage.
+- **Test:** unit tests on `raidCarry` for full storage and for the carry-cap corner (line absent); a DOM test for the result screen.
+- **Done when:** the chain line never appears with a zero gain, in raids, stakes and events.
+- **Don't break:** the carry cap (2.2) and the per-pair daily cap.
+
+### R10-4: chain pay has no test on the paths that pay it
+
+- **Severity:** MEDIUM. **Kind:** CODE. **Who:** code.
+- **Evidence:** nothing under `tests/backend` mentions `bestChain`; no test covers `battleEnd`, `settleOnlineAttack` or the server attack path with a chain; the v10 fixture pins hash, stars and destruction only, and the hash excludes the chain. No test for the new result lines, verdicts or taunts.
+- **Fix:** add `bestChain` to the rules fixture; a server test where the client reports a higher chain than the re-simulation and is paid the server's; a rules-9 ticket pays no chain share; DOM tests for verdict and taunt.
+- **Done when:** removing `chainMultiplier` from `raidCarry` fails a backend test.
+
+### R10-5: the verdict line can contradict the outcome
+
+- **Severity:** LOW. **Kind:** CODE. **Who:** code.
+- **Evidence:** a 1-star Trial shows "In and out. Job done." beside "Not cleared" (`starsToClear` is 2); a missed stake gets a praise line.
+- **Fix:** choose the verdict from the mode's own success (cleared, stake met), not from raw stars.
+- **Test:** DOM test per mode. **Done when:** no praise line on a failed Trial or missed stake.
+
+### R10-6: two untranslatable marks
+
+- **Severity:** LOW. **Kind:** CODE. **Who:** code.
+- **Evidence:** the stamp's "×" is hard-coded at `src/presentation/render/BattleScene.ts:1034`; `.rival-taunt` puts English curly quotes around the taunt in CSS for all 50 languages.
+- **Fix:** a keyed `{n}` message for the stamp; quotes through the CSS `quotes` property per `lang`, or in the catalog.
+- **Done when:** ja, fr, de and ar show their own quotation marks.
+
+### R10-7 and R10-8: accepted risks to record
+
+- **Severity:** LOW. **Kind:** DOCS.
+- `bestChain` is stored inside battle records with no `SAVE_VERSION` bump. It is optional and absent-safe and no village field changed, so no migration is needed; say so in `docs/DECISIONS.md`.
+- The chain share is added on top of the per-pair daily loot cap, as stake, diversity and contract bonuses already are, bounded by the carry cap. Record it, and re-check the "no free money" stake gate after INT-03.
+
 
 <!--RT-->
 
