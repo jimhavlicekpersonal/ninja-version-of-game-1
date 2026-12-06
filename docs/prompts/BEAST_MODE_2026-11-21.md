@@ -2,6 +2,8 @@
 
 This is the text layer of `BEAST_MODE_2026-11-21.pdf` (audited commit 560ce7a), extracted with `pdftotext -layout` because the Markdown source and the lane reports named inside it were not in this checkout. Page footers and table wrapping come from the PDF. The ledger is `docs/audit/bulletproof-2026-11-21/PROGRESS.md`.
 
+**Missing evidence (blueprint 2026-11-27 X-3):** the lane reports this text cites (`docs/audit/bulletproof-2026-11-21/{ECO,SAV,SEC,STB,OPS,UX,GT}.md`) and its `evidence/` folder (`ux-probes/`, `shots/`, `gt/`) were never committed, on `main` or any branch (recovering them would need the session that wrote them, if it still exists: not checked); the 2026-11-20 exploit audit's repro tests ("kept in the session scratchpad") are lost the same way. Where rule 0.1 says to read the lane report first, read that lane's section of this text and its row in the ledger instead, and revalidate anything listed there as sound before relying on it. The rule that evidence is committed with the document that cites it is now in `AGENTS.md` (Workflow 6).
+
 ```text
  BEAST MODE: Release Bulletproofing Pass for
  Kagemura: Ninja Clans

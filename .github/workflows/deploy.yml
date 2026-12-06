@@ -28,11 +28,15 @@ jobs:
       # Beast Mode OPS-01: a save, rules, protocol or migration change needs a greater version.
       - run: node tools/release/check-version.mjs
       - run: npm run lint
-      # Backend A27: known high/critical advisories in what ships (the game and the server image). A warning
-      # for now, so an advisory without a fix yet does not block a release; the job log shows it.
-      - name: Dependency audit (runtime packages)
-        continue-on-error: true
+      # Backend A27 / blueprint REPO-9: a high or critical advisory in what ships (the game and the server image)
+      # fails the build (it had 0 on 2026-11-28). An advisory with no fix yet: pin or replace the package, or
+      # record a dated exception in docs/DECISIONS.md and add `--omit` handling here for that one package.
+      - name: Dependency audit (runtime packages, blocking)
         run: npm audit --omit=dev --audit-level=high
+      # Development packages run in CI and on developers' machines: reported, not blocking.
+      - name: Dependency audit (development packages, report)
+        continue-on-error: true
+        run: npm audit --audit-level=high
       - run: npm test
       # PUB-04 (P7-01): what a store build would still need, as a notice on the web build (never fails it).
       - run: npm run release:preflight
@@ -40,8 +44,6 @@ jobs:
       # off. A difference between the two runs is an engine fault: the server must not run on that Node.
       - name: Determinism pins without optimising compilers
         run: npx vitest run tests/gameplay/battle/matchmaking-pins.test.ts --execArgv=--no-turbofan --execArgv=--no-maglev
-      # The model-player campaigns and the battle timing check (tests/slow.ts), outside the default suite.
-      - run: npm run test:slow
       - run: npm run typecheck:server
       - run: npm run build
         env:
@@ -63,6 +65,12 @@ jobs:
       # Beast Mode STB-10: what the first visit downloads stays within budget.
       - name: Bundle size budget
         run: node tools/perf/bundle-budget.mjs
+      # Blueprint REPO-6: the built game (trimmed Phaser, inlined boot guard, CSP) must reach its first village
+      # frame in headless Chromium before anything is published. Playwright is a pinned dev dependency.
+      - name: Smoke test the built game
+        run: |
+          npx playwright install --with-deps chromium
+          npm run smoke:built
       # Beast Mode OPS-02/STB-02: source maps go privately to Sentry (main only, when configured) and never ship.
       - name: Source maps (private upload, then removed)
         run: |
@@ -92,6 +100,20 @@ jobs:
 
   # The multiplayer server on real Postgres: storage contract, server rules,
   # and the protocol contract against the production bundle.
+  # Blueprint REPO-3: the model-player campaigns and the battle timing check (tests/slow.ts, about 36 minutes in
+  # CI) run beside the build instead of before the deploy. A red run here still marks the commit red; it does not
+  # hold a web fix back for 40 minutes.
+  slow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run test:slow
+
   server:
     runs-on: ubuntu-latest
     services:

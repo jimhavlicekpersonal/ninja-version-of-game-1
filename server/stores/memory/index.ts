@@ -56,9 +56,13 @@ export class MemoryRepo extends MemoryBase implements Repo {
     const r = this.idempotencyRows.get(`${scope}\u0000${key}`);
     return r ? { status: r.status, body: clone(r.body), fingerprint: r.fingerprint } : null;
   }
-  async putIdempotent(scope: string, key: string, status: number, body: unknown, at: number, fingerprint: string | null = null): Promise<void> {
+  async putIdempotent(scope: string, key: string, status: number, body: unknown, at: number, fingerprint: string | null = null, keep?: number): Promise<void> {
     const k = `${scope}\u0000${key}`;
     if (!this.idempotencyRows.has(k)) this.idempotencyRows.set(k, { status, body: clone(body), createdAt: at, fingerprint });
+    if (keep === undefined) return;
+    // Insertion order is oldest first.
+    const mine = [...this.idempotencyRows.keys()].filter((x) => x.split('\u0000')[0] === scope);
+    for (const old of mine.slice(0, Math.max(0, mine.length - keep))) this.idempotencyRows.delete(old);
   }
   async dropIdempotentScopes(scopes: string[]): Promise<number> {
     const set = new Set(scopes);
@@ -76,8 +80,15 @@ export class MemoryRepo extends MemoryBase implements Repo {
   }
   async claimJob(name: string, holder: string, now: number, leaseMs: number): Promise<boolean> {
     const l = this.jobLeases.get(name);
-    if (l && l.until > now && l.holder !== holder) return false;
+    if (l && l.until > now) return false;
     this.jobLeases.set(name, { holder, until: now + leaseMs });
+    return true;
+  }
+
+  async renewJob(name: string, holder: string, until: number): Promise<boolean> {
+    const l = this.jobLeases.get(name);
+    if (!l || l.holder !== holder) return false;
+    l.until = Math.max(l.until, until);
     return true;
   }
 }

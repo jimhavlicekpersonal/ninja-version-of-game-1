@@ -274,10 +274,13 @@ export function taskEligible(tpl: TaskTemplate, target: number, state: VillageSt
       const best = Math.max(0, Math.floor(state.trials?.best ?? 0));
       for (let t = best + 1; t <= best + target; t++) {
         if (Math.min(halls, 1 + Math.floor((t - 1) / cfg.tiersPerHall)) > hall) return false;
+        if (cfg.taskMaxGrowth === undefined) continue;
         const beyond = Math.max(0, t - halls * cfg.tiersPerHall);
+        // TIME-2 (blueprint 2026-11-27): stop once past the limit, as trialInfo stops at maxPower. The loop ran once
+        // per tier beyond the ladder, so a saved best of 1e8 took 295 ms per check (and a larger one hung the day roll).
         let growth = 1;
-        for (let i = 0; i < beyond; i++) growth *= 1 + cfg.powerGrowthPerTier;
-        if (cfg.taskMaxGrowth !== undefined && growth > cfg.taskMaxGrowth + 1e-9) return false;
+        for (let i = 0; i < beyond && growth <= cfg.taskMaxGrowth + 1e-9; i++) growth *= 1 + cfg.powerGrowthPerTier;
+        if (growth > cfg.taskMaxGrowth + 1e-9) return false;
       }
       return true;
     }

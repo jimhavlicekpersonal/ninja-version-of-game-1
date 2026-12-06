@@ -24,7 +24,17 @@ export async function deleteAccount(ctx: ServerContext, me: Player): Promise<voi
   // A Gang leader hands over first (step 63); a war's roster lock does not stop a deletion.
   if (await ctx.repo.squadOf(me.id)) await leaveSquad(ctx, me, { quiet: true });
   const appleTokens = await ctx.repo.linkTokensOf(me.id).catch(() => []);
-  await ctx.repo.deletePlayer(me.id, me.name, ctx.now());
+  // Blueprint DB-1: every deletion is counted and timed (alerts AccountDeletionFailing, AccountDeletionSlow).
+  const t0 = performance.now();
+  try {
+    await ctx.repo.deletePlayer(me.id, me.name, ctx.now());
+  } catch (e) {
+    ctx.metrics.count('tk_account_deletions_total', { result: 'error' });
+    throw e;
+  } finally {
+    ctx.metrics.observe('tk_account_deletion_ms', performance.now() - t0);
+  }
+  ctx.metrics.count('tk_account_deletions_total', { result: 'ok' });
   // Report section 5 step 7 (backend A12): the name stays taken for NAME_HOLD_DAYS, so nobody takes it at once
   // to pose as the deleted player (an ex-Alliance leader, a known rival).
   if (me.nameKey) await holdNameAndLookalikes(ctx.repo, me.nameKey, DELETED_PLAYER.id, ctx.now() + NAME_HOLD_DAYS * 24 * HOUR);
@@ -94,7 +104,7 @@ export interface DeletionQueueEntry extends DeletionRequest {
   player: { id: string; name: string; lastSeenAt: number; createdAt: number } | null;
 }
 
-/** Staff: deletion requests, oldest first, with the player each one names. */
+/** Staff: deletion requests, verified ones first (API-6), then oldest first, with the player each one names. */
 export async function deletionQueue(ctx: ServerContext, status: 'open' | 'all'): Promise<{ requests: DeletionQueueEntry[] }> {
   const out: DeletionQueueEntry[] = [];
   for (const r of await ctx.repo.deletionRequests(status, 200)) {

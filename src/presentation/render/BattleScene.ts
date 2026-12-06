@@ -2,7 +2,7 @@ import { messageText as ownedText, labelText } from '../ui/i18n';
 import { pointLabel, t } from '../ui/i18n';
 import { scaledPx } from './textScale';
 import Phaser from 'phaser';
-import { BODY_FONT, DISPLAY_FONT } from './fonts';
+import { BODY_FONT, canvasTextStyle, DISPLAY_FONT } from './fonts';
 import { queueArt } from './artManifest';
 import { drainEvents, type BattleSession } from '../../gameplay/control/battleSession';
 import { buildingDef } from '../../gameplay/sim/data';
@@ -10,18 +10,20 @@ import { airborne, deployBlock, destruction, isAbility, stars as starsOf, type S
 import { coverLeft, pointAt } from '../../gameplay/sim/battle/infiltration';
 import { HEROES, WARRIORS } from '../../gameplay/sim/progression';
 import { isHidden } from '../../gameplay/sim/battle/warriors';
-import { GROUND_PAD, Keys, TEX_SCALE, addSurroundings, groundScale, buildingOrigin, buildingScale, buildingTexture, ensureTextures, troopSize, holdBuildingTextures, releaseBuildingTextures } from './assets';
+import { GROUND_PAD, Keys, TEX_SCALE, addSurroundings, groundScale, buildingOrigin, buildingScale, buildingTexture, ensureTextures, troopSize, holdBuildingTextures, releaseBuildingTextures, paintTroopFrames, removeTroopFrames, troopFrameKey } from './assets';
 import { CameraControl } from './cameraControl';
 import { TILE_H, TILE_W, depthFor, footprintCenter, mapBounds, tileToWorld, worldToTile } from './iso';
 import { noteBattleFps, quality } from './quality';
 import { expectedFps, frames, refreshHz, slowDown } from './frameRate';
 import { PREP_OWNER } from './battlePrepaint';
-import { addScenery, canvasRenderer, tintedTexture, debris, deathPuff, keepCollapse, makeTracer, muzzleFlash, perfectBanner, ruinFamily, ruinTexture, starSlam, targetLine, troopRing, updateTracer } from './fx';
+import { addScenery, canvasRenderer, tintedTexture, debris, deathPuff, keepCollapse, makeTracer, muzzleFlash, perfectBanner, resourceBurst, ruinFamily, ruinTexture, starSlam, targetLine, troopRing, updateTracer } from './fx';
 import { haptic, sound } from '../audio/sound';
 import { placeCallout, type CalloutBox } from './calloutLayout';
 import { OPENING_GLIDE_MS, OPENING_HOLD_MS, actionShot, battleOpening, type WorldBox } from './cameraFrame';
-import { DAMAGE_TINT, calmEffects, damageStage, reducedMotion, turnToward, warriorPose } from './motion';
+import { DAMAGE_TINT, calmEffects, damageStage, reducedMotion, turnToward, warriorFrame, warriorPose } from './motion';
 import { chainFeel, chainNote, chainTier } from './chain';
+import { fireBudget, heat } from './rampage';
+import { RuinFires } from './ruinFires';
 import { fmtNumber } from '../ui/i18n';
 import { BARREL_ORIGIN_X, BARREL_REACH, barrelTexture, crackTexture } from './battleMarks';
 
@@ -45,6 +47,8 @@ export interface BattleHooks {
   cardArmed?(): boolean;
   /** P6-01: a tap on Infiltration Point `point` with a squad formation armed; returns how many warriors were ordered in (0: not a squad tap). */
   squadTap?(point: number): number;
+  /** Rampage: how hot the raid runs, 0..1 (a long wreck chain); the HUD glows at the screen's edges. 0 ends it. */
+  heat?(level: number): void;
 }
 
 /** A camera position: zoom (CSS px per world px) and the world point at the canvas centre. */
@@ -155,6 +159,16 @@ const BATTLE_BOUNDS_PAD = 2800;
 /** A tap this close (CSS px) to an open point's ring still counts: the warriors go to the nearest free tile inside it. */
 const SNAP_CSS_PX = 26;
 
+/**
+ * How hard the battle music drives (`sound.musicIntensity`): 0 while scouting, 1 once the battle
+ * starts, 2 after the first star, 3 for the last stand (two stars, or the last 30 seconds).
+ */
+function battleMusicLevel(scouting: boolean, stars: number, secondsLeft: number): number {
+  if (scouting) return 0;
+  if (stars >= 2 || secondsLeft <= 30) return 3;
+  return stars >= 1 ? 2 : 1;
+}
+
 export class BattleScene extends Phaser.Scene {
   private session!: BattleSession;
   private hooks!: BattleHooks;
@@ -172,6 +186,9 @@ export class BattleScene extends Phaser.Scene {
   private slowUntil = 0;
   /** The ×N stamp of the running wreck chain (`render/chain.ts`): the number and its shout. */
   private chainStamp: Phaser.GameObjects.Text[] | null = null;
+  /** Rampage (`rampage.ts`): the fires on fallen buildings' ruins and the heat last told to the HUD. */
+  private fires: RuinFires | null = null;
+  private heatShown = 0;
   private sviews = new Map<number, SView>();
   private zone!: Phaser.GameObjects.Graphics;
   /** Infiltration Points: circles on the ground and a label (letter + space left) over each. */
@@ -196,6 +213,8 @@ export class BattleScene extends Phaser.Scene {
     this.perfectShown = false;
     this.slowUntil = 0;
     this.chainStamp = null;
+    this.fires = null;
+    this.heatShown = 0;
     this.sviews = new Map();
     this.entryGfx = null;
     this.entryLabels = [];
@@ -249,11 +268,20 @@ export class BattleScene extends Phaser.Scene {
     holdBuildingTextures(this.textures, 'battle', this.bviews.map((v) => v.image.texture.key));
     // Beast Mode STB-07: the prepainted looks are held by this scene now.
     releaseBuildingTextures(this.textures, PREP_OWNER);
+    // Art audit F6: the army's walk and strike frames now, not on the first deploy (a paint mid-battle is a hitch).
+    if (!this.canvasMode) for (const type of Object.keys(this.session.setup.army ?? {})) {
+      this.framesTried.add(type);
+      for (const k of paintTroopFrames(this.textures, [type])) this.frameKeys.add(k);
+    }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       releaseBuildingTextures(this.textures, 'battle');
       for (const k of this.tintKeys) if (this.textures.exists(k)) this.textures.remove(k);
       this.tintKeys.clear();
+      this.tellHeat(0);
+      removeTroopFrames(this.textures, this.frameKeys);
+      this.frameKeys.clear();
     });
+    this.fires = new RuinFires(this, { budget: fireBudget(quality().profile, this.reduced), reduced: this.reduced, canvas: this.canvasMode, overDepth: OVER - 21 });
     this.zone = this.add.graphics().setDepth(-4).setAlpha(0);
     this.drawZone();
     this.drawEntry();
@@ -635,7 +663,7 @@ export class BattleScene extends Phaser.Scene {
       this.entryGfx = this.add.graphics().setDepth(-3);
       this.entryLabels = entry.points.map(() =>
         this.add
-          .text(0, 0, '', { fontFamily: BODY_FONT, fontSize: scaledPx(15), fontStyle: 'bold', color: '#fff6c8', stroke: '#26303d', strokeThickness: 4, align: 'center', resolution: Math.max(2, this.renderScale) })
+          .text(0, 0, '', canvasTextStyle({ fontFamily: BODY_FONT, fontSize: scaledPx(15), fontStyle: 'bold', color: '#fff6c8', stroke: '#26303d', strokeThickness: 4, align: 'center', resolution: Math.max(2, this.renderScale) }))
           .setShadow(0, 2, 'rgba(15,20,30,0.45)', 3, true, true)
           .setOrigin(0.5, 1)
           .setDepth(OVER - 50),
@@ -924,8 +952,17 @@ export class BattleScene extends Phaser.Scene {
       .setAlpha(jammed ? 0.55 : 1);
   }
 
+  /** Art audit F6: painted walk/strike frames for the troop types in this battle (removed on shutdown). */
+  private frameKeys = new Set<string>();
+  private framesTried = new Set<string>();
+
   private makeTroop(type: string, air: boolean): TView {
     const key = Keys.troop(type);
+    // Frames swap textures, which the Canvas renderer's pre-tinted copies would undo: WebGL only.
+    if (!this.canvasMode && !this.framesTried.has(type)) {
+      this.framesTried.add(type);
+      for (const k of paintTroopFrames(this.textures, [type])) this.frameKeys.add(k);
+    }
     const size = troopSize(type);
     const tex = this.textures.get(key);
     const src = tex.getSourceImage() as { width: number; height: number };
@@ -970,7 +1007,7 @@ export class BattleScene extends Phaser.Scene {
     const zoom = this.cam.userZoom;
     const shown = ownedText(text);
     const label = this.add
-      .text(x, y, shown, { fontFamily: BODY_FONT, fontSize: scaledPx(13), fontStyle: 'bold', color, stroke: '#26303d', strokeThickness: 4, resolution: Math.max(2, this.renderScale) })
+      .text(x, y, shown, canvasTextStyle({ fontFamily: BODY_FONT, fontSize: scaledPx(13), fontStyle: 'bold', color, stroke: '#26303d', strokeThickness: 4, resolution: Math.max(2, this.renderScale) }))
       .setShadow(0, 2, 'rgba(15,20,30,0.45)', 3, true, true)
       .setOrigin(0.5, 1)
       .setScale(1 / zoom)
@@ -1002,6 +1039,27 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
+   * Rampage: building `b` fell. Its ruin burns and the loot it gave bursts out (only what the battle really took
+   * from it: `b.loot`). The count, its stamp and its sound are the wreck chain's (`wreckChain`).
+   */
+  private wreck(b: SimBuilding, c: { x: number; y: number }): void {
+    const depth = depthFor(b.x, b.y, b.size);
+    this.fires?.ignite(c.x, c.y, b.size, depth - 4.8, depth + 0.4, this.time.now);
+    let top: [string, number] | null = null;
+    for (const [k, v] of Object.entries(b.loot)) if (v > 0 && (!top || v > top[1])) top = [k, v];
+    if (top) resourceBurst(this, c.x, c.y - 20, top[0], this.cam.userZoom, OVER - 17);
+  }
+
+  /** Tell the HUD how hot the raid runs, only when it changes (0 while scouting, with calm effects or on the low profile). */
+  private tellHeat(level: number): void {
+    if (this.session.mode === 'scout') level = 0;
+    const shown = Math.round(level * 8) / 8;
+    if (shown === this.heatShown) return;
+    this.heatShown = shown;
+    this.hooks.heat?.(calmEffects() || quality().profile === 'low' ? 0 : shown);
+  }
+
+  /**
    * A building fell: count it into the chain and answer by the chain's size. A lone wreck is the shake it always
    * was; from the second on a ×N stamp punches in over the wreck with a rising sting, more sparks and a harder
    * shake, and long chains get a blink of slow motion. Calm effects keep the stamp and the sound only.
@@ -1024,13 +1082,16 @@ export class BattleScene extends Phaser.Scene {
     const s = 1 / zoom;
     const style = { stroke: '#26303d', resolution: Math.max(2, this.renderScale) };
     const top = y - 54 - size * 8;
+    // The labels are worked out first: the tall-script check (LOC-1) reads each label call up to its style.
+    const shoutText = t(`chain.tier${chainTier(n)}`);
+    const countText = `×${fmtNumber(n)}`;
     const shout = this.add
-      .text(x, top, t(`chain.tier${chainTier(n)}`), { ...style, fontFamily: BODY_FONT, fontStyle: 'bold', fontSize: scaledPx(13 + chainTier(n)), color: feel.color, strokeThickness: 4 })
+      .text(x, top, shoutText, canvasTextStyle({ ...style, fontFamily: BODY_FONT, fontStyle: 'bold', fontSize: scaledPx(13 + chainTier(n)), color: feel.color, strokeThickness: 4 }))
       .setShadow(0, 2, 'rgba(15,20,30,0.45)', 3, true, true)
       .setOrigin(0.5, 1)
       .setDepth(OVER + 1);
     const count = this.add
-      .text(x, top - (shout.height - 4) / zoom, `×${fmtNumber(n)}`, { ...style, fontFamily: DISPLAY_FONT, fontSize: scaledPx(feel.sizePx), color: feel.color, strokeThickness: Math.round(feel.sizePx / 5) })
+      .text(x, top - (shout.height - 4) / zoom, countText, canvasTextStyle({ ...style, fontFamily: DISPLAY_FONT, fontSize: scaledPx(feel.sizePx), color: feel.color, strokeThickness: Math.round(feel.sizePx / 5) }))
       .setShadow(0, 3, 'rgba(15,20,30,0.5)', 4, true, true)
       .setOrigin(0.5, 1)
       .setDepth(OVER + 1);
@@ -1144,9 +1205,15 @@ export class BattleScene extends Phaser.Scene {
     const sim = s.sim;
     const a = s.alpha();
     this.celebrate();
+    sound.musicIntensity(battleMusicLevel(s.mode === 'scout', starsOf(sim), s.secondsLeft()));
     this.drawEntry();
 
     this.syncSmoke();
+    this.fires?.update(this.time.now);
+    // The heat follows the simulation's running wreck chain (rules 10), so the glow and the ×N stamp agree.
+    const chainDef = sim.data.battle.chain;
+    const liveChain = chainDef && sim.chain > 0 && sim.tick - sim.chainTick <= chainDef.windowTicks ? sim.chain : 0;
+    this.tellHeat(sim.ended ? 0 : heat(liveChain));
 
     // Buildings: health bars, rubble and sabotage state.
     sim.buildings.forEach((b, i) => {
@@ -1185,6 +1252,7 @@ export class BattleScene extends Phaser.Scene {
         } else sound.play('hit');
         // Walls never count toward a chain; the Keep does, but keeps its own collapse (shake, slow motion, drum).
         if (b.kind !== 'hedge') this.wreckChain(c.x, c.y, b.size, b.kind === 'hall');
+        if (b.kind !== 'hedge') this.wreck(b, c);
       } else if (!b.destroyed && b.hp < b.maxHp && b.kind !== 'hedge') {
         const top = v.image.y - v.image.displayHeight * v.image.originY;
         this.drawBar(v.bar, v.image.x, top - 6 / this.cam.userZoom, b.hp / b.maxHp, 0x5aa85e);
@@ -1218,7 +1286,13 @@ export class BattleScene extends Phaser.Scene {
           const ix = v.image.x;
           const iy = v.image.y;
           deathPuff(this, ix, iy - 8, OVER - 20);
-          this.tweens.add({ targets: [v.image, v.shadow, v.ring], alpha: 0, duration: 300, onComplete: () => { v.image.destroy(); v.shadow.destroy(); v.bar.destroy(); v.ring.destroy(); } });
+          // Art audit F6: a fallen warrior topples away from where it faced before it fades (not with reduced motion).
+          if (!this.reduced && !t.air) {
+            this.tweens.killTweensOf(v.image);
+            v.image.setTexture(v.key);
+            this.tweens.add({ targets: v.image, angle: (v.image.flipX ? 1 : -1) * 70, y: iy + 4, duration: 220, ease: 'Quad.easeIn' });
+          }
+          this.tweens.add({ targets: [v.image, v.shadow, v.ring], alpha: 0, delay: this.reduced || t.air ? 0 : 120, duration: 300, onComplete: () => { v.image.destroy(); v.shadow.destroy(); v.bar.destroy(); v.ring.destroy(); } });
         }
         return;
       }
@@ -1228,7 +1302,14 @@ export class BattleScene extends Phaser.Scene {
       const moving = t.x !== t.px || t.y !== t.py;
       const flying = airborne(sim, t);
       // Art audit F6: a procedural step/swing cycle on the single-frame sprite (motion.ts); flyers keep their float.
-      const pose = warriorPose(t.attacking ? 'attack' : moving ? 'walk' : 'idle', now, i, { reduced: this.reduced, lean: this.leanOn && !t.air });
+      const state = t.attacking ? 'attack' : moving ? 'walk' : 'idle';
+      const pose = warriorPose(state, now, i, { reduced: this.reduced, lean: this.leanOn && !t.air });
+      if (!this.canvasMode && this.frameKeys.size) {
+        const frame = t.air ? null : warriorFrame(state, now, i, { reduced: this.reduced });
+        const fk = frame ? troopFrameKey(t.type, frame) : v.key;
+        const show = this.frameKeys.has(fk) ? fk : v.key;
+        if (v.image.texture.key !== show) v.image.setTexture(show);
+      }
       const face = t.facing < 0 ? -1 : 1;
       const bob = flying ? (this.reduced ? 0 : Math.sin(now / 220 + i) * 4) : pose.dy;
       // A grounded flyer (Kite-Cutter Ballista) drops most of the way down while it is tangled.

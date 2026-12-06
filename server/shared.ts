@@ -16,6 +16,7 @@
  * them reports the failure through `onError` (a metric and a throttled log
  * line: `redisErrorReporter`).
  */
+import { randomUUID } from 'node:crypto';
 import type { BoardFilter, Repo } from './repo';
 import type { RateDecision, RateLimiter, RateLimits } from './rateLimit';
 import { DEFAULT_RATE_LIMITS, MemoryRateLimiter } from './rateLimit';
@@ -83,10 +84,45 @@ export function boardScore(trophies: number, createdAt: number): number {
   return trophies + (1 - Math.min(Math.max(createdAt, 0), 3.99e12) / 4e12);
 }
 
+/** DB-2: how long one instance holds the board rebuild (renewed after every chunk). */
+const BOARD_REBUILD_LOCK_MS = 120_000;
+
+/**
+ * A live board write, mirrored into the rebuild key while a rebuild holds the lock (KEYS: board, lock, rebuild).
+ * Every key is declared, so hosted Redis services that check script keys accept it.
+ */
+const BOARD_SET = `redis.call('ZADD', KEYS[1], ARGV[1], ARGV[2])
+if redis.call('EXISTS', KEYS[2]) == 1 then redis.call('ZADD', KEYS[3], ARGV[1], ARGV[2]) end
+return 1`;
+const BOARD_REM = `redis.call('ZREM', KEYS[1], ARGV[1])
+if redis.call('EXISTS', KEYS[2]) == 1 then redis.call('ZREM', KEYS[3], ARGV[1]) end
+return 1`;
+/**
+ * Only while this instance still holds the lock (ARGV: its token): the rebuild key replaces the board (never
+ * expiring) and the lock goes, in one step. 0 when the lock lapsed and another instance took the rebuild over.
+ * KEYS: rebuild, board, lock.
+ */
+const BOARD_FINISH = `if redis.call('GET', KEYS[3]) ~= ARGV[1] then return 0 end
+if redis.call('EXISTS', KEYS[1]) == 1 then
+  redis.call('RENAME', KEYS[1], KEYS[2])
+  redis.call('PERSIST', KEYS[2])
+else
+  redis.call('DEL', KEYS[2])
+end
+redis.call('DEL', KEYS[3])
+return 1`;
+/** Free the rebuild lock only if this instance still holds it (KEYS: lock; ARGV: token). */
+const BOARD_UNLOCK = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
+return 0`;
+
 export class RedisLeaderboard implements Leaderboard {
   /** A write was lost while Redis was down: rebuild the set from the database once it answers again. */
   private stale = false;
   private rebuilding: Promise<unknown> | null = null;
+  /** DB-2: the rebuild key is filled only under the lock (instances used to fill it together and cut each other short). */
+  private readonly rebuildKey: string;
+  private readonly lockKey: string;
+  private readonly token = randomUUID();
 
   /**
    * `fallback`: the database to answer from while Redis is down (and to
@@ -96,7 +132,10 @@ export class RedisLeaderboard implements Leaderboard {
     private readonly redis: RedisCommander,
     readonly key = 'tk:leaderboard',
     private readonly fallback?: { repo: Repo; onError?: RedisErrorHandler; rebuildFilter?: BoardFilter },
-  ) {}
+  ) {
+    this.rebuildKey = `${key}:rebuild`;
+    this.lockKey = `${key}:rebuild:lock`;
+  }
 
   private failed(e: unknown): void {
     if (!this.fallback) throw e;
@@ -108,22 +147,40 @@ export class RedisLeaderboard implements Leaderboard {
     this.stale = true;
   }
 
-  /** After an outage: replace the set with the database's ranking (built aside, then renamed: atomic). */
+  /**
+   * After an outage: replace the set with the database's ranking, built aside and renamed (atomic). DB-2: one
+   * instance rebuilds at a time, under a Redis lock (SET NX PX, renewed per chunk, renamed only while still held).
+   * Live writes from every instance go into the rebuild key too (BOARD_SET), and the snapshot only adds players the
+   * key does not hold yet (ZADD NX), so a change written during the rebuild survives the rename. An instance that
+   * finds the lock held leaves the rebuild to its holder: the holder read the database after Redis answered again,
+   * so it has this instance's missed writes (committed before that), and later writes are mirrored.
+   */
   private heal(): void {
     if (!this.stale || this.rebuilding || !this.fallback || this.redis.available === false) return;
     const repo = this.fallback.repo;
+    const tmp = this.rebuildKey;
     this.rebuilding = (async () => {
-      const tmp = `${this.key}:rebuild`;
-      await this.redis.command('DEL', tmp);
-      const all = await repo.rankedPlayers(this.fallback?.rebuildFilter);
-      for (let i = 0; i < all.length; i += BOARD_REBUILD_CHUNK) {
-        const args: (string | number)[] = [];
-        for (const p of all.slice(i, i + BOARD_REBUILD_CHUNK)) args.push(boardScore(p.trophies, p.createdAt), p.id);
-        await this.redis.command('ZADD', tmp, ...args);
+      if ((await this.redis.command('SET', this.lockKey, this.token, 'NX', 'PX', BOARD_REBUILD_LOCK_MS)) !== 'OK') {
+        this.stale = false;
+        return;
       }
-      if (all.length) await this.redis.command('RENAME', tmp, this.key);
-      else await this.redis.command('DEL', this.key);
-      this.stale = false;
+      try {
+        // Left by a holder that stopped part way; mirrored writes from before this point are in the database read below.
+        await this.redis.command('DEL', tmp);
+        const all = await repo.rankedPlayers(this.fallback?.rebuildFilter);
+        for (let i = 0; i < all.length; i += BOARD_REBUILD_CHUNK) {
+          const args: (string | number)[] = [];
+          for (const p of all.slice(i, i + BOARD_REBUILD_CHUNK)) args.push(boardScore(p.trophies, p.createdAt), p.id);
+          await this.redis.command('ZADD', tmp, 'NX', ...args);
+          await this.redis.command('PEXPIRE', this.lockKey, BOARD_REBUILD_LOCK_MS);
+        }
+        // 0: the lock lapsed and another instance is rebuilding into the same key; it finishes the job.
+        await this.redis.command('EVAL', BOARD_FINISH, 3, tmp, this.key, this.lockKey, this.token);
+        this.stale = false;
+      } catch (e) {
+        if (Number(await this.redis.command('EVAL', BOARD_UNLOCK, 1, this.lockKey, this.token).catch(() => 0)) === 1) await this.redis.command('DEL', tmp).catch(() => undefined);
+        throw e;
+      }
     })()
       .catch((e) => this.fallback?.onError?.('leaderboard', e as Error))
       .finally(() => (this.rebuilding = null));
@@ -131,7 +188,7 @@ export class RedisLeaderboard implements Leaderboard {
 
   async set(playerId: string, trophies: number, createdAt: number): Promise<void> {
     try {
-      await this.redis.command('ZADD', this.key, boardScore(trophies, createdAt), playerId);
+      await this.redis.command('EVAL', BOARD_SET, 3, this.key, this.lockKey, this.rebuildKey, boardScore(trophies, createdAt), playerId);
       this.heal();
     } catch (e) {
       this.failed(e);
@@ -141,7 +198,7 @@ export class RedisLeaderboard implements Leaderboard {
 
   async remove(playerId: string): Promise<void> {
     try {
-      await this.redis.command('ZREM', this.key, playerId);
+      await this.redis.command('EVAL', BOARD_REM, 3, this.key, this.lockKey, this.rebuildKey, playerId);
       this.heal();
     } catch (e) {
       this.failed(e);

@@ -69,7 +69,9 @@ export function format(msg: string, params: Record<string, unknown> = {}, code =
         branches.set(sel[1], rest.slice(open + 1, close));
         j = close;
       }
-      const n = Number(value ?? 0);
+      // N24-UX-4: canonical server/sim English carries counts as text ("1,200"); read it as the number, so
+      // the branch and `#` are right in English too (the per-language kinds conversion skips English).
+      const n = typeof value === 'string' && /^-?[\d,]+(?:\.\d+)?$/.test(value.trim()) ? Number(value.trim().replace(/,/g, '')) : Number(value ?? 0);
       const branch = spec[2] === 'plural' ? branches.get(`=${n}`) ?? branches.get(plural(n, code)) : branches.get(String(value));
       out += format((branch ?? branches.get('other') ?? '').replace(/#/g, () => numberText(n, code)), params, code);
     } else {
@@ -90,7 +92,25 @@ export function labelText(value: string, code = device, pack = catalogFor(code))
   const key = labels.get(value) ?? bySource.get(value) ?? ['economy.resourceNames', 'buildings', 'troops', 'battle.heroes'].map(prefix => `data.${prefix}.${value}${prefix === 'economy.resourceNames' ? '' : '.name'}`).find(key => key in ENGLISH);
   return key ? pack[key] ?? ENGLISH[key] : value;
 }
-const kinds = parameterKinds as Record<string, Record<string, 'detail' | 'label' | 'number' | 'cost' | 'utc' | 'utcBare' | 'fragment'>>;
+const kinds = parameterKinds as Record<string, Record<string, 'detail' | 'label' | 'number' | 'cost' | 'utc' | 'utcBare' | 'fragment' | 'usd'>>;
+const usdFormats = new Map<string, Intl.NumberFormat>();
+/**
+ * A US-dollar list price for this language (the Store's formatter; LOC-6, blueprint 2026-11-27): "$100.00" in English,
+ * "100,00 US$" in Spanish, so a peso or Canadian-dollar reader sees which dollar it is. Takes a number or a numeric string.
+ */
+export function usdText(value: number | string, code = device): string {
+  const n = typeof value === 'number' ? value : Number(String(value).replace(/[^\d.]/g, ''));
+  let f = usdFormats.get(code);
+  if (!f) {
+    try { f = new Intl.NumberFormat(code, { style: 'currency', currency: 'USD', numberingSystem: 'latn' }); }
+    catch { f = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }); }
+    usdFormats.set(code, f);
+  }
+  return f.format(Number.isFinite(n) ? n : 0);
+}
+/** The "$" a translation wrote next to a `usd` placeholder (before or after, with or without a space) goes: the amount carries its own sign. */
+const dropDollar = (msg: string, name: string) => msg.replace(new RegExp(`(?:US)?\\$\\s?(\\{${name}\\})|(\\{${name}\\})\\s?(?:US)?\\$`, 'g'), (_m, a, b) => a ?? b);
+
 /**
  * A list in the language's own way (Intl.ListFormat). Thai CLDR joins the last item straight onto และ/หรือ, which is
  * right for a Thai word but runs a number or a Latin word into it (และ2,400): Thai puts a space around those.
@@ -114,19 +134,25 @@ function utcFragment(value: string): number {
   const month = m ? MONTHS.indexOf(m[2]) : -1;
   return m && month >= 0 ? Date.UTC(Number(m[3]), month, Number(m[1]), Number(m[4] ?? 0), Number(m[5] ?? 0)) : NaN;
 }
-function utcText(value: string, code: string, includeZone: boolean): string {
+export function utcText(value: string, code: string, includeZone: boolean): string {
   const exact = utcFragment(value);
   const at = Number.isFinite(exact) ? exact : Date.parse(value.replace(/:$/, '') + (value.endsWith('GMT') ? '' : ' GMT'));
   if (!Number.isFinite(at)) return value;
   const hasTime = /\d:\d/.test(value);
-  return new Intl.DateTimeFormat(code, {dateStyle:'medium', ...(hasTime ? {timeStyle:'short' as const} : {}), timeZone:'UTC'}).format(at) + (includeZone ? ' UTC' : '');
+  return new Intl.DateTimeFormat(code, {dateStyle:'medium', ...(hasTime ? {timeStyle:'short' as const} : {}), timeZone:'UTC', numberingSystem:'latn'}).format(at) + (includeZone ? ' UTC' : '');
 }
 export function translate(key: string, params: Record<string, unknown> = {}, code = device, pack = catalogFor(code), depth = 0): string {
-  const msg = pack[key] ?? ENGLISH[key];
+  let msg = pack[key] ?? ENGLISH[key];
   if (msg === undefined) return key;
   const safe = { ...params };
+  // LOC-6: US-dollar amounts are formatted on the device in every language, English included.
+  for (const [name, kind] of Object.entries(kinds[key] ?? {})) {
+    if (kind !== 'usd' || safe[name] === undefined) continue;
+    msg = dropDollar(msg, name);
+    safe[name] = usdText(safe[name] as number | string, code);
+  }
   if (code !== 'en' && depth < 4) for (const [name, kind] of Object.entries(kinds[key] ?? {})) {
-    if (typeof safe[name] !== 'string') continue;
+    if (typeof safe[name] !== 'string' || kind === 'usd') continue;
     if (kind === 'number') {
       const value = safe[name] as string;
       if (/^-?[\d,]+(?:\.\d+)?$/.test(value)) safe[name] = Number(value.replace(/,/g, ''));

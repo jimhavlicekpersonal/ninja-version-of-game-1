@@ -401,5 +401,17 @@
   },
   "srv.moderation.reason_note": {
     "reason": "fragment"
+  },
+  "srv.purchase.minor_cap": {
+    "limit": "usd"
+  },
+  "srv.purchase.over_cap_held": {
+    "limit": "usd"
+  },
+  "sim.monthly_spending_limit_of_reached_for__5ea76bb591": {
+    "arg1": "usd"
+  },
+  "server.monthly_spending_limit_of_reached_for__3fa6fa24af": {
+    "arg1": "usd"
   }
 }

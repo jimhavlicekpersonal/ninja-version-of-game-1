@@ -169,6 +169,23 @@ for (const lang of LANGS) {
         return out;
       });
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `${lang}-${w}x${hgt}-squad.png`) });
+      // RUN-1 (blueprint 2026-11-27): the "End the battle?" dialog sits above the squad strip; a hit test at the centre
+      // of each of its buttons lands on that button. Closed again with its X so the raid goes on.
+      await page.locator('[data-id="battle-end"]').tap();
+      await page.waitForTimeout(400);
+      squadProblems.push(...(await page.evaluate(() => {
+        const out = [];
+        const dlg = [...document.querySelectorAll('#battle-hud .modal-backdrop:not(.out) .modal')].pop();
+        if (!dlg) return [{ problem: 'End-battle dialog did not open' }];
+        for (const b of dlg.querySelectorAll('button')) {
+          const q = b.getBoundingClientRect();
+          const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+          if (!hit || !(hit === b || b.contains(hit))) out.push({ problem: `End-battle dialog button "${(b.textContent || b.getAttribute('aria-label') || '').trim()}" covered by ${hit ? hit.tagName.toLowerCase() + '.' + [...hit.classList].join('.') : 'nothing'}` });
+        }
+        return out;
+      })));
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(400);
       await page.locator('[data-id="squad-together"]').tap();
       const ring = await page.evaluate(() => {
         const sc = window.tk.game.scene.getScene('battle');
@@ -195,12 +212,16 @@ for (const lang of LANGS) {
           for (let k = 0; k < 40 && sc.session.squadWaiting > 0; k++) await new Promise((r) => setTimeout(r, 250));
         }
         const out = [z0];
+        // Art audit F6 (2026-11-25): count warriors seen on a painted walk/strike frame (high profile, WebGL).
+        const framed = new Set();
         for (let i = 0; i < 12; i++) {
           await new Promise((r) => setTimeout(r, 1000));
           out.push(Math.round(sc.cam.userZoom * 1000) / 1000);
+          for (const v of sc.tviews) if (!v.dead && v.image.texture.key !== v.key) framed.add(v.image.texture.key.split('.').pop());
         }
-        return { zooms: out, speed: Boolean(document.querySelector('[data-id="battle-speed"]')), left: Object.values(sc.session.sim.remaining).reduce((a, b) => a + b, 0) };
+        return { zooms: out, speed: Boolean(document.querySelector('[data-id="battle-speed"]')), left: Object.values(sc.session.sim.remaining).reduce((a, b) => a + b, 0), frames: { painted: sc.frameKeys.size, seen: [...framed].sort() } };
       });
+      console.log(`  frames: ${zooms.frames.painted} painted, seen ${zooms.frames.seen.join(', ') || 'none'}`);
       const problems = [...squadProblems];
       if (Math.max(...zooms.zooms.slice(1)) < zooms.zooms[0] * 1.5) problems.push({ problem: `camera stayed near the entry fit: ${zooms.zooms.join(' ')}` });
       if (zooms.left === 0 && !zooms.speed) problems.push({ problem: 'no speed button with every warrior in' });

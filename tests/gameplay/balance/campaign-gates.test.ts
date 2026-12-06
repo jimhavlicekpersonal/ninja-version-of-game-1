@@ -202,7 +202,9 @@ describe('Keep 15 alone (GT-08)', () => {
   // KNOWN GAP (2026-11-23, GT-05 follow-up): 1.38 stars (8 seeds; 1.36 before the counter build cap; 1.4 passed before GT-05). Late
   // villages now hold more simulated raids (raiderMatchByKeep), a held raid earns honor, and higher honor meets
   // stronger bases.
-  it.fails('regular: Keep 15 >= 1.4 stars with a lower 95% bound >= 1.25', () => {
+  // Closed 2026-12-06 (rules 11 with wreck chains, Iron share 0.082): 1.41 stars on 8 seeds. At the edge of the
+  // target: a small data change can reopen it, and then it is a gap again, not a reason to lower the number.
+  it('regular: Keep 15 >= 1.4 stars with a lower 95% bound >= 1.25', () => {
     const k15 = byId('regular').byKeep.find((x) => x.keep === 15)!;
     expect(k15.stars).toBeGreaterThanOrEqual(1.4);
     expect(meanCi(k15.starsByRep!).lo).toBeGreaterThanOrEqual(1.25);

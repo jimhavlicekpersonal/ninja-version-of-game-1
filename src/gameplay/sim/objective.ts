@@ -67,7 +67,7 @@ function candidates(state: VillageState, data: GameData): Candidate[] {
     const total = Object.entries(next.cost).reduce((sum, [k, v]) => sum + (k === 'moonstones' ? 1e12 : v ?? 0), 0);
     out.push({ b, toLevel: next.level, cost: next.cost, total });
   }
-  return out.sort((a, c) => a.total - c.total || a.b.id.localeCompare(c.b.id));
+  return out.sort((a, c) => a.total - c.total || (a.b.id < c.b.id ? -1 : a.b.id > c.b.id ? 1 : 0)); // FUZ-4: no locale-dependent sort
 }
 
 /** Warriors the village fights with (ready, training, or the last attack), else every warrior it can train. */

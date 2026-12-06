@@ -42,6 +42,10 @@ try {
     if (Math.round(have) !== Number(r.balance)) warnings.push(`village ${r.player_id}: ${r.resource} is ${Math.round(have)} but its ledger says ${r.balance}`);
   }
   console.log(`Ledger balances checked: ${checked}.`);
+  // Blueprint DB-7: the statistics watermark is a transaction id of the old cluster. The server's next rollup resets
+  // one that is ahead of this database (server/core/statsLocal.ts); say so here, so a stalled D1/D7/D30 is explained.
+  const wm = await pool.query(`select w.value::bigint as wm, pg_snapshot_xmin(pg_current_snapshot())::text::bigint as horizon from stats_watermarks w where w.name = 'stats-rollup-seq'`).catch(() => ({ rows: [] }));
+  if (wm.rows[0] && Number(wm.rows[0].wm) >= Number(wm.rows[0].horizon)) warnings.push(`the statistics watermark (${wm.rows[0].wm}) is ahead of this database (${wm.rows[0].horizon}): the next hourly rollup starts over from 0, as it should after a restore`);
 } catch (e) {
   problems.push(e.message);
 } finally {

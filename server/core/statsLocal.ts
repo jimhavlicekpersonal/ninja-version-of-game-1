@@ -79,6 +79,14 @@ export async function summarizeNew(ctx: ServerContext): Promise<{ installs: numb
   let wm = await g.getWatermark(WATERMARK);
   // Taken once, before reading: every event below it is visible now, and none can appear below it later.
   const horizon = await g.statsHorizon();
+  // Blueprint DB-7: a watermark at or above the horizon cannot come from this database (every run leaves it below
+  // the horizon it read): a logical restore into a new cluster, whose transaction ids start near zero again. Start
+  // over; summaries are rebuilt from all of an id's events, so reading ids again is harmless.
+  if (wm >= horizon) {
+    ctx.log('warn', 'Statistics watermark is ahead of this database (restored from a dump?): rolling statistics up from the start', { watermark: wm, horizon });
+    wm = 0;
+    await g.setWatermark(WATERMARK, 0);
+  }
   let installs = 0;
   let done = false;
   for (let step = 0; step < MAX_STEPS; step++) {

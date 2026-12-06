@@ -206,7 +206,7 @@ export class GroveUi {
     const list = h('div', { class: 'chat-list' });
     for (const m of snap.chat.slice(-50)) {
       const owned = chatText(m, snap.kind === 'local' && !m.mine);
-      const text = snap.kind === 'local' && m.kind !== 'chat' ? owned.replaceAll(snap.name, () => generatedName(snap.name, 'grove')) : owned;
+      const text = snap.kind === 'local' && m.kind !== 'chat' && snap.name ? owned.split(snap.name).join(generatedName(snap.name, 'grove')) : owned; // NAT-5: no replaceAll (Chrome 85)
       // Report or block another player's message (Apple 1.2); never on your own, system lines or bots.
       const more = snap.moderation && m.fromId && !m.mine ? h('button', { class: 'chat-more', type: 'button', title: i18nText("ui.report_or_block_82eba729f4"), 'aria-label': i18nText("ui.report_or_block_b1e0527c7b", { arg1: isolateName(m.who) }) }, '⋯') : null;
       more?.addEventListener('click', () => this.moderate({ playerId: m.fromId, name: m.who, messageId: m.id }, m.text, false, redraw));

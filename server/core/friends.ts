@@ -20,6 +20,7 @@ import { NameTakenError, type FriendRequest, type Player } from '../repo';
 import { HOUR, type ServerContext } from './context';
 import { ageBandOf } from './age';
 import { fail } from './errors';
+import { limiterOf } from './village';
 
 const DAY = 24 * HOUR;
 /** Most friends a player can have. */
@@ -244,7 +245,9 @@ export async function request(ctx: ServerContext, me: Player, body: FriendReques
   if (s.friends.size >= MAX_FRIENDS) throw fail(409, 'full', 'friend.you_full', { max: MAX_FRIENDS });
   const r: FriendRequest = { id: ctx.uuid(), fromId: me.id, toId: p.id, at: ctx.now() };
   await ctx.repo.addFriendRequest(r);
-  ctx.push.notify(p.id, { type: 'friends', title: `${isolateName(me.name)} wants to be friends`, body: 'Open Friends to answer.' });
+  // Blueprint audit 2026-11-27 (API-10): one push per sender and recipient for a request's lifetime, so cancelling
+  // and sending again cannot use up the recipient's daily pushes (the request itself is still made).
+  if ((await limiterOf(ctx).hit('friendRequestPush', `${me.id}>${p.id}`, ctx.now())).ok) ctx.push.notify(p.id, { type: 'friends', title: `${isolateName(me.name)} wants to be friends`, body: 'Open Friends to answer.' });
   ctx.metrics.count('tk_friend_requests_total', { via: body?.code ? 'code' : body?.name ? 'name' : 'card' });
   return { status: 'sent', request: await requestView(ctx, r, p, 'requested') };
 }

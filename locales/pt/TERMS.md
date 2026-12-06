@@ -27,7 +27,8 @@ Português do Brasil com você (verbos na terceira pessoa), também oferecido a 
 | Tile | casa (a até 3 casas) |
 | Kite (Kite Raider, Kite-Cutter Ballista) | pipa (Invasor de Pipa, Balista Corta-Pipas) |
 | generated (opponent, Gang) | gerado (pelo computador) |
-| Village / Settings / Store | vila / Configurações / Loja |
+| Village / Settings / Store | vila / Configurações / Loja (nunca "aldeia") |
+| Device | aparelho (nunca "dispositivo"; "celular" quando é o telefone) |
 | Online play / Sign-ins / Privacy and help | Jogo online / Logins / Privacidade e ajuda |
 
 Kagemura: Ninja Clans é o nome oficial e fica como está, assim como Apple, Google, Game Center, Play Games, App Store e Sign in with Apple. Nomes japoneses de pessoas, Shinobi, Kage e nomes internacionais de escritas podem ser iguais ao inglês. Jade, Chat, Base, Chance, Premium, Online, Replay e OK também são palavras usadas em português. Composições só com parâmetros, símbolos ou abreviaturas de unidade podem ser idênticas. Não se traduzem códigos, URLs, e-mails, IDs, seletores, classes CSS nem valores de recibos das lojas.

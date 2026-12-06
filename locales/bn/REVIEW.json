@@ -789,7 +789,7 @@
     {
       "namespace": "pages",
       "key": "pages.terms.44",
-      "text": "১২. App Store ও Google Play",
+      "text": "12. App Store ও Google Play",
       "reason": "short Bangla text around brand names, technical identifiers or placeholders (Kagemura, App Store, Game Center, API field names) that stay in Latin letters"
     },
     {

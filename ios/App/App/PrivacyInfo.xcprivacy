@@ -2,8 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Beast Mode 2026-11-21 OPS-10: the app's own privacy manifest. Must match docs/store/PRIVACY.md
      ("App Store privacy label") and public/privacy.html; tests/backend/release-config.test.ts holds them together.
-     No required-reason API is used by the app's own Swift today: add NSPrivacyAccessedAPITypes (for example
-     UserDefaults, reason CA92.1) in the same commit that starts using one. -->
+     Required-reason APIs used by the app's own Swift are declared under NSPrivacyAccessedAPITypes: UserDefaults
+     (CA92.1, data only this app reads: TkNativePlugin's renderer-exit note and TkSecureStorePlugin's install flag). release-config.test.ts fails when the
+     Swift starts using another one without an entry here. -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
@@ -110,6 +111,15 @@
 		</dict>
 	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

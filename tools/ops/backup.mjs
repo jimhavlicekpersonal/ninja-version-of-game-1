@@ -19,11 +19,15 @@ const out = process.argv[2] ?? 'backups';
 mkdirSync(out, { recursive: true });
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, 'Z');
 const plain = join(out, `kagemura-${stamp}.dump`);
-execFileSync('pg_dump', ['--format=custom', '--no-owner', '--no-privileges', `--file=${plain}`, url], { stdio: 'inherit' });
-const iv = randomBytes(12);
-const cipher = createCipheriv('aes-256-gcm', key, iv);
-const body = Buffer.concat([cipher.update(readFileSync(plain)), cipher.final()]);
-// File: "TKB1" | iv (12) | tag (16) | ciphertext
-writeFileSync(`${plain}.enc`, Buffer.concat([Buffer.from('TKB1'), iv, cipher.getAuthTag(), body]));
-rmSync(plain);
+// Blueprint REPO-7: the plain dump never stays on disk, even when pg_dump or the encryption throws.
+try {
+  execFileSync('pg_dump', ['--format=custom', '--no-owner', '--no-privileges', `--file=${plain}`, url], { stdio: 'inherit' });
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const body = Buffer.concat([cipher.update(readFileSync(plain)), cipher.final()]);
+  // File: "TKB1" | iv (12) | tag (16) | ciphertext
+  writeFileSync(`${plain}.enc`, Buffer.concat([Buffer.from('TKB1'), iv, cipher.getAuthTag(), body]));
+} finally {
+  rmSync(plain, { force: true });
+}
 console.log(`${plain}.enc`);

@@ -39,12 +39,26 @@ export const defaultData: GameData = {
   notifications: notifications as unknown as GameData['notifications'],
   trials: trials as unknown as GameData['trials'],
   // P5-07: Warrior Mastery ranks are live (no stat bonus: progression.json mastery.maxBonus is 0, so no battle setup
-  // carries one). The Hero Hall's choice stays behind the preview (planned.json).
-  features: { mastery: true },
+  // carries one). SIM_RULES 11 (2026-11-25): the Hero Hall's choice is live (Iron Matriarch, Sky Admiral).
+  features: { mastery: true, heroChoice: true },
 };
 
+/**
+ * True when `id` is a trainable warrior of this data, as an own key (blueprint audit 2026-11-27 FUZ-1: a client-sent
+ * id such as `hasOwnProperty` or `constructor` reads an inherited function from a plain `data.troops[id]` lookup).
+ * Use this, never a bare `data.troops[id]`, wherever the id comes from a command or a save.
+ */
+export function isTroopId(data: GameData, id: unknown): id is string {
+  return typeof id === 'string' && Object.hasOwn(data.troops, id);
+}
+
+/** True when `type` is a building type of this data, as an own key (see `isTroopId`). */
+export function isBuildingType(data: GameData, type: unknown): type is BuildingType {
+  return typeof type === 'string' && Object.hasOwn(data.buildings, type);
+}
+
 export function buildingDef(data: GameData, type: BuildingType): BuildingDef {
-  const def = data.buildings[type];
+  const def = isBuildingType(data, type) ? data.buildings[type] : undefined;
   if (!def) throw new Error(`Unknown building type: ${type}`);
   return def;
 }
@@ -66,7 +80,7 @@ export function hallType(data: GameData): BuildingType {
 
 export function troopDef(data: GameData, type: string) {
   // Heroes (report section 5 step 8) live in battle.json, outside the trainable roster.
-  const def = data.troops[type] ?? data.battle.heroes?.[type];
+  const def = isTroopId(data, type) ? data.troops[type] : data.battle.heroes && Object.hasOwn(data.battle.heroes, type) ? data.battle.heroes[type] : undefined;
   if (!def) throw new Error(`Unknown troop type: ${type}`);
   return def;
 }

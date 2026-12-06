@@ -379,7 +379,7 @@ describe('protocol contract', () => {
     const lead = await player('Moderated', 2);
     const mate = await player('Reporter', 2);
     expect((await lead.hello()).features).toEqual(expect.arrayContaining(['reports', 'blocks']));
-    const g = await lead.createGrove(`Contract Mod ${tag}`);
+    const g = await lead.createGrove(`Contract Reports ${tag}`);
     await mate.joinGrove(g.id);
     const msg = await lead.postChat('a message to report');
     expect(await errorOf(mate.report({ kind: 'chat', messageId: msg.id, reason: 'bogus' as never }))).toMatchObject({ status: 400, code: 'bad_request' });

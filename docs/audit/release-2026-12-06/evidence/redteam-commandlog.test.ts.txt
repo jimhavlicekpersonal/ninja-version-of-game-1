@@ -1,0 +1,38 @@
+/**
+ * RT-2: accepted commands are stored in the command log with their whole body, unknown fields included.
+ * A no-op that always succeeds (`scout { paid: false }` while an opponent is scouted) can carry ~8 KB of junk,
+ * 31 of them fit one 256 KB request, and the `commands` rule allows 30 requests a minute.
+ */
+import { describe, expect, it } from 'vitest';
+import { MAX_COMMAND_BYTES } from '../../server/core/village';
+import { BODY_LIMITS, DEFAULT_RATE_LIMITS } from '../../server/rateLimit';
+import { world } from '../backend/server/harness';
+
+describe('RT-2 junk in accepted commands fills the command log', () => {
+  it('stores ~250 KB per request for commands that change nothing', async () => {
+    const w = world({});
+    const ann = await w.player('Ann');
+    await ann.startVillage();
+    const junk = 'x'.repeat(MAX_COMMAND_BYTES - 200);
+    const per = Math.floor((BODY_LIMITS.battle - 1024) / MAX_COMMAND_BYTES);
+    let seq = 0;
+    let stored = 0;
+    let okCount = 0;
+    const batches = 3;
+    for (let b = 0; b < batches; b++) {
+      const commands = Array.from({ length: per }, () => ({ seq: ++seq, t: w.now(), command: { type: 'scout', paid: false, junk } }));
+      const r = await ann.sendCommands({ device: 'device-junk-1', stateHash: '', commands } as never);
+      okCount += r.results.filter((x: { ok: boolean }) => x.ok).length;
+    }
+    const repo = w.repo as never as Record<string, (...a: unknown[]) => Promise<{ command: unknown; ok: boolean }[]>>;
+    const fn = ['commandsOf'].find((n) => typeof repo[n] === 'function');
+    console.log('repo fn', fn, 'per batch', per, 'ok', okCount, 'of', per * batches);
+    if (fn) {
+      const rows = await repo[fn]((ann as never as { id?: string; me?: { id: string }; player?: { id: string } }).id ?? (ann as never as { me?: { id: string } }).me?.id ?? (ann as never as { player?: { id: string } }).player?.id, 0, 1000);
+      stored = rows.reduce((n, r) => n + JSON.stringify(r.command).length, 0);
+      console.log('rows', rows.length, 'stored bytes', stored, 'per request', Math.round(stored / batches), 'per minute at', DEFAULT_RATE_LIMITS.commands.limit, 'req/min:', Math.round((stored / batches) * DEFAULT_RATE_LIMITS.commands.limit / 1024 / 1024 * 10) / 10, 'MB; per day GB:', Math.round((stored / batches) * DEFAULT_RATE_LIMITS.commands.limit * 1440 / 1024 ** 3 * 10) / 10);
+      expect(stored).toBeGreaterThan(batches * 200 * 1024);
+    }
+    expect(okCount).toBe(per * batches);
+  });
+});

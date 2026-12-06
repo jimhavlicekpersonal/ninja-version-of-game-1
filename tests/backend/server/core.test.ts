@@ -555,6 +555,8 @@ for (const [label, makeRepo] of repoFactories) {
         const w = await W();
         const [ann, ben, cat, dan, eve] = await alliance(w, ['Ann', 'Ben', 'Cat', 'Dan', 'Eve']);
         const zed = await w.player('Zed');
+        // Blueprint audit 2026-11-27 (API-3): reports hide a message only from accounts a day old, in the chat before it.
+        w.advance(25 * 3_600_000);
         const msg = await ann.postChat('give me your gold or else');
         expect(await code(ben.report({ kind: 'chat', messageId: msg.id, reason: 'nope' as never }))).toBe('bad_request');
         expect(await code(ann.report({ kind: 'chat', messageId: msg.id, reason: 'harassment' }))).toBe('bad_request'); // your own

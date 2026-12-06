@@ -74,8 +74,17 @@ export class PgGangs extends PgBase {
     const r = await this.rows('select * from squad_wars where id = $1', [id]);
     return r[0] ? toWar(r[0]) : null;
   }
-  async activeWars(now: number, limit: number): Promise<GangWar[]> {
-    return (await this.rows('select * from squad_wars where ends_at > $1 order by ends_at limit $2', [now, limit])).map(toWar);
+  async warsWithDueReminders(now: number, endingWindowMs: number, limit: number): Promise<GangWar[]> {
+    // squad_wars_ends_idx (migration 0050) bounds the read to wars still running.
+    return (
+      await this.rows(
+        `select * from squad_wars where ends_at > $1
+           and ((coalesce((record->'notified'->>'battle')::boolean, false) = false and (record->>'prepEndsAt')::bigint <= $1)
+             or (coalesce((record->'notified'->>'ending')::boolean, false) = false and ends_at - $2 <= $1))
+         order by ends_at limit $3`,
+        [now, endingWindowMs, limit],
+      )
+    ).map(toWar);
   }
   async updateWar(id: string, patch: Partial<Pick<GangWar, 'a' | 'b' | 'notified'>>): Promise<void> {
     await this.db.query('update squad_wars set record = record || $2::jsonb where id = $1', [id, JSON.stringify(patch)]);

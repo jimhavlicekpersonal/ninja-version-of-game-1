@@ -49,7 +49,9 @@ describe('aura lookups by kind (quality 28)', () => {
         }
       });
     }
-    expect(SIM_RULES).toBe(10);
-    expect(fnv64(parts.join('|'))).toBe('7b32daf5ecedecb2'); // SIM_RULES 9 (2026-11-22) left these armies' warriors unchanged, so the rules-8 pin holds; rules 10 (wreck chains) left combat itself unchanged
+    expect(SIM_RULES).toBe(11);
+    // Re-pinned for SIM_RULES 11 (written 2026-11-25, merged 2026-12-06): generated bases now hold the live counters and the Hero Hall, and the
+    // Keep 13 tier is x1.2. The aura lookup code is unchanged; only the battles it is pinned on changed.
+    expect(fnv64(parts.join('|'))).toBe('9fe91e8e47c02dfd');
   }, 120_000);
 });

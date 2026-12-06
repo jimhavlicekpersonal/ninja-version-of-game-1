@@ -117,7 +117,8 @@ export function fmtPercent(percent: number, digits = 0): string {
 }
 export function pointLabel(letter: string): string { const i = 'ABCDEFGH'.indexOf(letter); return language().script !== 'Latn' && i >= 0 ? String(i + 1) : letter; }
 export function dateText(at: number | Date, options?: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(deviceLocale(), options ?? { dateStyle: 'medium', timeStyle: 'short' }).format(at);
+  // LOC-4: Western digits, like every number (Marathi and Bangla dates fell back to their own digits).
+  return new Intl.DateTimeFormat(deviceLocale(), { ...(options ?? { dateStyle: 'medium', timeStyle: 'short' }), numberingSystem: 'latn' }).format(at);
 }
 export function listText(values: readonly string[], type: 'conjunction' | 'disjunction' = 'conjunction'): string {
   return listFormat(values, deviceLocale(), type);
