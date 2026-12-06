@@ -421,7 +421,7 @@
   "lesson.walls": { "en": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.", "text": "Kamenné hradby nutí nájezdníky obcházet je nebo se jimi prorážet pod palbou. Jámy s bodci a Pole ježků zůstávají skryté, dokud se bojovníci nepřiblíží." },
   "lesson.research": { "en": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.", "text": "V panelu Armáda posílí záložka Výzkum bojovníka natrvalo. Začni bojovníky, které cvičíš nejčastěji." },
   "lesson.strategies": { "en": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.", "text": "Nevíš, co vzít s sebou? Záložka Cvičit nabízí Navrhovanou armádu a Hotové strategie: jedno klepnutí zařadí do fronty celou sestavu a každá strategie říká, proti čemu je dobrá." },
-  "lesson.jade": { "en": "Short of Provisions? Gold buttons buy only what is missing with Jade, for one warrior, five, ten or a full Courtyard. Every purchase asks first, and waiting always works too.", "text": "Chybí ti proviant? Zlatá tlačítka koupí za nefrit jen to, co chybí, pro jednoho bojovníka, pět, deset nebo plné Nádvoří oddílů. Každý nákup se nejdřív zeptá a čekání vždy funguje také." },
+  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "", "old": "Chybí ti proviant? Zlatá tlačítka koupí za nefrit jen to, co chybí, pro jednoho bojovníka, pět, deset nebo plné Nádvoří oddílů. Každý nákup se nejdřív zeptá a čekání vždy funguje také." },
   "lesson.saveArmy": { "en": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.", "text": "Máš sestavu, která se ti líbí? Na záložce Armáda klepni na Uložit tuto armádu. Příště ji doplníš jedním klepnutím." },
   "lesson.scout": { "en": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.", "text": "Před každým nájezdem si přečti průzkumnou zprávu: ukazuje Body průniku a obrany, které kryjí každou cestu. Vstup tam, kam dosáhne nejméně obran." },
   "lesson.abilities": { "en": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.", "text": "V boji Dýmovnice ukryje tvé bojovníky: v kouři je lze zasáhnout jen zblízka. Sabotéři na pár sekund vyřadí obranu. Nejdřív vyřaď, pak udeř." },
@@ -432,5 +432,9 @@
   "lesson.alliance": { "en": "Join an Alliance: allies send warriors who fight first in your next raid, and you can chat with them.", "text": "Přidej se k alianci: spojenci posílají bojovníky, kteří bojují jako první v tvém příštím nájezdu, a můžeš si s nimi psát." },
   "lesson.end": { "en": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.", "text": "To je zatím vše, co tě můžu naučit. Vybírej, vylepšuj, podnikej nájezdy a nech svůj klan růst. Tyto lekce si můžeš znovu projít v Nastavení." },
   "lesson.end.button": { "en": "Finish", "text": "Dokončit" },
-  "army.buyAll": { "en": "Buy all", "text": "Koupit vše" }
+  "army.buyAll": { "en": "Buy all", "text": "Koupit vše" },
+  "army.buyNow.title": { "en": "Buy warriors", "text": "" },
+  "army.buyNow.what": { "en": "Get {army} ready now", "text": "" },
+  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "" },
+  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "" }
 }

@@ -421,7 +421,7 @@
   "lesson.walls": { "en": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.", "text": "પથ્થરની દીવાલો ધાડપાડુઓને ગોળીબાર વચ્ચે ફરીને જવા કે તોડીને પસાર થવા મજબૂર કરે છે. યોદ્ધા નજીક ન આવે ત્યાં સુધી ખીલા ખાડા અને કાંટાળાં મેદાન છુપાયેલાં રહે છે." },
   "lesson.research": { "en": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.", "text": "સેના પેનલમાં સંશોધન ટૅબ યોદ્ધાને કાયમ માટે વધુ મજબૂત બનાવે છે. જે યોદ્ધાઓને સૌથી વધુ તાલીમ આપો છો, તેમનાથી શરૂ કરો." },
   "lesson.strategies": { "en": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.", "text": "શું લઈ જવું તે નક્કી નથી? તાલીમ ટૅબમાં સૂચવેલી સેના અને તૈયાર વ્યૂહરચનાઓ છે: એક ટૅપમાં આખું મિશ્રણ કતારમાં જાય છે, અને દરેક કહે છે કે તે કોની સામે સારી છે." },
-  "lesson.jade": { "en": "Short of Provisions? Gold buttons buy only what is missing with Jade, for one warrior, five, ten or a full Courtyard. Every purchase asks first, and waiting always works too.", "text": "રસદ ઓછી છે? સોનેરી બટન જેડથી ફક્ત ખૂટતું જ ખરીદે છે, એક, પાંચ કે દસ યોદ્ધા માટે અથવા આખા આંગણા માટે. દરેક ખરીદી પહેલાં પૂછવામાં આવે છે, અને રાહ જોવી પણ હંમેશાં ચાલે છે." },
+  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "", "old": "રસદ ઓછી છે? સોનેરી બટન જેડથી ફક્ત ખૂટતું જ ખરીદે છે, એક, પાંચ કે દસ યોદ્ધા માટે અથવા આખા આંગણા માટે. દરેક ખરીદી પહેલાં પૂછવામાં આવે છે, અને રાહ જોવી પણ હંમેશાં ચાલે છે." },
   "lesson.saveArmy": { "en": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.", "text": "ગમતું મિશ્રણ મળ્યું? સેના ટૅબ પર આ સેના સાચવો ટૅપ કરો. આવતી વખતે એક ટૅપમાં તેને ફરી ભરો." },
   "lesson.scout": { "en": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.", "text": "દરેક ધાડ પહેલાં જાસૂસી અહેવાલ વાંચો: તેમાં ઘૂસણખોરી બિંદુઓ અને દરેક રસ્તાને આવરતાં સંરક્ષણ બતાવેલાં હોય છે. જ્યાં સૌથી ઓછાં સંરક્ષણ પહોંચે ત્યાંથી અંદર જાઓ." },
   "lesson.abilities": { "en": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.", "text": "યુદ્ધમાં ધુમાડા બોમ્બ તમારા યોદ્ધાઓને છુપાવે છે: ધુમાડાની અંદર તેમના પર ફક્ત નજીકથી જ વાર થઈ શકે છે. તોડફોડિયા કોઈ સંરક્ષણને થોડી સેકન્ડ માટે જામ કરે છે. પહેલાં જામ કરો, પછી ત્રાટકો." },
@@ -432,5 +432,9 @@
   "lesson.alliance": { "en": "Join an Alliance: allies send warriors who fight first in your next raid, and you can chat with them.", "text": "કોઈ ગઠબંધનમાં જોડાઓ: સાથીઓ યોદ્ધા મોકલે છે જે તમારી આગલી ધાડમાં સૌથી પહેલાં લડે છે, અને તમે તેમની સાથે ચૅટ કરી શકો છો." },
   "lesson.end": { "en": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.", "text": "હમણાં માટે આટલું જ શીખવવાનું હતું. એકત્ર કરો, અપગ્રેડ કરો, ધાડ પાડો અને તમારું કુળ મોટું કરો. આ પાઠ તમે સેટિંગ્સમાંથી ફરી જોઈ શકો છો." },
   "lesson.end.button": { "en": "Finish", "text": "પૂરું કરો" },
-  "army.buyAll": { "en": "Buy all", "text": "બધું ખરીદો" }
+  "army.buyAll": { "en": "Buy all", "text": "બધું ખરીદો" },
+  "army.buyNow.title": { "en": "Buy warriors", "text": "" },
+  "army.buyNow.what": { "en": "Get {army} ready now", "text": "" },
+  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "" },
+  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "" }
 }

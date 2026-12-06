@@ -4,7 +4,7 @@ import { hasAttacked, shieldAfterAttack } from './shield';
 import { awardMastery, masteryBonuses, masteryMatches, masteryOn } from './mastery';
 import { hallLevel } from './keep';
 import { attemptTier, canTryAlternate, nextTrialTier, trialBase, trialCatchUpTier, trialRewardsThrough, trialVariant } from './trials';
-import { armyHousing, armyReadyAt, armyValue, takeFromArmy, barracksLevel, finishTraining, housingCapacity, queueEndsAt, queueFits, queueHousing, retimeQueue, trainingQueueLimit, trainSecondsFor } from './army';
+import { armyHousing, armyReadyAt, armyValue, joinArmy, takeFromArmy, barracksLevel, finishTraining, housingCapacity, queueEndsAt, queueFits, queueHousing, retimeQueue, trainingQueueLimit, trainSecondsFor } from './army';
 import { runBattle, SIM_RULES, SIM_RULES_COMPATIBLE } from './battle/battle';
 import type { BattleRecord, BattleResult, BattleSetup, Deployment } from './battle/types';
 import { MS_PER_SECOND } from './clock';
@@ -84,6 +84,11 @@ export type Command =
   | { type: 'battleProgress'; pending: PendingBattle | null }
   | { type: 'skip'; id: string }
   | { type: 'skipTraining' }
+  /**
+   * Buy warriors with Jade, ready now (2026-12-06): one Jade price covers the training time and whatever
+   * Provisions are missing; the Provisions in storage are used first. Every warrior must fit in the camps.
+   */
+  | { type: 'buyWarriors'; army: Record<string, number> }
   /**
    * Buy exactly the Coins/Provisions missing for one action with Jade, and do it in the same step.
    * There is no free-standing exchange: bought resources are spent at once, so they never sit in
@@ -234,6 +239,8 @@ export type SimEvent =
   | { kind: 'skip_used'; what: string; seconds: number; moonstones: number }
   /** Jade bought exactly these missing resources, spent at once by the action that follows. */
   | { kind: 'top_up'; missing: Cost; moonstones: number }
+  /** Warriors bought ready with Jade (`buyWarriors`); `moonstones` is the whole price (its parts are the `top_up` and `skip_used` events beside it). */
+  | { kind: 'warriors_bought'; army: Record<string, number>; count: number; moonstones: number }
   | { kind: 'moonstone_spend'; what: string; moonstones: number }
   | { kind: 'purchase_granted'; productId: string; usd: number; grants: Cost }
   | { kind: 'trigger'; trigger: OfferTrigger }
@@ -682,6 +689,7 @@ const REQUIRED_FIELDS: Partial<Record<string, readonly string[]>> = {
   move: ['id', 'x', 'y'],
   train: ['troop'],
   trainArmy: ['army'],
+  buyWarriors: ['army'],
   saveArmyPreset: ['name', 'army'],
   dismiss: ['troop', 'count'],
   research: ['troop'],
@@ -832,6 +840,8 @@ function runCommand(s: VillageState, cmd0: Command, now: number, data: GameData)
       return skip(s, cmd.id, now, data);
     case 'skipTraining':
       return skipTraining(s, now, data);
+    case 'buyWarriors':
+      return buyWarriors(s, cmd.army, now, data);
     case 'topUp':
       return topUp(s, cmd.then, now, data);
     case 'grantPurchase':
@@ -1151,6 +1161,108 @@ function skipTraining(s: VillageState, now: number, data: GameData): CommandResu
   finishTraining(s, now, data);
   retimeQueue(s.training, now);
   return { ok: true, state: s, events: [{ kind: 'skip_used', what: 'training', seconds: q.seconds, moonstones: q.moonstones }] };
+}
+
+/** What `buyWarriorsQuote` answers: the warriors, what they cost, who pays which part, and the one Jade price. */
+export interface BuyWarriorsQuote {
+  /** The warriors bought (known types, whole positive counts). */
+  army: Record<string, number>;
+  count: number;
+  housing: number;
+  /** Their whole training price today. */
+  cost: Cost;
+  /** The part of `cost` taken from storage. */
+  fromStorage: Cost;
+  /** The part of `cost` Jade buys (empty when storage covers it). */
+  missing: Cost;
+  /** Training time bought, in seconds (each warrior's own time in this Dojo, added up). */
+  seconds: number;
+  /** The combined price: the top-up price of `missing` plus the Finish price of `seconds`. */
+  moonstones: number;
+  /** The two parts of `moonstones` (for the events and the ledger). */
+  jadeForResources: number;
+  jadeForTime: number;
+}
+
+/**
+ * Buying warriors ready now (2026-12-06). The price is exactly what the two older steps cost together on an
+ * empty queue: a top-up for the missing Provisions (`topUpCost`, Keep-scaled) and Finish for the training time
+ * (`trainingSkipCost`), so it opens no cheaper route from Jade to loot than `docs/game-theory/TOP_UP.md` allows.
+ * Jade still buys only what this one action is missing: storage pays first. Every warrior must be unlocked and
+ * fit in the camps beside the ready army (a warrior who would only wait for room is never sold), and the army
+ * with its queue stays inside `trainingQueueLimit`. For a village already settled up to `now`.
+ */
+export function buyWarriorsQuoteOn(s: VillageState, target: Record<string, number>, now: number, data: GameData): ({ ok: true } & BuyWarriorsQuote) | Extract<CommandResult, { ok: false }> {
+  const army = cleanArmy(target, data);
+  const types = Object.keys(army);
+  if (!types.length) return fail('NOT_FOUND', 'Unknown warrior.');
+  let cost: Cost = {};
+  let seconds = 0;
+  let count = 0;
+  for (const t of types) {
+    const q = trainQuoteOn(s, t, now, data);
+    if (!q.quote || (!q.ok && (q.code === 'LOCKED' || q.code === 'NOT_FOUND'))) return q.ok ? fail('NOT_FOUND', 'Unknown warrior.') : q;
+    const n = Math.min(army[t], data.economy.maxTrainBatch);
+    army[t] = n;
+    count += n;
+    seconds += q.quote.seconds * n;
+    for (const [k, v] of Object.entries(q.quote.cost) as [ResourceKind, number][]) cost = sumCost(cost, { [k]: v * n });
+  }
+  const housing = armyHousing(army, data);
+  const ready = armyHousing(s.army, data);
+  const cap = housingCapacity(s, data);
+  if (ready + housing > cap || ready + queueHousing(s.training, data) + housing > trainingQueueLimit(s, data)) {
+    return fail('ARMY_FULL', cap ? 'Your Squad Courtyards and the next-army queue are full.' : 'Build a Squad Courtyard to house warriors.');
+  }
+  const missing: Cost = {};
+  const fromStorage: Cost = {};
+  for (const [k, v] of Object.entries(cost) as [ResourceKind, number][]) {
+    if (!(v > 0)) continue;
+    // XPL-04: Jade never buys a refund's debt (a negative balance); the same rule as a top-up.
+    if (k === 'moonstones' || s.resources[k] < 0) return fail('NOT_ENOUGH_RESOURCES', `Not enough resources (needs ${costText(cost, data)}).`, { cost, missing: missingFor(s.resources, cost) });
+    const have = Math.min(v, Math.floor(s.resources[k]));
+    if (have > 0) fromStorage[k] = have;
+    if (v - have > 0) missing[k] = v - have;
+  }
+  const keep = hallLevel(s, data);
+  const jadeForResources = Object.keys(missing).length ? topUpCost(missing, data, keep) : 0;
+  const jadeForTime = trainingSkipCost(seconds, keep, data);
+  return { ok: true, army, count, housing, cost, fromStorage, missing, seconds, moonstones: jadeForResources + jadeForTime, jadeForResources, jadeForTime };
+}
+
+/** `buyWarriorsQuoteOn` for any village (settles a copy first). */
+export function buyWarriorsQuote(state: VillageState, army: Record<string, number>, now: number, data: GameData): ReturnType<typeof buyWarriorsQuoteOn> {
+  return buyWarriorsQuoteOn(advance(state, now, data).state, army, now, data);
+}
+
+function buyWarriors(s: VillageState, target: Record<string, number>, now: number, data: GameData): CommandResult {
+  const q = buyWarriorsQuoteOn(s, target, now, data);
+  if (!q.ok) return q;
+  if (s.resources.moonstones < q.moonstones) return fail('NOT_ENOUGH_MOONSTONES', `Needs ${q.moonstones} Jade.`, { jade: q.moonstones });
+  s.resources.moonstones -= q.moonstones;
+  subtractCost(s.resources, q.fromStorage);
+  // What each type cost from storage (dismiss refunds only that, CU-3/CU-7: Jade never comes back as Provisions).
+  // The Jade-bought share is spread in proportion to each type's price, the last type taking the rounding.
+  const types = Object.keys(q.army);
+  const left: Cost = { ...q.fromStorage };
+  types.forEach((t, i) => {
+    const n = q.army[t];
+    const unit = trainQuoteOn(s, t, now, data).quote?.cost ?? {};
+    const paid: Cost = {};
+    for (const [k, v] of Object.entries(unit) as [ResourceKind, number][]) {
+      const whole = q.cost[k] ?? 0;
+      const share = i === types.length - 1 ? left[k] ?? 0 : whole > 0 ? Math.floor(((q.fromStorage[k] ?? 0) * v * n) / whole) : 0;
+      const mine = Math.max(0, Math.min(v * n, share, left[k] ?? 0));
+      if (mine > 0) paid[k] = mine;
+      left[k] = (left[k] ?? 0) - mine;
+    }
+    joinArmy(s, t, n, paid);
+  });
+  const events: SimEvent[] = [];
+  if (q.jadeForResources > 0) events.push({ kind: 'top_up', missing: q.missing, moonstones: q.jadeForResources });
+  events.push({ kind: 'skip_used', what: 'buyWarriors', seconds: q.seconds, moonstones: q.jadeForTime });
+  events.push({ kind: 'warriors_bought', army: q.army, count: q.count, moonstones: q.moonstones });
+  return { ok: true, state: s, events };
 }
 
 /** Jade for exactly the resources missing for `cost`, at the village's Keep (null if nothing is missing or it would not fit). */

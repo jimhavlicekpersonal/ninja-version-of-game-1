@@ -215,6 +215,19 @@ function notePaid(state: VillageState, item: TrainingItem): void {
 }
 
 /**
+ * `n` warriors of a type join the army at once (`buyWarriors`): counted as trained, with what they cost from
+ * storage remembered like a finished warrior's (`notePaid`). The caller has checked the camp room. Mutates.
+ */
+export function joinArmy(state: VillageState, troop: string, n: number, paid: Cost): void {
+  if (!Number.isInteger(n) || n <= 0) return;
+  state.army[troop] = (state.army[troop] ?? 0) + n;
+  const row = ((state.armyPaid ??= {})[troop] ??= { n: 0, cost: {} });
+  row.n += n;
+  for (const [k, v] of Object.entries(paid) as [ResourceKind, number][]) if (v > 0) row.cost[k] = (row.cost[k] ?? 0) + v;
+  if (state.stats) state.stats.troopsTrained += n;
+}
+
+/**
  * Take `n` ready warriors of a type out of the army (battle, donation, dismiss). The tracked price paid
  * (`armyPaid`) shrinks in proportion, so it always describes the warriors still there. Mutates.
  */

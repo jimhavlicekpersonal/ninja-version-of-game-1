@@ -1,6 +1,6 @@
-import { armyHousing, armyReadyAt, fillCount, housingCapacity, queueFits, trainingQueueLimit } from './army';
+import { armyHousing, armyReadyAt, fillCount, housingCapacity, queueFits, queueHousing, trainingQueueLimit } from './army';
 import type { Cost, GameData, TrainingItem, VillageState } from './types';
-import { advance, researchStartQuoteOn, topUpQuoteOn, trainingSkipQuote, trainQuoteOn, type QuoteResult } from './village';
+import { advance, buyWarriorsQuoteOn, researchStartQuoteOn, topUpQuoteOn, trainingSkipQuote, trainQuoteOn, type BuyWarriorsQuote, type QuoteResult } from './village';
 
 /**
  * Where a queued warrior stands:
@@ -130,6 +130,13 @@ export interface TrainRow {
    * is missing for it, smallest first. The full Fill stays in `topUp`; a count equal to it is left out here.
    */
   topUps: { count: number; missing: Cost; moonstones: number }[];
+  /**
+   * Warriors bought ready with Jade (2026-12-06, `buyWarriors`): +1, +5 and +10 where that many fit in the camps
+   * right now, smallest first, then `all` (as many as fit, when no batch equals it). Offered whether or not
+   * Provisions are short: the one price covers the training time and anything missing. Empty when the warrior is
+   * locked or no camp room is free.
+   */
+  buys: (BuyWarriorsQuote & { all: boolean })[];
 }
 
 /** The batch sizes the Army panel offers to buy with Jade, besides the full Fill. */
@@ -153,7 +160,48 @@ export function trainRow(view: ArmyView, troop: string, now: number, data: GameD
       if (q) topUps.push({ count: n, ...q });
     }
   }
-  return { quote, fill, ahead: committed + (data.troops[troop]?.housing ?? 0) > view.capacity, topUp: tq ? { count: room, ...tq } : null, topUps };
+  const buys: TrainRow['buys'] = [];
+  const fits = buyRoom(view, troop, data);
+  for (const n of [...TOP_UP_BATCHES.filter((b) => b < fits), fits]) {
+    if (n < 1) continue;
+    const q = buyWarriorsQuoteOn(view.state, { [troop]: n }, now, data);
+    if (q.ok) buys.push({ ...q, all: n === fits && !TOP_UP_BATCHES.includes(n) });
+  }
+  return { quote, fill, ahead: committed + (data.troops[troop]?.housing ?? 0) > view.capacity, topUp: tq ? { count: room, ...tq } : null, topUps, buys };
+}
+
+/** How many of a warrior fit in the camps right now, beside the ready army (what Jade can deliver at once), up to one batch. */
+function buyRoom(view: ArmyView, troop: string, data: GameData): number {
+  const size = data.troops[troop]?.housing ?? 0;
+  if (size <= 0) return 0;
+  const queueRoom = trainingQueueLimit(view.state, data) - view.readyHousing - queueHousing(view.state.training, data);
+  return Math.max(0, Math.min(data.economy.maxTrainBatch, Math.floor(Math.min(view.freeHousing, queueRoom) / size)));
+}
+
+/**
+ * The Jade quote for bringing the village up to `target` at once (the Suggested army, a strategy, a saved army):
+ * what is missing beside the warriors ready and in training, in the order given, as far as the camps have room now
+ * (like `trainArmy`, which queues as far as space allows). Null when nothing is missing or nothing fits.
+ */
+export function armyBuy(view: ArmyView, target: Record<string, number>, now: number, data: GameData): BuyWarriorsQuote | null {
+  const s = view.state;
+  const queued: Record<string, number> = {};
+  for (const q of s.training) queued[q.troop] = (queued[q.troop] ?? 0) + 1;
+  let room = Math.min(view.freeHousing, trainingQueueLimit(s, data) - view.readyHousing - queueHousing(s.training, data));
+  const army: Record<string, number> = {};
+  for (const [troop, want] of Object.entries(target)) {
+    const size = data.troops[troop]?.housing ?? 0;
+    if (size <= 0 || !Number.isInteger(want)) continue;
+    const q = trainQuoteOn(s, troop, now, data);
+    if (!q.quote || (!q.ok && q.code === 'LOCKED')) continue;
+    const n = Math.min(want - (s.army[troop] ?? 0) - (queued[troop] ?? 0), Math.floor(room / size), data.economy.maxTrainBatch);
+    if (n < 1) continue;
+    army[troop] = n;
+    room -= n * size;
+  }
+  if (!Object.keys(army).length) return null;
+  const q = buyWarriorsQuoteOn(s, army, now, data);
+  return q.ok ? q : null;
 }
 
 /** The research list's quote for one warrior, on a view's settled village. */

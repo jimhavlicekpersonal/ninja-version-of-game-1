@@ -421,7 +421,7 @@
   "lesson.walls": { "en": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.", "text": "חומות אבן מאלצות פושטים להקיף אותן או לפרוץ דרכן תחת אש. בורות יתדות ושדות דרדרים נשארים מוסתרים עד שלוחמים מתקרבים." },
   "lesson.research": { "en": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.", "text": "בחלון הצבא, הלשונית מחקר מחזקת לוחם לתמיד. התחילו בלוחמים שאתם מאמנים הכי הרבה." },
   "lesson.strategies": { "en": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.", "text": "לא בטוחים מה לקחת? הלשונית אימון מציעה צבא מומלץ ואסטרטגיות מוכנות: נגיעה אחת מכניסה לתור תמהיל שלם, וכל אחת מסבירה נגד מה היא טובה." },
-  "lesson.jade": { "en": "Short of Provisions? Gold buttons buy only what is missing with Jade, for one warrior, five, ten or a full Courtyard. Every purchase asks first, and waiting always works too.", "text": "חסרה אספקה? הכפתורים המוזהבים קונים בירקן רק את מה שחסר, ללוחם אחד, חמישה, עשרה או חצר מלאה. כל רכישה מבקשת אישור קודם, ותמיד אפשר גם לחכות." },
+  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "", "old": "חסרה אספקה? הכפתורים המוזהבים קונים בירקן רק את מה שחסר, ללוחם אחד, חמישה, עשרה או חצר מלאה. כל רכישה מבקשת אישור קודם, ותמיד אפשר גם לחכות." },
   "lesson.saveArmy": { "en": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.", "text": "מצאתם תמהיל שאהבתם? בלשונית צבא, הקישו על שמירת הצבא הזה. בפעם הבאה, מילוי מחדש בנגיעה אחת." },
   "lesson.scout": { "en": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.", "text": "לפני כל פשיטה, קראו את דוח הסיור: הוא מציג את נקודות החדירה ואת ההגנות שמכסות כל נתיב. היכנסו במקום שאליו מגיעות הכי מעט הגנות." },
   "lesson.abilities": { "en": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.", "text": "בקרב, פצצת עשן מסתירה את הלוחמים שלך: בתוך העשן אפשר לירות בהם רק מקרוב. חבלנים משתקים מבנה הגנה לכמה שניות. קודם לשתק, אחר כך להכות." },
@@ -432,5 +432,9 @@
   "lesson.alliance": { "en": "Join an Alliance: allies send warriors who fight first in your next raid, and you can chat with them.", "text": "הצטרפו לברית: בעלי הברית שולחים לוחמים שנלחמים ראשונים בפשיטה הבאה שלך, ואפשר לשוחח איתם בצ'אט." },
   "lesson.end": { "en": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.", "text": "זה כל מה שיש לי ללמד כרגע. אספו, שדרגו, פשטו והגדילו את השבט שלכם. אפשר לחזור על השיעורים האלה מההגדרות." },
   "lesson.end.button": { "en": "Finish", "text": "סיום" },
-  "army.buyAll": { "en": "Buy all", "text": "קניית הכול" }
+  "army.buyAll": { "en": "Buy all", "text": "קניית הכול" },
+  "army.buyNow.title": { "en": "Buy warriors", "text": "" },
+  "army.buyNow.what": { "en": "Get {army} ready now", "text": "" },
+  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "" },
+  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "" }
 }

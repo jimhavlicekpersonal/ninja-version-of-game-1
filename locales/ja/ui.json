@@ -421,7 +421,7 @@
   "lesson.walls": { "en": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.", "text": "石垣があると、襲撃者は攻撃を受けながら回り道をするか、壊して進むしかありません。落とし穴とまきびし原は、戦士が近づくまで隠れています。" },
   "lesson.research": { "en": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.", "text": "「軍」パネルの「研究」タブでは、戦士をずっと強くできます。よく訓練する戦士から始めましょう。" },
   "lesson.strategies": { "en": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.", "text": "何を連れて行くか迷ったら、「訓練」タブの「おすすめの軍」と「定番の戦法」を使いましょう。1回のタップで編成をまるごと訓練待ちに追加でき、それぞれ何に強いかも書いてあります。" },
-  "lesson.jade": { "en": "Short of Provisions? Gold buttons buy only what is missing with Jade, for one warrior, five, ten or a full Courtyard. Every purchase asks first, and waiting always works too.", "text": "兵糧が足りないときは、金色のボタンで足りない分だけを翡翠で購入できます。戦士1人、5人、10人、または陣屋いっぱいまで選べます。購入の前には必ず確認があり、待つこともいつでもできます。" },
+  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "", "old": "兵糧が足りないときは、金色のボタンで足りない分だけを翡翠で購入できます。戦士1人、5人、10人、または陣屋いっぱいまで選べます。購入の前には必ず確認があり、待つこともいつでもできます。" },
   "lesson.saveArmy": { "en": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.", "text": "気に入った編成が見つかったら、「軍」タブで「この軍を保存」をタップしましょう。次からは1回のタップで同じ編成を補充できます。" },
   "lesson.scout": { "en": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.", "text": "襲撃の前には必ず偵察報告を読みましょう。潜入口と、それぞれの進路を守る防衛設備が載っています。届く防衛設備が最も少ない所から攻め込みましょう。" },
   "lesson.abilities": { "en": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.", "text": "戦闘では、煙玉が戦士を隠します。煙の中にいる戦士は近くからしか撃たれません。破壊工作員は防衛設備を数秒間妨害します。まず妨害し、それから攻めましょう。" },
@@ -432,5 +432,9 @@
   "lesson.alliance": { "en": "Join an Alliance: allies send warriors who fight first in your next raid, and you can chat with them.", "text": "同盟に入りましょう。仲間が送ってくれた戦士は次の襲撃で最初に戦い、仲間とチャットもできます。" },
   "lesson.end": { "en": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.", "text": "今教えられるのはここまでです。回収し、強化し、襲撃して、一族を大きくしましょう。このレッスンは「設定」からもう一度受けられます。" },
   "lesson.end.button": { "en": "Finish", "text": "完了" },
-  "army.buyAll": { "en": "Buy all", "text": "まとめて購入" }
+  "army.buyAll": { "en": "Buy all", "text": "まとめて購入" },
+  "army.buyNow.title": { "en": "Buy warriors", "text": "" },
+  "army.buyNow.what": { "en": "Get {army} ready now", "text": "" },
+  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "" },
+  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "" }
 }

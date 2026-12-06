@@ -421,7 +421,7 @@
   "lesson.walls": { "en": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.", "text": "পাথরের দেয়াল হানাদারদের গোলাগুলির মধ্যে ঘুরে যেতে বা ভেঙে ঢুকতে বাধ্য করে। যোদ্ধারা কাছে না আসা পর্যন্ত শূলের গর্ত আর কাঁটা-লোহার মাঠ লুকিয়ে থাকে।" },
   "lesson.research": { "en": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.", "text": "বাহিনী প্যানেলের গবেষণা ট্যাব একজন যোদ্ধাকে চিরকালের জন্য শক্তিশালী করে। যাদের সবচেয়ে বেশি প্রশিক্ষণ দেন, তাদের দিয়ে শুরু করুন।" },
   "lesson.strategies": { "en": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.", "text": "কী নেবেন বুঝতে পারছেন না? প্রশিক্ষণ ট্যাবে আছে প্রস্তাবিত বাহিনী আর তৈরি কৌশল: এক ট্যাপে পুরো মিশ্রণ সারিতে যায়, আর প্রতিটি বলে দেয় কার বিরুদ্ধে সেটা ভালো।" },
-  "lesson.jade": { "en": "Short of Provisions? Gold buttons buy only what is missing with Jade, for one warrior, five, ten or a full Courtyard. Every purchase asks first, and waiting always works too.", "text": "রসদ কম? সোনালি বোতামগুলো জেড দিয়ে শুধু ঘাটতিটুকু কেনে, একজন, পাঁচজন, দশজন যোদ্ধা বা পুরো প্রাঙ্গণের জন্য। প্রতিটি কেনার আগে জিজ্ঞেস করা হয়, আর অপেক্ষা করলেও সবসময় চলে।" },
+  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "", "old": "রসদ কম? সোনালি বোতামগুলো জেড দিয়ে শুধু ঘাটতিটুকু কেনে, একজন, পাঁচজন, দশজন যোদ্ধা বা পুরো প্রাঙ্গণের জন্য। প্রতিটি কেনার আগে জিজ্ঞেস করা হয়, আর অপেক্ষা করলেও সবসময় চলে।" },
   "lesson.saveArmy": { "en": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.", "text": "পছন্দের মিশ্রণ পেয়েছেন? বাহিনী ট্যাবে এই বাহিনী সেভ করুন-এ ট্যাপ করুন। পরের বার এক ট্যাপে আবার ভরে নিন।" },
   "lesson.scout": { "en": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.", "text": "প্রতিটি হানার আগে খোঁজের রিপোর্ট পড়ুন: তাতে অনুপ্রবেশ বিন্দু আর প্রতিটি পথ পাহারা দেওয়া প্রতিরক্ষাগুলোর তালিকা থাকে। যেখানে সবচেয়ে কম প্রতিরক্ষা পৌঁছায়, সেখান দিয়ে ঢুকুন।" },
   "lesson.abilities": { "en": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.", "text": "যুদ্ধে ধোঁয়া বোমা আপনার যোদ্ধাদের লুকিয়ে রাখে: ধোঁয়ার ভেতরে তাদের শুধু কাছ থেকেই গুলি করা যায়। নাশকতাকারীরা কয়েক সেকেন্ডের জন্য একটি প্রতিরক্ষা অচল করে। আগে অচল করুন, তারপর আঘাত করুন।" },
@@ -432,5 +432,9 @@
   "lesson.alliance": { "en": "Join an Alliance: allies send warriors who fight first in your next raid, and you can chat with them.", "text": "একটি জোটে যোগ দিন: সঙ্গীরা যোদ্ধা পাঠায়, যারা আপনার পরের হানায় সবার আগে লড়ে, আর তাদের সঙ্গে চ্যাটও করতে পারবেন।" },
   "lesson.end": { "en": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.", "text": "এখনকার মতো এটুকুই শেখানোর ছিল। সংগ্রহ করুন, আপগ্রেড করুন, হানা দিন আর গোষ্ঠীকে বড় করুন। সেটিংস থেকে এই পাঠগুলো আবার চালাতে পারবেন।" },
   "lesson.end.button": { "en": "Finish", "text": "শেষ" },
-  "army.buyAll": { "en": "Buy all", "text": "সব কিনুন" }
+  "army.buyAll": { "en": "Buy all", "text": "সব কিনুন" },
+  "army.buyNow.title": { "en": "Buy warriors", "text": "" },
+  "army.buyNow.what": { "en": "Get {army} ready now", "text": "" },
+  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "" },
+  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "" }
 }

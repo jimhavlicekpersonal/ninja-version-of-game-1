@@ -421,7 +421,7 @@
   "lesson.walls": { "en": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.", "text": "የድንጋይ ግንቦች ወራሪዎች በተኩስ ውስጥ እንዲዞሩ ወይም ሰብረው እንዲያልፉ ያስገድዳሉ። የሹል ጉድጓዶችና የእሾህ ብረት ሜዳዎች ተዋጊዎች እስኪቀርቡ ድረስ ተደብቀው ይቆያሉ።" },
   "lesson.research": { "en": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.", "text": "በሠራዊት ፓነሉ ውስጥ፣ የምርምር ትር አንድን ተዋጊ በቋሚነት ያጠነክራል። በብዛት በሚያሠለጥኗቸው ተዋጊዎች ይጀምሩ።" },
   "lesson.strategies": { "en": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.", "text": "ምን ይዘው እንደሚሄዱ እርግጠኛ አይደሉም? የ«ያሠልጥኑ» ትር የሚመከር ሠራዊትና ዝግጁ ስልቶችን ያቀርባል፦ አንድ ንክኪ ሙሉ ድብልቅን ወረፋ ያስገባል፣ እያንዳንዱም በምን ላይ ጥሩ እንደሆነ ይናገራል።" },
-  "lesson.jade": { "en": "Short of Provisions? Gold buttons buy only what is missing with Jade, for one warrior, five, ten or a full Courtyard. Every purchase asks first, and waiting always works too.", "text": "ስንቅ አጥሮዎታል? የወርቅ ቁልፎች የጎደለውን ብቻ በጄድ ይገዛሉ፦ ለአንድ፣ ለአምስት ወይም ለአሥር ተዋጊዎች፣ አለያም ለሙሉ አደባባይ። እያንዳንዱ ግዢ መጀመሪያ ይጠይቃል፣ መጠበቅም ሁልጊዜ ይቻላል።" },
+  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "", "old": "ስንቅ አጥሮዎታል? የወርቅ ቁልፎች የጎደለውን ብቻ በጄድ ይገዛሉ፦ ለአንድ፣ ለአምስት ወይም ለአሥር ተዋጊዎች፣ አለያም ለሙሉ አደባባይ። እያንዳንዱ ግዢ መጀመሪያ ይጠይቃል፣ መጠበቅም ሁልጊዜ ይቻላል።" },
   "lesson.saveArmy": { "en": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.", "text": "የወደዱት ድብልቅ አገኙ? በሠራዊት ትር ላይ «ይህን ሠራዊት ያስቀምጡ»ን ይንኩ። በሚቀጥለው ጊዜ በአንድ ንክኪ እንደገና ይሙሉት።" },
   "lesson.scout": { "en": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.", "text": "ከእያንዳንዱ ወረራ በፊት የስለላ ሪፖርቱን ያንብቡ፦ የሰርጎ መግቢያ ነጥቦችንና እያንዳንዱን መንገድ የሚሸፍኑ መከላከያዎችን ይዘረዝራል። ጥቂት መከላከያዎች በሚደርሱበት በኩል ይግቡ።" },
   "lesson.abilities": { "en": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.", "text": "በውጊያ ላይ የጭስ ቦምብ ተዋጊዎችዎን ይደብቃል፦ በጭሱ ውስጥ ያሉትን ከቅርብ ብቻ መተኮስ ይቻላል። አሻጥረኞች አንድን መከላከያ ለጥቂት ሰከንዶች ያሽመደምዳሉ። መጀመሪያ ያሽመድምዱ፣ ከዚያ ይምቱ።" },
@@ -432,5 +432,9 @@
   "lesson.alliance": { "en": "Join an Alliance: allies send warriors who fight first in your next raid, and you can chat with them.", "text": "ኅብረት ይቀላቀሉ፦ አጋሮች በሚቀጥለው ወረራዎ መጀመሪያ የሚዋጉ ተዋጊዎችን ይልካሉ፣ ከእነሱ ጋርም መወያየት ይችላሉ።" },
   "lesson.end": { "en": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.", "text": "ለአሁን የማስተምረው ይህ ብቻ ነው። ይሰብስቡ፣ ያሻሽሉ፣ ይውረሩ፣ ጎሳዎንም ያሳድጉ። እነዚህን ትምህርቶች ከቅንብሮች እንደገና ማየት ይችላሉ።" },
   "lesson.end.button": { "en": "Finish", "text": "ይጨርሱ" },
-  "army.buyAll": { "en": "Buy all", "text": "ሁሉንም ይግዙ" }
+  "army.buyAll": { "en": "Buy all", "text": "ሁሉንም ይግዙ" },
+  "army.buyNow.title": { "en": "Buy warriors", "text": "" },
+  "army.buyNow.what": { "en": "Get {army} ready now", "text": "" },
+  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "" },
+  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "" }
 }

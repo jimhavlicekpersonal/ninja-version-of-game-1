@@ -421,7 +421,7 @@
   "lesson.walls": { "en": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.", "text": "돌담이 있으면 습격자는 공격을 받으며 돌아가거나 부수고 지나가야 해요. 가시 함정과 마름쇠 밭은 전사가 가까이 올 때까지 숨어 있어요." },
   "lesson.research": { "en": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.", "text": "군대 패널의 연구 탭에서 전사를 영구히 강하게 만들 수 있어요. 가장 많이 훈련하는 전사부터 시작하세요." },
   "lesson.strategies": { "en": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.", "text": "무엇을 데려갈지 모르겠다면 훈련 탭의 추천 군대와 준비된 전략을 써 보세요. 한 번 누르면 조합 전체가 대기열에 들어가고, 각각 무엇에 강한지도 적혀 있어요." },
-  "lesson.jade": { "en": "Short of Provisions? Gold buttons buy only what is missing with Jade, for one warrior, five, ten or a full Courtyard. Every purchase asks first, and waiting always works too.", "text": "군량이 부족한가요? 금색 버튼은 부족한 만큼만 비취로 사요. 전사 1명, 5명, 10명 또는 마당 전체를 채울 수 있어요. 구매할 때마다 먼저 확인하고, 기다리는 방법도 언제나 있어요." },
+  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "", "old": "군량이 부족한가요? 금색 버튼은 부족한 만큼만 비취로 사요. 전사 1명, 5명, 10명 또는 마당 전체를 채울 수 있어요. 구매할 때마다 먼저 확인하고, 기다리는 방법도 언제나 있어요." },
   "lesson.saveArmy": { "en": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.", "text": "마음에 드는 조합을 찾았나요? 군대 탭에서 이 군대 저장을 누르세요. 다음에는 한 번만 누르면 다시 채워져요." },
   "lesson.scout": { "en": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.", "text": "습격하기 전에는 꼭 정찰 보고서를 읽으세요. 침투 지점과 각 경로를 지키는 방어 시설이 나와 있어요. 닿는 방어 시설이 가장 적은 곳으로 들어가세요." },
   "lesson.abilities": { "en": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.", "text": "전투에서 연막탄은 전사를 숨겨 줘요. 연막 안에 있으면 가까이에서만 맞을 수 있어요. 교란병은 방어 시설 하나를 몇 초 동안 멈춰요. 먼저 교란하고 그다음 공격하세요." },
@@ -432,5 +432,9 @@
   "lesson.alliance": { "en": "Join an Alliance: allies send warriors who fight first in your next raid, and you can chat with them.", "text": "동맹에 가입하세요. 동맹원이 보낸 전사가 다음 습격에서 가장 먼저 싸우고, 동맹원과 대화도 할 수 있어요." },
   "lesson.end": { "en": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.", "text": "지금 가르쳐 줄 수 있는 건 여기까지예요. 수집하고, 업그레이드하고, 습격하며 가문을 키우세요. 이 수업은 설정에서 다시 볼 수 있어요." },
   "lesson.end.button": { "en": "Finish", "text": "마치기" },
-  "army.buyAll": { "en": "Buy all", "text": "모두 구매" }
+  "army.buyAll": { "en": "Buy all", "text": "모두 구매" },
+  "army.buyNow.title": { "en": "Buy warriors", "text": "" },
+  "army.buyNow.what": { "en": "Get {army} ready now", "text": "" },
+  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "" },
+  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "" }
 }

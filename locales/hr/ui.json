@@ -421,7 +421,7 @@
   "lesson.walls": { "en": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.", "text": "Zbog Kamenih zidova napadači moraju obilaziti ili se probijati pod vatrom. Jame sa šiljcima i Polja čavlića ostaju skriveni dok im se ratnici ne približe." },
   "lesson.research": { "en": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.", "text": "Na ploči Vojska kartica Istraživanje trajno jača ratnika. Počni s ratnicima koje najčešće obučavaš." },
   "lesson.strategies": { "en": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.", "text": "Ne znaš koga povesti? Kartica Obuči nudi Predloženu vojsku i Gotove strategije: jedan dodir stavlja u red cijeli sastav, a svaka kaže protiv čega je dobra." },
-  "lesson.jade": { "en": "Short of Provisions? Gold buttons buy only what is missing with Jade, for one warrior, five, ten or a full Courtyard. Every purchase asks first, and waiting always works too.", "text": "Nedostaje ti Namirnica? Zlatni gumbi žadom kupuju samo ono što nedostaje, za jednog ratnika, pet, deset ili cijelo Dvorište. Svaka kupnja najprije pita, a čekanje uvijek također pomaže." },
+  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "", "old": "Nedostaje ti Namirnica? Zlatni gumbi žadom kupuju samo ono što nedostaje, za jednog ratnika, pet, deset ili cijelo Dvorište. Svaka kupnja najprije pita, a čekanje uvijek također pomaže." },
   "lesson.saveArmy": { "en": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.", "text": "Imaš sastav koji ti se sviđa? Na kartici Vojska dodirni Spremi ovu vojsku. Sljedeći put ga popuniš jednim dodirom." },
   "lesson.scout": { "en": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.", "text": "Prije svakog prepada pročitaj izvještaj izviđanja: navodi točke infiltracije i obrane koje pokrivaju svaki put. Uđi ondje kamo doseže najmanje obrana." },
   "lesson.abilities": { "en": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.", "text": "U bitci Dimna bomba skriva tvoje ratnike: u dimu ih se može pogoditi samo izbliza. Saboteri na nekoliko sekundi onesposobe obranu. Prvo onesposobi, zatim udari." },
@@ -432,5 +432,9 @@
   "lesson.alliance": { "en": "Join an Alliance: allies send warriors who fight first in your next raid, and you can chat with them.", "text": "Pridruži se Savezu: saveznici šalju ratnike koji se prvi bore u tvom sljedećem prepadu, a s njima možeš i razgovarati." },
   "lesson.end": { "en": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.", "text": "To je zasad sve što te mogu naučiti. Prikupljaj, nadograđuj, izvodi prepade i razvijaj svoj klan. Ove lekcije možeš ponovno pokrenuti u Postavkama." },
   "lesson.end.button": { "en": "Finish", "text": "Završi" },
-  "army.buyAll": { "en": "Buy all", "text": "Kupi sve" }
+  "army.buyAll": { "en": "Buy all", "text": "Kupi sve" },
+  "army.buyNow.title": { "en": "Buy warriors", "text": "" },
+  "army.buyNow.what": { "en": "Get {army} ready now", "text": "" },
+  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "" },
+  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "" }
 }

@@ -20,8 +20,8 @@ import { heroFor } from '../../gameplay/sim/heroes';
 import { missingFor } from '../../gameplay/sim/resources';
 import { RESOURCE_KINDS, type ResourceKind } from '../../gameplay/sim/types';
 import { troopUnlock, trainingSpeed } from '../../gameplay/sim/army';
-import { armyView, researchRow, researchTopUp, trainRow, type ArmyView, type BuildState, type QueueStack, type TrainRow } from '../../gameplay/sim/armyView';
-import { dismissPreview, hallLevel, lastAttackArmy, lodgeTroops, practiceArmy, researchSkipQuote, topUpQuote } from '../../gameplay/sim/village';
+import { armyBuy, armyView, researchRow, researchTopUp, trainRow, type ArmyView, type BuildState, type QueueStack, type TrainRow } from '../../gameplay/sim/armyView';
+import { buyWarriorsQuote, dismissPreview, hallLevel, lastAttackArmy, lodgeTroops, practiceArmy, researchSkipQuote, topUpQuote, type BuyWarriorsQuote } from '../../gameplay/sim/village';
 import { costChips, RES_LABEL } from './chips';
 import { refusalText } from './refusalText';
 import { clear, h, icon } from './dom';
@@ -152,14 +152,15 @@ export class ArmyUi {
       (scope.options[0] as HTMLOptionElement).textContent = i18nText("ui.unlocked_a4d304f69f", { arg1: scopeCount });
       const rows = troops.map((t) => {
         const row = trainRow(v, t, now, gd);
-        const sig = JSON.stringify([t, row.quote.ok, !row.quote.ok && row.quote.message, row.quote.quote, row.fill, row.ahead, v.state.resources.dew >= (row.quote.quote?.cost.dew ?? 0), row.topUp, row.topUps]);
+        const sig = JSON.stringify([t, row.quote.ok, !row.quote.ok && row.quote.message, row.quote.quote, row.fill, row.ahead, v.state.resources.dew >= (row.quote.quote?.cost.dew ?? 0), row.buys.map((b) => [b.count, b.moonstones])]);
         return { t, row, sig };
       });
       // A one-tap army that fills the camps from warriors trainable now (sim/suggest.ts).
       const suggestion = ready ? suggestedArmy(v.state, gd) : {};
       // Prebuilt strategies (sim/suggest.ts `STRATEGIES`): named mixes from the warriors trainable now, folded by default.
       const strategies = ready ? availableStrategies(v.state, gd) : [];
-      const sig = JSON.stringify(['train', v.dojo, v.camp, rows.map((r) => r.sig), ready, suggestion, strategies, scopeCount >= 5]);
+      const price = (army: Record<string, number>) => { const q = armyBuy(v, army, now, gd); return q ? [q.count, q.moonstones] : null; };
+      const sig = JSON.stringify(['train', v.dojo, v.camp, rows.map((r) => r.sig), ready, suggestion, strategies, scopeCount >= 5, price(suggestion), strategies.map((st) => price(st.army))]);
       if (sig === paneSig) return;
       paneSig = sig;
       const list: HTMLElement[] = rows.map(({ t, row, sig: cardSig }) => {
@@ -175,8 +176,8 @@ export class ArmyUi {
       pane.replaceChildren(
         ...[
           !ready ? this.setupCard(v) : null,
-          Object.values(suggestion).some((n) => n > 0) ? this.refillRow(i18nText("ui.suggested_army_5963c5c4f7"), suggestion, draw) : null,
-          strategies.length ? this.strategiesBox(strategies, draw) : null,
+          Object.values(suggestion).some((n) => n > 0) ? this.refillRow(i18nText("ui.suggested_army_5963c5c4f7"), suggestion, draw, undefined, undefined, 'suggested', v) : null,
+          strategies.length ? this.strategiesBox(strategies, draw, v) : null,
           // Filters only once there is something to filter (re-audit design item 4: 5 tiers and 10 roles for 2 warriors).
           v.dojo === 'ready' && scopeCount >= 5 ? filters : null,
           speed > 1 ? h('p', { class: 'muted small dojo-speed' }, i18nText("ui.your_training_dojo_trains_faster_than__0f817a20eb", { arg1: speed })) : null,
@@ -188,7 +189,7 @@ export class ArmyUi {
 
     const drawArmyPane = (v: ArmyView) => {
       const s = v.state;
-      const sig = JSON.stringify(['army', s.army, v.freeHousing, v.waitingNeeds, lodgeTroops(s), v.stacks.map((st) => [st.troop, st.status, st.count, st.lastIndex, st.endsAt]), s.armyPresets, lastAttackArmy(s)]);
+      const sig = JSON.stringify(['army', s.resources.dew, s.army, v.freeHousing, v.waitingNeeds, lodgeTroops(s), v.stacks.map((st) => [st.troop, st.status, st.count, st.lastIndex, st.endsAt]), s.armyPresets, lastAttackArmy(s)]);
       if (sig === paneSig) return;
       paneSig = sig;
       pane.replaceChildren(this.armyPane(v, redraw));
@@ -349,26 +350,14 @@ export class ArmyUi {
         this.d.onPractice(practiceArmy(c.state, t, gd));
       }, i18nText("ui.practice_battle_with_a_squad_of_nothin_bcdcdb0816", { arg1: def.name }));
     }
-    // Below the row, full width, so a stray tap on +1 or Fill never lands on a purchase. Jade can buy a small batch
-    // (+1, +5, +10: `row.topUps`) or the full Fill (`row.topUp`); each one asks first.
-    const buy = (count: number, moonstones: number, missing: TrainRow['topUps'][number]['missing'], label: string) => {
-      const what = i18nText("ui.the_missing_and_queue_5af8353596", { arg1: missingText(missing), arg2: count, arg3: def.name });
-      const b = h('button', { class: 'btn gold buy', type: 'button', 'data-id': `buy-train-${count}`, title: i18nText("ui.buy_a95681848f", { arg1: what }) }, label, h('span', { class: 'chip' }, icon(icons.moonstones), String(moonstones)));
-      b.addEventListener('click', () => {
-        const action = { type: 'train', troop: t, count } as const;
-        const price = topUpQuote(c.state, action, c.now(), gd)?.moonstones ?? moonstones;
-        void this.d.econ.spendMoonstones(i18nText("ui.buy_missing_provisions_afac263163"), i18nText("ui.buy_a95681848f", { arg1: what }), price, () => c.dispatch({ type: 'topUp', then: action }).ok).then(draw);
-      });
-      return b;
-    };
-    const tu = row.topUp;
-    if (row.topUps.length || tu) {
+    // Below the row, full width, so a stray tap on +1 or Fill never lands on a purchase. Jade buys warriors ready now
+    // (`row.buys`: +1, +5, +10 and as many as fit), whether or not Provisions are short; each one asks first.
+    if (row.buys.length) {
       buttons.append(
         h(
           'div',
           { class: 'army-buys' },
-          ...row.topUps.map((x) => buy(x.count, x.moonstones, x.missing, i18nText('army.buyCount', { n: x.count }))),
-          tu ? buy(tu.count, tu.moonstones, tu.missing, i18nText('army.buyAll')) : null,
+          ...row.buys.map((q) => this.buyButton(q, i18nText('army.buyCount', { n: q.count }), `buy-train-${q.count}`, draw)),
         ),
       );
     }
@@ -447,7 +436,7 @@ export class ArmyUi {
 
     wrap.append(h('h3', {}, i18nText("ui.refill_in_one_tap_25afd91239")));
     const lastArmy = lastAttackArmy(s);
-    if (lastArmy) wrap.append(this.refillRow(i18nText("ui.last_raid_64f8c08b89"), lastArmy, redraw));
+    if (lastArmy) wrap.append(this.refillRow(i18nText("ui.last_raid_64f8c08b89"), lastArmy, redraw, undefined, undefined, 'last', v));
     s.armyPresets.forEach((p) => {
       // The game creates these canonical default titles; custom titles stay literal.
       const name = /^Army [1-9]\d*$/.test(p.name) ? i18nMessage(p.name) : p.name;
@@ -462,7 +451,7 @@ export class ArmyUi {
           redraw();
         });
       });
-      wrap.append(this.refillRow(name, p.army, redraw, del));
+      wrap.append(this.refillRow(name, p.army, redraw, del, undefined, undefined, v));
     });
     const current: Record<string, number> = { ...s.army };
     for (const q of s.training) current[q.troop] = (current[q.troop] ?? 0) + 1;
@@ -509,7 +498,7 @@ export class ArmyUi {
   }
 
   /** The prebuilt strategies, folded under one line so the warrior list stays near the top (open state kept per device). */
-  private strategiesBox(list: { id: string; army: Record<string, number> }[], redraw: () => void): HTMLElement {
+  private strategiesBox(list: { id: string; army: Record<string, number> }[], redraw: () => void, v?: ArmyView): HTMLElement {
     const box = h('details', { class: 'strategies', 'data-id': 'strategies' }) as HTMLDetailsElement;
     try {
       box.open = localStorage.getItem('tk.strategiesOpen') === '1';
@@ -526,12 +515,37 @@ export class ArmyUi {
     box.append(
       h('summary', {}, t('strategy.title', { n: list.length })),
       h('p', { class: 'muted small' }, t('strategy.intro')),
-      ...list.map((st) => this.refillRow(t(`strategy.${st.id}.name`), st.army, redraw, undefined, t(`strategy.${st.id}.text`), st.id)),
+      ...list.map((st) => this.refillRow(t(`strategy.${st.id}.name`), st.army, redraw, undefined, t(`strategy.${st.id}.text`), `strategy-${st.id}`, v)),
     );
     return box;
   }
 
-  private refillRow(name: string, army: Record<string, number>, redraw: () => void, extra?: HTMLElement, note?: string, id?: string): HTMLElement {
+  /**
+   * A gold button that buys warriors ready now for one Jade price (`buyWarriors`): the training time and whatever
+   * Provisions are missing. The confirm names the warriors, the price and what leaves storage; the price is asked
+   * again at the tap, since the panel may be a second old.
+   */
+  private buyButton(shown: BuyWarriorsQuote, label: string, id: string, redraw: () => void): HTMLElement {
+    const { c, gd } = this;
+    const b = h('button', { class: 'btn gold buy', type: 'button', 'data-id': id, title: t('army.buyNow.what', { army: this.armyText(shown.army) }) }, label, h('span', { class: 'chip' }, icon(icons.moonstones), formatNumber(shown.moonstones)));
+    b.addEventListener('click', () => {
+      const fresh = buyWarriorsQuote(c.state, shown.army, c.now(), gd);
+      const q = fresh.ok ? fresh : shown;
+      const uses = RESOURCE_KINDS.filter((k) => q.fromStorage[k]).map((k) => i18nText("ui.message_14677cb26f", { arg1: formatNumber(q.fromStorage[k]!), arg2: RES_LABEL[k] }));
+      const run = () => {
+        const r = c.dispatch({ type: 'buyWarriors', army: q.army });
+        if (r.ok) this.d.kit.toast(t('army.buyNow.done', { n: q.count }), 'success');
+        return r.ok;
+      };
+      void this.d.econ.spendMoonstones(t('army.buyNow.title'), t('army.buyNow.what', { army: this.armyText(q.army) }), q.moonstones, run, uses.length ? t('army.buyNow.uses', { cost: i18nList(uses, 'conjunction') }) : undefined).then(redraw);
+    });
+    return b;
+  }
+
+  private refillRow(name: string, army: Record<string, number>, redraw: () => void, extra?: HTMLElement, note?: string, id?: string, v?: ArmyView): HTMLElement {
+    // The whole army for one Jade price, ready now: what is missing beside the warriors ready and in training.
+    const quote = v ? armyBuy(v, army, this.c.now(), this.gd) : null;
+    const buy = quote ? this.buyButton(quote, t('army.buyAll'), `buy-army-${id ?? 'saved'}`, redraw) : null;
     const go = h('button', { class: 'btn sky', type: 'button' }, i18nText("ui.train_e99c90db87"));
     go.addEventListener('click', () => {
       const r = this.c.dispatch({ type: 'trainArmy', army });
@@ -547,9 +561,9 @@ export class ArmyUi {
     });
     return h(
       'div',
-      { class: 'stack-row refill', 'data-id': id ? `strategy-${id}` : undefined },
+      { class: 'stack-row refill', 'data-id': id },
       h('div', { class: 'grow' }, h('b', {}, name), note ? h('div', { class: 'small strategy-note' }, note) : null, h('div', { class: 'muted small' }, this.armyText(army))),
-      h('span', { class: 'row' }, go, extra ?? null),
+      h('span', { class: 'row' }, go, buy, extra ?? null),
     );
   }
 

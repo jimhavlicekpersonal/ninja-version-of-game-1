@@ -421,7 +421,7 @@
   "lesson.walls": { "en": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.", "text": "Steinmurer tvinger plyndrere til å gå rundt eller bryte gjennom, under beskytning. Spydgroper og Fotangelfelt er skjult til krigere kommer nær." },
   "lesson.research": { "en": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.", "text": "I panelet Hær gjør fanen Forskning en kriger sterkere for godt. Start med krigerne du trener mest." },
   "lesson.strategies": { "en": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.", "text": "Usikker på hva du skal ta med? Fanen Tren tilbyr en Foreslått hær og Ferdige strategier: ett trykk setter en hel blanding i kø, og hver strategi sier hva den er god mot." },
-  "lesson.jade": { "en": "Short of Provisions? Gold buttons buy only what is missing with Jade, for one warrior, five, ten or a full Courtyard. Every purchase asks first, and waiting always works too.", "text": "For lite Proviant? Gullknapper kjøper bare det som mangler med Jade, for én kriger, fem, ti eller en full Troppsgård. Hvert kjøp spør først, og å vente fungerer alltid også." },
+  "lesson.jade": { "en": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.", "text": "", "old": "For lite Proviant? Gullknapper kjøper bare det som mangler med Jade, for én kriger, fem, ti eller en full Troppsgård. Hvert kjøp spør først, og å vente fungerer alltid også." },
   "lesson.saveArmy": { "en": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.", "text": "Funnet en blanding du liker? Trykk på Lagre denne hæren på fanen Hær. Neste gang fyller du den opp med ett trykk." },
   "lesson.scout": { "en": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.", "text": "Les speiderrapporten før hvert tokt: den viser Infiltrasjonspunktene og forsvarene som dekker hver vei. Gå inn der færrest forsvar rekker." },
   "lesson.abilities": { "en": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.", "text": "I kamp skjuler Røykbomben krigerne dine: inne i røyken kan de bare treffes på nært hold. Sabotører blokkerer et forsvar i noen sekunder. Blokker først, slå så til." },
@@ -432,5 +432,9 @@
   "lesson.alliance": { "en": "Join an Alliance: allies send warriors who fight first in your next raid, and you can chat with them.", "text": "Bli med i en Allianse: allierte sender krigere som kjemper først i ditt neste tokt, og du kan chatte med dem." },
   "lesson.end": { "en": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.", "text": "Det er alt jeg kan lære deg for nå. Samle inn, oppgrader, dra på tokt og la klanen din vokse. Du kan spille disse leksjonene på nytt fra Innstillinger." },
   "lesson.end.button": { "en": "Finish", "text": "Fullfør" },
-  "army.buyAll": { "en": "Buy all", "text": "Kjøp alle" }
+  "army.buyAll": { "en": "Buy all", "text": "Kjøp alle" },
+  "army.buyNow.title": { "en": "Buy warriors", "text": "" },
+  "army.buyNow.what": { "en": "Get {army} ready now", "text": "" },
+  "army.buyNow.uses": { "en": "This also uses {cost} from your storage.", "text": "" },
+  "army.buyNow.done": { "en": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}", "text": "" }
 }

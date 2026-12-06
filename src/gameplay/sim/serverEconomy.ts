@@ -103,6 +103,8 @@ export const PLAYER_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['ty
   'dismiss',
   'cancelTraining',
   'skipTraining',
+  // 2026-12-06: warriors bought ready with Jade (the top-up and Finish prices in one step).
+  'buyWarriors',
   'research',
   'cancelResearch',
   'skipResearch',

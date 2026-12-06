@@ -421,7 +421,7 @@
   "lesson.walls": "Stone Walls make raiders walk around or break through, under fire. Spike Pits and Caltrop Fields stay hidden until warriors step close.",
   "lesson.research": "In the Army panel, the Research tab makes a warrior stronger for good. Start with the warriors you train most.",
   "lesson.strategies": "Not sure what to bring? The Train tab offers a Suggested army and Prebuilt strategies: one tap queues a whole mix, and each says what it is good against.",
-  "lesson.jade": "Short of Provisions? Gold buttons buy only what is missing with Jade, for one warrior, five, ten or a full Courtyard. Every purchase asks first, and waiting always works too.",
+  "lesson.jade": "In a hurry? Gold buttons buy warriors with Jade, ready at once: one, five, ten, a full Courtyard or a whole suggested army. The price covers the training time and any Provisions you are missing. Every purchase asks first, and waiting always works too.",
   "lesson.saveArmy": "Found a mix you like? On the Army tab, tap Save this army. Next time, refill it with one tap.",
   "lesson.scout": "Before every raid, read the scout report: it lists the Infiltration Points and the defenses covering each path. Go in where the fewest defenses reach.",
   "lesson.abilities": "In battle, Smoke Bomb hides your warriors: inside the smoke they can only be shot from close up. Saboteurs jam a defense for a few seconds. Jam first, then strike.",
@@ -432,5 +432,9 @@
   "lesson.alliance": "Join an Alliance: allies send warriors who fight first in your next raid, and you can chat with them.",
   "lesson.end": "That is all I can teach for now. Collect, upgrade, raid and grow your clan. You can replay these lessons from Settings.",
   "lesson.end.button": "Finish",
-  "army.buyAll": "Buy all"
+  "army.buyAll": "Buy all",
+  "army.buyNow.title": "Buy warriors",
+  "army.buyNow.what": "Get {army} ready now",
+  "army.buyNow.uses": "This also uses {cost} from your storage.",
+  "army.buyNow.done": "{n, plural, one {# warrior is ready.} other {# warriors are ready.}}"
 }
