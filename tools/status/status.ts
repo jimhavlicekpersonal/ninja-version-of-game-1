@@ -15,6 +15,18 @@ import { MIN_PROTOCOL } from '../../server/core/identity';
 
 const ROOT = process.cwd();
 
+/**
+ * Blueprint REPO-10: rows that only grow as work lands (two branches that each add a test or a string would both be
+ * "current" yet conflict once merged). status.test.ts ignores their values; `npm run status` still refreshes them.
+ */
+export const ADDITIVE_ROWS = [
+  'Interface, boot and system strings keyed',
+  'Game data strings',
+  'Public/account page strings',
+  'Total translation catalog entries',
+  'Test files',
+];
+
 function countFiles(dir: string, test: (name: string) => boolean): number {
   let n = 0;
   for (const e of readdirSync(join(ROOT, dir), { withFileTypes: true })) {

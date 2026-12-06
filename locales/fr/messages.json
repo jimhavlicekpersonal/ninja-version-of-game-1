@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "Victoire" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "Victoire !" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "Village chargé !" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "Carte du village. Fais glisser pour regarder autour, pince ou fais défiler pour zoomer, touche un bâtiment pour le sélectionner. Chaque action se trouve aussi sur les boutons autour de la carte." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "Carte du village. Fais glisser pour regarder autour, pince ou fais défiler pour zoomer, touche un bâtiment pour le sélectionner." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "Village sur le serveur (bêta)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "Visiter la boutique" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} contre {arg2}" },

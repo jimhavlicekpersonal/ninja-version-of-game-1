@@ -215,14 +215,15 @@ export async function runStage(run: StageRun, def: StageDef, order: number): Pro
     const ask =
       `Write the decision record for the stage "${def.title}".\n\n${def.ask}\n\n${inputs}\n\n` +
       'Fill every field; an empty list is a valid answer where nothing applies. Keep each entry tight: the record is read by later stages, the owner and the build sessions.';
-    let { value, messages } = await completeJson(session, { ...request, messages: user(context, ask) });
+    const first = await completeJson(session, { ...request, messages: user(context, ask) });
+    let value = first.value;
     const problems = def.check?.(value, shared, run.decisions) ?? [];
     if (problems.length) {
       store.log(`  the record needs a fix: ${problems.join(' ')}`);
-      ({ value, messages } = await completeJson(session, {
+      ({ value } = await completeJson(session, {
         ...request,
         label: `${def.id}/${label}-fix`,
-        messages: [...messages, { role: 'user', content: `The record has these problems:\n- ${problems.join('\n- ')}\n\nSend the complete corrected record.` }],
+        messages: [...first.messages, { role: 'user', content: `The record has these problems:\n- ${problems.join('\n- ')}\n\nSend the complete corrected record.` }],
       }));
       const left = def.check?.(value, shared, run.decisions) ?? [];
       if (left.length) store.log(`  still open after the fix (carried into the skeleton for the owner): ${left.join(' ')}`);

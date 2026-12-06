@@ -84,7 +84,8 @@ const STEPS: Step[] = [
       ['.round-btn.ok', ...ARMY_BUILDINGS.filter((t) => !has(s, t)).map((t) => `.shop-card[data-type="${t}"]`), `.shop-tabs button[data-tab="${has(s, 'burrow_barracks') && has(s, 'army_camp') ? 'defense' : 'army'}"]`, '.round-btn.build'],
     done: (s) => ARMY_BUILDINGS.every((t) => has(s, t)),
   },
-  { id: 'train', text: () => t('tutorial.train'), targets: ['.troop-row .btn.primary', '.round-btn[data-id="army"]'], done: (s) => s.training.length > 0 || armySize(s) > 0 },
+  { id: 'train', text: () => t('tutorial.train'), // RUN-2: never ring a +1 that cannot be tapped yet (the Courtyard is still being built).
+    targets: ['.troop-row .btn.primary:not(:disabled)', '.round-btn[data-id="army"]'], done: (s) => s.training.length > 0 || armySize(s) > 0 },
   {
     id: 'finishTrain',
     text: (s, c) => {
@@ -195,6 +196,8 @@ export class Tutorial {
   private scrolledFor = -1;
   /** Chapter 2 progress (null: not started on this device). */
   private lessons: LessonProgress | null = loadLessons();
+  /** RUN-4: the skip question is open; further taps on Skip do nothing until it is answered. */
+  private asking = false;
 
   constructor(
     private readonly c: GameController,
@@ -234,6 +237,12 @@ export class Tutorial {
     this.timer = window.setInterval(() => this.tick(), 400);
   }
 
+  /** X-2: stops the 400 ms timer (tests, and whoever tears the HUD down); `start()` begins it again. */
+  stop(): void {
+    window.clearInterval(this.timer);
+    this.timer = 0;
+  }
+
   restart(): void {
     this.c.dispatch({ type: 'tutorial', step: 0, done: false });
     this.lessons = null;
@@ -268,7 +277,7 @@ export class Tutorial {
     }
     this.scrolledFor = -1;
     if (!this.phase) {
-      window.clearInterval(this.timer);
+      this.stop();
       this.bubble.hidden = true;
       this.ring.hidden = true;
       return;
@@ -296,14 +305,20 @@ export class Tutorial {
     const skip = h('button', { class: 'tut-skip corner', type: 'button', 'data-id': ph.lessons ? 'lessons-skip' : 'tutorial-skip' }, skipLabel);
     skip.addEventListener('click', () => {
       if (!this.ask) return this.go(steps.length);
-      void this.ask(skipLabel, ph.lessons ? t('lesson.skipAsk') : t('tutorial.skipAsk'), skipLabel).then((yes) => {
-        // Skipping the first chapter also skips the lessons that would follow it.
-        if (yes && !ph.lessons) {
-          this.lessons = { step: LESSONS.length, done: true };
-          storeLessons(this.lessons);
-        }
-        if (yes) this.go(steps.length);
-      });
+      if (this.asking) return;
+      this.asking = true;
+      void this.ask(skipLabel, ph.lessons ? t('lesson.skipAsk') : t('tutorial.skipAsk'), skipLabel)
+        .then((yes) => {
+          // Skipping the first chapter also skips the lessons that would follow it.
+          if (yes && !ph.lessons) {
+            this.lessons = { step: LESSONS.length, done: true };
+            storeLessons(this.lessons);
+          }
+          if (yes) this.go(steps.length);
+        })
+        .finally(() => {
+          this.asking = false;
+        });
     });
     const actions = h('div', { class: 'tut-actions' });
     if (step.button) {
@@ -332,6 +347,8 @@ export class Tutorial {
   }
 
   private tick(): void {
+    // X-2: a timer that outlives its page (a torn-down test environment) must not throw.
+    if (typeof document === 'undefined') return;
     const ph = this.phase;
     if (!ph) {
       this.bubble.hidden = true;

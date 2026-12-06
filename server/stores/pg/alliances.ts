@@ -2,6 +2,7 @@
 import type { Player, Grove, GroveSummaryRow, GroveMember, ChatRow, Report, Block, TroopRequest, Donation, RaidPairing, RaidAttack, RaidClaim } from '../types';
 import { num, toPlayer, toGrove, toSummary, toMember, toChat, toReport, toBlock, toRequest, toDonation, toPairing, toRaidAttack, toClaim, GROVE_SUMMARY } from './rows';
 import { PgBase, dbOf } from './base';
+import type { GroveListOptions } from '../types';
 
 export class PgAlliances extends PgBase {
   // names and friends (roadmap step 59)
@@ -19,9 +20,21 @@ export class PgAlliances extends PgBase {
     return r[0] ? toGrove(r[0]) : null;
   }
 
-  async listGroves(query: string, limit: number): Promise<GroveSummaryRow[]> {
-    const r = await this.rows(`${GROVE_SUMMARY} where ($1 = '' or position(lower($1) in lower(g.name)) > 0) group by g.id order by g.created_at limit $2`, [query.trim(), limit]);
+  async listGroves(query: string, limit: number, opts: GroveListOptions = {}): Promise<GroveSummaryRow[]> {
+    // API-4: filtered and ordered in the query, before the limit (it read the oldest rows and filtered after).
+    const r = await this.rows(
+      `${GROVE_SUMMARY} where ($1 = '' or position(lower($1) in lower(g.name)) > 0) group by g.id
+       having ($3::int is null or count(p.id) < $3) and ($4::bigint is null or coalesce(max(p.last_seen_at), 0) >= $4)
+       order by case when $5::float8 is null then 0 else abs(coalesce(avg(p.trophies), 0) - $5::float8) end,
+         case when $5::float8 is null then 0 else coalesce(max(p.last_seen_at), 0) end desc, g.created_at limit $2`,
+      [query.trim(), limit, opts.belowMembers ?? null, opts.activeSince ?? null, opts.trophies ?? null],
+    );
     return r.map(toSummary);
+  }
+
+  async groveSummary(id: string): Promise<GroveSummaryRow | null> {
+    const r = await this.rows(`${GROVE_SUMMARY} where g.id = $1 group by g.id`, [id]);
+    return r[0] ? toSummary(r[0]) : null;
   }
 
   async members(groveId: string): Promise<GroveMember[]> {
@@ -72,7 +85,8 @@ export class PgAlliances extends PgBase {
     return toChat(r[0]);
   }
 
-  async chatAfter(groveId: string, afterSeq: number, limit: number): Promise<ChatRow[]> {
+  async chatAfter(groveId: string, afterSeq: number, limit: number, from: 'newest' | 'oldest' = 'newest'): Promise<ChatRow[]> {
+    if (from === 'oldest') return (await this.rows('select * from grove_chat where grove_id = $1 and seq > $2 and not hidden order by seq limit $3', [groveId, afterSeq, limit])).map(toChat);
     const r = await this.rows('select * from grove_chat where grove_id = $1 and seq > $2 and not hidden order by seq desc limit $3', [groveId, afterSeq, limit]);
     return r.map(toChat).reverse();
   }
@@ -93,6 +107,11 @@ export class PgAlliances extends PgBase {
 
   async reports(status: 'open' | 'all', limit: number): Promise<Report[]> {
     return (await this.rows(`select * from reports where ($1 = 'all' or status = 'open') order by at limit $2`, [status, limit])).map(toReport);
+  }
+
+  async openReportCountBy(reporterId: string): Promise<number> {
+    const r = await this.rows("select count(*)::int as n from reports where reporter_id = $1 and status = 'open'", [reporterId]);
+    return Number(r[0]?.n ?? 0);
   }
 
   async getReport(id: string): Promise<Report | null> {

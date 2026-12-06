@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "胜利" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "胜利！" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "村庄已载入！" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "村庄地图。拖动查看四周，双指捏合或滚动缩放，点击建筑选中它。每项操作也都可以通过地图周围的按钮完成。" },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "村庄地图。拖动查看四周，双指捏合或滚动缩放，点击建筑选中它。" },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "服务器上的村庄（测试版）" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "前往商店" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} 对阵 {arg2}" },

@@ -21,13 +21,19 @@ const config: CapacitorConfig = {
   },
   android: {
     backgroundColor: '#1f2a36',
-    // The es2020 bundle needs optional chaining and `??` (Chrome 80). Capacitor's default gate is 60,
-    // so an Android 7 phone with WebView 51-79 opened a game that could not run (device F12); below
-    // this Capacitor shows its own "update Android System WebView" page instead.
-    minWebViewVersion: 80,
+    // The bundle needs Chrome 85 for its JavaScript (`replaceAll`, `?.`, `??`) and 88 for its CSS (`:is()`,
+    // `inset`, logical padding): blueprint NAT-5. Capacitor's default gate is 60, so an Android 7 phone with
+    // WebView 51-79 opened a game that could not run (device F12). The gate does nothing without
+    // `server.errorPath` (blueprint NAT-2): below 88 Capacitor loads public/webview-update.html instead.
+    minWebViewVersion: 88,
+  },
+  server: {
+    errorPath: 'webview-update.html',
   },
   plugins: {
     LocalNotifications: {
+      // Blueprint NAT-8: the game's status-bar mark (android/app/src/main/res/drawable), not the system "(i)".
+      smallIcon: 'ic_stat_kagemura',
       iconColor: '#c8402f',
     },
   },

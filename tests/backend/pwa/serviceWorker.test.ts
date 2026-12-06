@@ -238,14 +238,36 @@ describe('navigation', () => {
     expect(await caches.map.get('tk-b1')!.text('./')).toBe('b1:(shell)');
   });
 
-  it('a stalled page falls back to the cached shell after the deadline', async () => {
+  it('a stalled page that is not the game keeps waiting for the network, never turns into the game page (SOAK-2)', async () => {
     const caches = new FakeCacheStorage();
     await installed('b1', caches);
-    const sw = worker({ build: 'b1', files: FILES, caches, net: () => new Promise<Response>(() => undefined) });
-    const p = sw.request('./news.html', 'navigate');
-    expect(await within(p, NAV_TIMEOUT_MS - 1)).toBe('pending');
-    const res = await within(p, 1);
-    expect(await (res as Response).text()).toBe('b1:(shell)');
+    let answer: (r: Response) => void = () => undefined;
+    const sw = worker({ build: 'b1', files: FILES, caches, net: () => new Promise<Response>((r) => (answer = r)) });
+    const q = sw.request('./news.html', 'navigate');
+    expect(await within(q, NAV_TIMEOUT_MS * 3)).toBe('pending');
+    answer(new Response('slow news', { status: 200 }));
+    expect(await ((await within(q, 0)) as Response).text()).toBe('slow news');
+  });
+
+  it('an address that does not exist gets its own not-found answer, never the game page (SOAK-2)', async () => {
+    const caches = new FakeCacheStorage();
+    await installed('b1', caches);
+    const sw404 = worker({ build: 'b1', files: FILES, caches, net: async () => new Response('Not found', { status: 404 }) });
+    for (const page of ['./typo', './old/folder/', './index.htm']) {
+      const res = (await within(sw404.request(page, 'navigate'), 0)) as Response;
+      expect(res.status, page).toBe(404);
+      expect(await res.text(), page).toBe('Not found');
+    }
+    // Offline, a page that was never cached is a network error (the browser's own offline page), not the game.
+    const off = worker({
+      build: 'b1',
+      files: FILES,
+      caches,
+      net: async () => {
+        throw new TypeError('offline');
+      },
+    });
+    expect(((await within(off.request('./typo', 'navigate'), 0)) as Response).type).toBe('error');
   });
 
   it('with no cached shell a slow page is waited for, and offline it is a network error', async () => {

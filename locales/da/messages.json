@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "Sejr" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "Sejr!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "Landsbyen er indlæst!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "Landsbykort. Træk for at se dig omkring, knib eller rul for at zoome, tryk på en bygning for at vælge den. Hver handling findes også på knapperne rundt om kortet." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "Landsbykort. Træk for at se dig omkring, knib eller rul for at zoome, tryk på en bygning for at vælge den." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "Landsby på serveren (beta)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "Besøg butikken" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} mod {arg2}" },

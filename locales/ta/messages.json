@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "வெற்றி" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "வெற்றி!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "கிராமம் ஏற்றப்பட்டது!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "கிராம வரைபடம். சுற்றிப் பார்க்க இழுங்கள், பெரிதாக்கக் கிள்ளுங்கள் அல்லது உருட்டுங்கள், தேர்ந்தெடுக்கக் கட்டடத்தைத் தட்டுங்கள். ஒவ்வொரு செயலும் வரைபடத்தைச் சுற்றியுள்ள பொத்தான்களிலும் உள்ளது." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "கிராம வரைபடம். சுற்றிப் பார்க்க இழுங்கள், பெரிதாக்கக் கிள்ளுங்கள் அல்லது உருட்டுங்கள், தேர்ந்தெடுக்கக் கட்டடத்தைத் தட்டுங்கள்." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "சர்வரில் கிராமம் (பீட்டா)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "கடைக்குச் செல்" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} எதிர் {arg2}" },

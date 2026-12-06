@@ -2,7 +2,7 @@ import { messageText as ownedText, labelText } from '../ui/i18n';
 import { pointLabel, t } from '../ui/i18n';
 import { scaledPx } from './textScale';
 import Phaser from 'phaser';
-import { BODY_FONT, DISPLAY_FONT } from './fonts';
+import { BODY_FONT, canvasTextStyle, DISPLAY_FONT } from './fonts';
 import { queueArt } from './artManifest';
 import { drainEvents, type BattleSession } from '../../gameplay/control/battleSession';
 import { buildingDef } from '../../gameplay/sim/data';
@@ -635,7 +635,7 @@ export class BattleScene extends Phaser.Scene {
       this.entryGfx = this.add.graphics().setDepth(-3);
       this.entryLabels = entry.points.map(() =>
         this.add
-          .text(0, 0, '', { fontFamily: BODY_FONT, fontSize: scaledPx(15), fontStyle: 'bold', color: '#fff6c8', stroke: '#26303d', strokeThickness: 4, align: 'center', resolution: Math.max(2, this.renderScale) })
+          .text(0, 0, '', canvasTextStyle({ fontFamily: BODY_FONT, fontSize: scaledPx(15), fontStyle: 'bold', color: '#fff6c8', stroke: '#26303d', strokeThickness: 4, align: 'center', resolution: Math.max(2, this.renderScale) }))
           .setShadow(0, 2, 'rgba(15,20,30,0.45)', 3, true, true)
           .setOrigin(0.5, 1)
           .setDepth(OVER - 50),
@@ -970,7 +970,7 @@ export class BattleScene extends Phaser.Scene {
     const zoom = this.cam.userZoom;
     const shown = ownedText(text);
     const label = this.add
-      .text(x, y, shown, { fontFamily: BODY_FONT, fontSize: scaledPx(13), fontStyle: 'bold', color, stroke: '#26303d', strokeThickness: 4, resolution: Math.max(2, this.renderScale) })
+      .text(x, y, shown, canvasTextStyle({ fontFamily: BODY_FONT, fontSize: scaledPx(13), fontStyle: 'bold', color, stroke: '#26303d', strokeThickness: 4, resolution: Math.max(2, this.renderScale) }))
       .setShadow(0, 2, 'rgba(15,20,30,0.45)', 3, true, true)
       .setOrigin(0.5, 1)
       .setScale(1 / zoom)
@@ -1024,13 +1024,16 @@ export class BattleScene extends Phaser.Scene {
     const s = 1 / zoom;
     const style = { stroke: '#26303d', resolution: Math.max(2, this.renderScale) };
     const top = y - 54 - size * 8;
+    // The labels are worked out first: the tall-script check (LOC-1) reads each label call up to its style.
+    const shoutText = t(`chain.tier${chainTier(n)}`);
+    const countText = `×${fmtNumber(n)}`;
     const shout = this.add
-      .text(x, top, t(`chain.tier${chainTier(n)}`), { ...style, fontFamily: BODY_FONT, fontStyle: 'bold', fontSize: scaledPx(13 + chainTier(n)), color: feel.color, strokeThickness: 4 })
+      .text(x, top, shoutText, canvasTextStyle({ ...style, fontFamily: BODY_FONT, fontStyle: 'bold', fontSize: scaledPx(13 + chainTier(n)), color: feel.color, strokeThickness: 4 }))
       .setShadow(0, 2, 'rgba(15,20,30,0.45)', 3, true, true)
       .setOrigin(0.5, 1)
       .setDepth(OVER + 1);
     const count = this.add
-      .text(x, top - (shout.height - 4) / zoom, `×${fmtNumber(n)}`, { ...style, fontFamily: DISPLAY_FONT, fontSize: scaledPx(feel.sizePx), color: feel.color, strokeThickness: Math.round(feel.sizePx / 5) })
+      .text(x, top - (shout.height - 4) / zoom, countText, canvasTextStyle({ ...style, fontFamily: DISPLAY_FONT, fontSize: scaledPx(feel.sizePx), color: feel.color, strokeThickness: Math.round(feel.sizePx / 5) }))
       .setShadow(0, 3, 'rgba(15,20,30,0.5)', 4, true, true)
       .setOrigin(0.5, 1)
       .setDepth(OVER + 1);

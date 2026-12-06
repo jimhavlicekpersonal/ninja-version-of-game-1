@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "ניצחון" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "ניצחון!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "הכפר נטען!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "מפת הכפר. גררו כדי להסתכל מסביב, צבטו או גללו כדי לשנות זום, הקישו על מבנה כדי לבחור אותו. כל פעולה זמינה גם בכפתורים מסביב למפה." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "מפת הכפר. גררו כדי להסתכל מסביב, צבטו או גללו כדי לשנות זום, הקישו על מבנה כדי לבחור אותו." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "כפר בשרת (בטא)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "ביקור בחנות" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} נגד {arg2}" },

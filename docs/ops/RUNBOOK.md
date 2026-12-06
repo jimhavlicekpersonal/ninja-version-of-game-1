@@ -26,6 +26,8 @@ The Node event loop stalls (a CPU-heavy request on the main thread). Re-simulati
 
 ## redisdown
 
+Fires when Redis calls fail (`tk_redis_errors_total`, by use) in every 5-minute window for 5 minutes, or the breaker flag `tk_redis_up` reads 0 throughout (blueprint DB-5: the flag alone missed a hung Redis and quiet hours).
+
 Redis is unreachable. The server degrades (per-instance rate limits, leaderboard from the database, locks from tickets), so play continues. Restore Redis; with `REDIS_REQUIRED=1`, `/readyz` fails and instances leave the load balancer: unset it during the outage if needed.
 
 ## databasepoolsaturated
@@ -75,3 +77,11 @@ No production purchase credited for 6 hours while the game is busy. Check `/v1/h
 ## resimbusy
 
 Battle reports are refused with `503 busy`: the re-simulation queue is full. Scale instances or raise `RESIM_WORKERS` (cores − 1 by default); check `tk_resim_ms` for a slow battle type. Games retry, so no report is lost, but players wait.
+
+## accountdeletionfailing
+
+An account deletion rolled back (`tk_account_deletions_total{result="error"}`). Find the error in the log (`DELETE /v1/me`, the staff deletion or the `dormant-accounts` job). A statement timeout means a deletion statement no longer finds its rows by index: check `tests/backend/server/deletion-indexes.test.ts` with `TEST_DATABASE_URL`, and EXPLAIN the statements of `deletePlayer` on the live database. In-game deletions must be retried once fixed. Deletion is a store and GDPR requirement: treat it as urgent.
+
+## accountdeletionslow
+
+Account deletions are getting slow (p95 of `tk_account_deletion_ms` above 2.5 s for an hour; each statement has 30 s before the statement timeout). Check that retention runs (finished wars, pairings and their rows are pruned, blueprint DB-9), that migration 0050's indexes are valid (`select indexrelid::regclass from pg_index where not indisvalid`), and EXPLAIN the `deletePlayer` statements.

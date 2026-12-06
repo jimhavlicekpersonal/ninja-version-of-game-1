@@ -50,7 +50,6 @@ const ALLOWED = new Set<string>([
   'server/core/japanBalance.ts#JP_STOREFRONTS',
   'server/core/villageReplay.ts#resourceDiff',
   'server/migrate.ts#NO_TRANSACTION_HEADER',
-  'server/payments/apple.ts#APPLE_ROOT_CA_G3_SHA256',
   'server/payments/google.ts#tokenId',
   'server/push/push.ts#ApnsTransport',
   'server/push/push.ts#FcmTransport',

@@ -14,7 +14,7 @@
  */
 import { readFileSync } from 'node:fs';
 import type { ConnectionOptions } from 'node:tls';
-import { AppleVerifier } from './payments/apple';
+import { APPLE_ROOT_CA_G3_SHA256, AppleVerifier } from './payments/apple';
 import { parseCidrs } from './rateLimit';
 import { GoogleVerifier, type Fetch, type ServiceAccount } from './payments/google';
 import { parseUnder13Mode } from '../src/backend/net/compliance';
@@ -202,6 +202,14 @@ export function checkConfig(env: Record<string, string | undefined>): { deploy: 
     if (!env.SENTRY_DSN) warnings.push('SENTRY_DSN is not set: server errors are only in the log.');
     if (!env.METRICS_TOKEN) warnings.push('METRICS_TOKEN is not set: there is no /metrics for alerts.');
     else if (env.METRICS_TOKEN.length < 24) errors.push('METRICS_TOKEN must be at least 24 characters in production (it is guessed like a staff token).');
+  }
+  // Blueprint audit 2026-11-27 (REPO-11): a root other than Apple's lets anyone holding that root's key (the test
+  // fixtures' key is in the repository) sign receipts the server credits.
+  const roots = list(env.APPLE_ROOT_CA_SHA256).map((x) => x.replace(/[^0-9a-f]/gi, '').toLowerCase());
+  if (roots.some((r) => r !== APPLE_ROOT_CA_G3_SHA256)) {
+    const why = "APPLE_ROOT_CA_SHA256 names a root other than Apple Root CA - G3: receipts signed under it are credited (the repository's test root key is public).";
+    if (deploy === 'production') errors.push(`${why} Remove it in production.`);
+    else warnings.push(`${why} Use it only on test servers that never hold real players.`);
   }
   if (deploy !== 'production' && env.TRUST_PROXY === 'true') warnings.push('TRUST_PROXY=true lets any client pick its IP address; set the hop count (e.g. "1") instead.');
   for (const [name, check] of [

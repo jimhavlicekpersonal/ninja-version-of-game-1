@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "Victorie" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "Victorie!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "Sat încărcat!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "Harta satului. Trage ca să privești în jur, apropie degetele sau derulează pentru zoom, atinge o clădire ca s-o selectezi. Fiecare acțiune e și pe butoanele din jurul hărții." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "Harta satului. Trage ca să privești în jur, apropie degetele sau derulează pentru zoom, atinge o clădire ca s-o selectezi." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "Sat pe server (beta)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "Vizitează magazinul" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} vs {arg2}" },

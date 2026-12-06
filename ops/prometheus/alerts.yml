@@ -40,8 +40,10 @@ groups:
           runbook_url: 'https://github.com/jimhavlicekpersonal/ninja-version-of-game-1/blob/main/docs/ops/RUNBOOK.md#eventloopblocked'
           summary: 'The event loop is blocked for >250 ms at p99: battle re-simulation needs the worker pool (roadmap step 57) or more instances.'
 
+      # Blueprint DB-5: the breaker flag alone reads 1 most of the time with light traffic or a Redis that accepts
+      # connections and never answers; failed Redis calls in every 5-minute window catch those.
       - alert: RedisDown
-        expr: min(tk_redis_up) == 0
+        expr: sum(rate(tk_redis_errors_total[5m])) > 0 or min(tk_redis_up) == 0
         for: 5m
         labels: { severity: warn, team: server }
         annotations:
@@ -111,7 +113,8 @@ groups:
 
       # Backend A18: retention stopped (every run failing, or no instance holding the job).
       - alert: RetentionStalled
-        expr: sum(increase(tk_retention_runs_total[26h])) == 0
+        # Blueprint DB-5: `or vector(0)` so no series at all (every run failing since a restart) also counts as zero.
+        expr: (sum(increase(tk_retention_runs_total[26h])) or vector(0)) == 0
         for: 2h
         labels: { severity: warn, team: server }
         annotations:
@@ -137,7 +140,8 @@ groups:
 
       # Beast Mode OPS-07: purchases stopped while players are active (a store key expired, a verifier failing).
       - alert: PurchasesStalled
-        expr: sum(increase(tk_purchases_total{environment="Production"}[6h])) == 0 and sum(rate(tk_http_requests_total[30m])) > 5
+        # Blueprint DB-5: `or vector(0)`: purchases failing since the last restart leave no series.
+        expr: (sum(increase(tk_purchases_total{environment="Production"}[6h])) or vector(0)) == 0 and sum(rate(tk_http_requests_total[30m])) > 5
         for: 1h
         labels: { severity: page, team: server }
         annotations:
@@ -152,3 +156,20 @@ groups:
         annotations:
           runbook_url: 'https://github.com/jimhavlicekpersonal/ninja-version-of-game-1/blob/main/docs/ops/RUNBOOK.md#resimbusy'
           summary: 'Battle reports are refused with 503 busy: the re-simulation workers are saturated (scale instances or RESIM_WORKERS).'
+
+      # Blueprint DB-1: account deletion failing (statement timeout, a lock) breaks a store and legal requirement.
+      - alert: AccountDeletionFailing
+        expr: sum(increase(tk_account_deletions_total{result="error"}[1h])) > 0
+        labels: { severity: page, team: server }
+        annotations:
+          runbook_url: 'https://github.com/jimhavlicekpersonal/ninja-version-of-game-1/blob/main/docs/ops/RUNBOOK.md#accountdeletionfailing'
+          summary: 'An account deletion failed and rolled back in the last hour (players, staff or the dormant job): deletion is an App Store, Google Play and GDPR requirement.'
+
+      # Blueprint DB-1: deletions getting slower (a missing index, a table that is never pruned).
+      - alert: AccountDeletionSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(tk_account_deletion_ms_bucket[6h]))) > 2500
+        for: 1h
+        labels: { severity: warn, team: server }
+        annotations:
+          runbook_url: 'https://github.com/jimhavlicekpersonal/ninja-version-of-game-1/blob/main/docs/ops/RUNBOOK.md#accountdeletionslow'
+          summary: '95% of account deletions take longer than 2.5 s: the deletion is heading for the 30 s statement timeout (EXPLAIN the deletePlayer statements).'

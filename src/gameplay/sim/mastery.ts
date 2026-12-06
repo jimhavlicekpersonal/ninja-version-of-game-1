@@ -9,6 +9,7 @@
  * on). The bonus reaches a battle only through `BattleSetup.mastery`, which `battleLoadout` fills only while the
  * feature is on, so a live battle never carries it (no rules change). Donated warriors and the hero earn none.
  */
+import { isTroopId } from './data';
 import { battleMasteryXp, masteryBonus, masteryLevelFor } from './progression';
 import type { GameData, VillageState } from './types';
 import type { BattleResult, BattleSetup } from './battle/types';
@@ -27,7 +28,7 @@ export function masteryBonuses(state: VillageState, data: GameData): Record<stri
   const out: Record<string, number> = {};
   if (!masteryOn(data)) return out;
   for (const t of Object.keys(state.mastery ?? {})) {
-    if (!data.troops[t]) continue;
+    if (!isTroopId(data, t)) continue;
     const bonus = Math.round(masteryBonus(masteryLevelOf(state, t)) * 10000) / 10000;
     if (bonus > 0) out[t] = bonus;
   }

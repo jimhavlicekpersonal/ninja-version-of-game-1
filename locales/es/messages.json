@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "Victoria" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "¡Victoria!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "¡Aldea cargada!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "Mapa de la aldea. Arrastra para mirar alrededor, pellizca o desplaza para acercar y toca un edificio para seleccionarlo. Todas las acciones también están en los botones alrededor del mapa." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "Mapa de la aldea. Arrastra para mirar alrededor, pellizca o desplaza para acercar y toca un edificio para seleccionarlo." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "Aldea en el servidor (beta)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "Visitar la tienda" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} contra {arg2}" },

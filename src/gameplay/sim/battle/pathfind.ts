@@ -93,15 +93,46 @@ const DIRS: [number, number, number][] = [
  * Path from the tile under (sx, sy) to any free tile within `range` of `target`.
  * Returns tile indices to walk through (excluding the start), or null if unreachable.
  */
+let searches = 0;
+
+/** Is any tile the search would accept as its goal on the map (the same test as in `findPath`)? */
+function hasGoalTile(grid: PathGrid, target: Rect, goalDist: number, ignoreHedges: boolean): boolean {
+  const n = grid.size;
+  // A tile centre (x + 0.5) within goalDist of the rect lies in this box; the box is clamped to the map.
+  const x0 = Math.max(0, Math.floor(target.x - goalDist - 1));
+  const y0 = Math.max(0, Math.floor(target.y - goalDist - 1));
+  const x1 = Math.min(n - 1, Math.ceil(target.x + target.w + goalDist + 1));
+  const y1 = Math.min(n - 1, Math.ceil(target.y + target.h + goalDist + 1));
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const cell = grid.cells[y * n + x];
+      const standable = cell === 0 || (ignoreHedges && cell === HEDGE);
+      if (standable && distToRect(x + 0.5, y + 0.5, target) <= goalDist) return true;
+    }
+  }
+  return false;
+}
+
+/** Whole-map searches run so far in this process (a cost probe for tests; never read by the battle). */
+export function pathSearchCount(): number {
+  return searches;
+}
+
 export function findPath(grid: PathGrid, sx: number, sy: number, target: Rect, range: number, hedgeCost: number, ignoreHedges: boolean): number[] | null {
   const n = grid.size;
+  const goalDist = range + 0.25;
+  // FUZ-2 (blueprint 2026-11-27): the search can only end on a standable tile within reach of the target. When no
+  // such tile exists at all (walls touching the building all round), the answer is null from every start, so it is
+  // given without searching. The whole-map search used to run every tick for every warrior on that target, up to
+  // ~870x the battle's CPU. Exactly the same answer, so no battle plays differently (no SIM_RULES change).
+  if (!hasGoalTile(grid, target, goalDist, ignoreHedges)) return null;
+  searches++;
   const start = Math.floor(sy) * n + Math.floor(sx);
   const total = n * n;
   const g = new Int32Array(total).fill(-1);
   const came = new Int32Array(total).fill(-1);
   const closed = new Uint8Array(total);
   const heap = new Heap();
-  const goalDist = range + 0.25;
   const h = (i: number) => {
     const d = distToRect((i % n) + 0.5, Math.floor(i / n) + 0.5, target) - goalDist;
     return d > 0 ? Math.floor(d * 10) : 0;

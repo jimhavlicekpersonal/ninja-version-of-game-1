@@ -169,6 +169,23 @@ for (const lang of LANGS) {
         return out;
       });
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `${lang}-${w}x${hgt}-squad.png`) });
+      // RUN-1 (blueprint 2026-11-27): the "End the battle?" dialog sits above the squad strip; a hit test at the centre
+      // of each of its buttons lands on that button. Closed again with its X so the raid goes on.
+      await page.locator('[data-id="battle-end"]').tap();
+      await page.waitForTimeout(400);
+      squadProblems.push(...(await page.evaluate(() => {
+        const out = [];
+        const dlg = [...document.querySelectorAll('#battle-hud .modal-backdrop:not(.out) .modal')].pop();
+        if (!dlg) return [{ problem: 'End-battle dialog did not open' }];
+        for (const b of dlg.querySelectorAll('button')) {
+          const q = b.getBoundingClientRect();
+          const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+          if (!hit || !(hit === b || b.contains(hit))) out.push({ problem: `End-battle dialog button "${(b.textContent || b.getAttribute('aria-label') || '').trim()}" covered by ${hit ? hit.tagName.toLowerCase() + '.' + [...hit.classList].join('.') : 'nothing'}` });
+        }
+        return out;
+      })));
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(400);
       await page.locator('[data-id="squad-together"]').tap();
       const ring = await page.evaluate(() => {
         const sc = window.tk.game.scene.getScene('battle');

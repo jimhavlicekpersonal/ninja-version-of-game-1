@@ -131,11 +131,15 @@
     var missing = [];
     var s = d && d.createElement ? d.createElement('script') : null;
     if (!s || !('noModule' in s)) missing.push('JavaScript modules');
+    // Blueprint NAT-2: the built page's CSP has no 'unsafe-eval', so the eval probe below can never fire there.
+    // String.prototype.replaceAll came after `?.`/`??` in every engine (Chrome 85, Safari 13.1, Firefox 77) and
+    // the bundle uses it, so its absence means the module cannot run. It is not polyfilled above.
+    if (typeof String.prototype.replaceAll !== 'function') missing.push('modern JavaScript');
     try {
       new Function('var a = { b: 1 }; return a?.b ?? 0;');
     } catch (e) {
       // Only a syntax error counts: a page policy that forbids eval must not lock players out.
-      if (e && e.name === 'SyntaxError') missing.push('modern JavaScript');
+      if (e && e.name === 'SyntaxError' && missing.indexOf('modern JavaScript') < 0) missing.push('modern JavaScript');
     }
     if (typeof Promise !== 'function' || typeof Map !== 'function' || typeof Set !== 'function' || typeof WeakMap !== 'function' || typeof Symbol !== 'function') missing.push('Promise, Map and Set');
     if (typeof w.requestAnimationFrame !== 'function') missing.push('animation frames');
@@ -328,34 +332,39 @@
         // A second failure in a row: the offline copy may be the broken part. Only when online, so
         // an offline player keeps the copy that may still work after a reboot.
         if (tries < 2 || w.navigator.onLine === false) return Promise.resolve();
-        var jobs = [];
-        if (w.navigator.serviceWorker && w.navigator.serviceWorker.getRegistrations) {
-          jobs.push(
-            w.navigator.serviceWorker.getRegistrations().then(function (regs) {
-              return Promise.all(
-                regs.map(function (r) {
-                  return r.unregister();
+        // SOAK-2 (blueprint 2026-11-27): only from the game's own page at the worker's scope root (the root or its
+        // index.html, any query). A mistyped or stale address must never delete the copy of a working game.
+        var bare = page.split('?')[0];
+        var ours = function (r) {
+          return !r.scope || bare === r.scope || bare === r.scope + 'index.html';
+        };
+        var dropCaches = function () {
+          if (!w.caches || !w.caches.keys) return Promise.resolve();
+          return w.caches.keys().then(function (keys) {
+            return Promise.all(
+              keys
+                .filter(function (k) {
+                  return k.indexOf('tk-') === 0;
                 })
-              );
-            })
-          );
-        }
-        if (w.caches && w.caches.keys) {
-          jobs.push(
-            w.caches.keys().then(function (keys) {
-              return Promise.all(
-                keys
-                  .filter(function (k) {
-                    return k.indexOf('tk-') === 0;
-                  })
-                  .map(function (k) {
-                    return w.caches.delete(k);
-                  })
-              );
-            })
-          );
-        }
-        return Promise.all(jobs).catch(function () {});
+                .map(function (k) {
+                  return w.caches.delete(k);
+                })
+            );
+          });
+        };
+        if (!w.navigator.serviceWorker || !w.navigator.serviceWorker.getRegistrations) return dropCaches().catch(function () {});
+        return w.navigator.serviceWorker
+          .getRegistrations()
+          .then(function (regs) {
+            var mine = regs.filter(ours);
+            if (regs.length && !mine.length) return;
+            return Promise.all(
+              mine.map(function (r) {
+                return r.unregister();
+              })
+            ).then(dropCaches);
+          })
+          .catch(function () {});
       };
       if (typeof Promise !== 'function' || typeof w.fetch !== 'function') return reload();
       var t = w.setTimeout(reload, 8000); // never hang on the retry itself

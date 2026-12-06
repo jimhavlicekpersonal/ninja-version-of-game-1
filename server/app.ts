@@ -32,6 +32,12 @@ export { nodeContext } from './nodeContext';
 
 export interface ServerOptions {
   repo: Repo;
+  /** Time to receive a request body on ordinary routes (API-5; default BODY_TIMEOUT_MS). Tests shorten it. */
+  bodyTimeoutMs?: number;
+  /** Largest idempotent answer stored whole (API-8; default IDEMPOTENT_ANSWER_MAX_BYTES). */
+  idempotentAnswerMaxBytes?: number;
+  /** Stored idempotent answers kept per caller (API-8; default IDEMPOTENT_ROWS_PER_SCOPE). */
+  idempotentRowsPerScope?: number;
   data: GameData;
   now?: () => number;
   corsOrigin?: string;
@@ -94,6 +100,25 @@ export const COMPRESS_MIN_BYTES = 1024;
 // HTTP tuning (quality Q20): named once, unchanged values.
 /** Browsers keep to HTTPS for a year once they saw it here (step 45). */
 const HSTS_MAX_AGE_S = 31_536_000;
+/**
+ * Blueprint audit 2026-11-27 (API-5): Fastify's defaults (0) replace Node's own request timeout, so a request
+ * with complete headers and a few body bytes was held forever. Node cuts any request not fully received in
+ * REQUEST_TIMEOUT_MS (the game's largest upload deadline) and any socket idle for CONNECTION_TIMEOUT_MS
+ * (above the 72 s keep-alive); a body on an ordinary route must arrive within BODY_TIMEOUT_MS, on the
+ * large-body routes (bases, battle reports, shared replays) within REQUEST_TIMEOUT_MS.
+ */
+const REQUEST_TIMEOUT_MS = 120_000;
+const CONNECTION_TIMEOUT_MS = 90_000;
+const BODY_TIMEOUT_MS = 30_000;
+/**
+ * Blueprint audit 2026-11-27 (API-8): an idempotent answer larger than this is kept as a marker only (a replay
+ * with the same key and body runs the route again, as every route that can answer this much is safe to repeat),
+ * and each caller keeps at most IDEMPOTENT_ROWS_PER_SCOPE stored answers (the oldest go first).
+ */
+const IDEMPOTENT_ANSWER_MAX_BYTES = 4096;
+const IDEMPOTENT_ROWS_PER_SCOPE = 300;
+/** Per-IP rules that also count per IPv6 /48 (SEC-15; blueprint audit 2026-11-27 API-6). */
+const WIDE_RULES: Partial<Record<keyof RateLimits, keyof RateLimits>> = { register: 'registerWide', deletionRequest: 'deletionRequestWide', complaint: 'complaintWide' };
 /** Longer Idempotency-Key headers are ignored (the write runs as without one). */
 const IDEMPOTENCY_KEY_MAX = 100;
 /** Each GET /readyz dependency must answer within this. */
@@ -128,7 +153,7 @@ export function clientRequestId(h: unknown): string | null {
 export function redactUrl(url: string): string {
   const q = url.indexOf('?');
   let path = q < 0 ? url : url.slice(0, q);
-  path = path.replace(/^(\/v1\/players\/code\/)[^/?#]+/i, '$1[redacted]');
+  path = path.replace(/^(\/v1\/players\/code\/|\/v1\/replays\/shared\/)[^/?#]+/i, '$1[redacted]');
   if (q < 0) return path;
   const params = url
     .slice(q + 1)
@@ -195,6 +220,11 @@ export function trustProxyOption(tp: boolean | number | string | undefined): boo
 export function buildServer(opts: ServerOptions): FastifyInstance & { core: ServerCore; metrics: PromMetrics } {
   const now = opts.now ?? (() => Date.now());
   const metrics = opts.metrics ?? new PromMetrics();
+  // Blueprint DB-5: counters that alerts compare with zero exist from boot. A counter that never moved since a restart
+  // has no series, and `sum(...) == 0` over no series never fires (RetentionStalled, PurchasesStalled).
+  metrics.count('tk_retention_runs_total', {}, 0);
+  for (const store of ['apple', 'google']) metrics.count('tk_purchases_total', { store, environment: 'Production' }, 0);
+  for (const result of ['ok', 'error']) metrics.count('tk_account_deletions_total', { result }, 0);
   const level = opts.logger === true ? 'info' : opts.logger || null;
   // Small bodies by default; base uploads and battle reports raise it per route.
   // (trustProxy is cast only to keep Fastify's overloads on the HTTP/1 server type; any of its forms works.)
@@ -209,6 +239,8 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
         }
       : false,
     bodyLimit: BODY_LIMITS.default,
+    requestTimeout: REQUEST_TIMEOUT_MS,
+    connectionTimeout: CONNECTION_TIMEOUT_MS,
     trustProxy: trustProxyOption(opts.trustProxy) as boolean,
     // Backend A33: the server always makes its own request id (a client cannot forge or collide log lines);
     // a caller's own x-request-id is echoed back as x-client-request-id and logged beside it.
@@ -228,6 +260,29 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
   const core: ServerCore = createCore(ctx);
   const app = Object.assign(fastify, { core, metrics });
   const started = Date.now();
+
+  // API-5: a body that stops arriving is cut (the socket closes) after the route's body time. Armed only for a
+  // request that announces a body, and cleared when it ends or the answer goes, so keep-alive is untouched.
+  const bodyTimers = new WeakMap<FastifyRequest, NodeJS.Timeout>();
+  app.addHook('preParsing', async (req, _reply, payload) => {
+    if (!req.headers['content-length'] && !req.headers['transfer-encoding']) return payload;
+    const large = (req.routeOptions?.bodyLimit ?? BODY_LIMITS.default) > BODY_LIMITS.default;
+    const ms = large ? REQUEST_TIMEOUT_MS : (opts.bodyTimeoutMs ?? BODY_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      req.log.warn({ route: req.routeOptions?.url, ms }, 'request body too slow: connection closed');
+      req.raw.socket?.destroy();
+    }, ms);
+    timer.unref();
+    bodyTimers.set(req, timer);
+    const done = () => clearTimeout(timer);
+    payload.on('end', done);
+    payload.on('close', done);
+    payload.on('error', done);
+    return payload;
+  });
+  const clearBodyTimer = async (req: FastifyRequest) => clearTimeout(bodyTimers.get(req));
+  app.addHook('onResponse', clearBodyTimer);
+  app.addHook('onRequestAbort', clearBodyTimer);
 
   // Beast Mode SAV-06 (hello feature `gzip-requests`): a gzip request body is inflated before parsing. The body
   // limit applies to what comes out (no zip bomb), and the bytes received are what the content length counts.
@@ -258,6 +313,9 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
     reply.header('Access-Control-Max-Age', '86400');
     reply.header('Access-Control-Expose-Headers', 'retry-after, x-request-id, x-client-request-id');
     reply.header('x-request-id', req.id);
+    // Blueprint audit 2026-11-27 (API-11): no content sniffing anywhere; API answers (account data) never cached.
+    reply.header('X-Content-Type-Options', 'nosniff');
+    if (routedPath(req).startsWith('/v1/')) reply.header('Cache-Control', 'no-store');
     const clientId = clientRequestId(req.headers['x-request-id']);
     if (clientId) {
       reply.header('x-client-request-id', clientId);
@@ -309,7 +367,8 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
       const { file: _file, ...rest } = body as Record<string, unknown>;
       body = { ...rest, $refetch: 'village' };
     }
-    await opts.repo.putIdempotent(id.scope, id.key, reply.statusCode, body, now(), fingerprints.get(req) ?? null);
+    if (body !== null && JSON.stringify(body).length > (opts.idempotentAnswerMaxBytes ?? IDEMPOTENT_ANSWER_MAX_BYTES)) body = { $refetch: 'answer' };
+    await opts.repo.putIdempotent(id.scope, id.key, reply.statusCode, body, now(), fingerprints.get(req) ?? null, opts.idempotentRowsPerScope ?? IDEMPOTENT_ROWS_PER_SCOPE);
     return payload;
   });
 
@@ -363,12 +422,16 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
     }
     const rules = (req.routeOptions?.config as RateConfig | undefined)?.rate;
     for (const rule of rules === undefined ? [] : Array.isArray(rules) ? rules : [rules]) {
-      d = await limiter.hit(rule, rule === 'register' || rule === 'deletionRequest' || rule === 'villageImport' || rule === 'stats' || rule === 'nonce' || rule === 'complaint' ? ip : who, t);
+      // Blueprint audit 2026-11-27 (API-9): a token that is not a player's (made up, revoked, suspended) gets no
+      // bucket of its own on a route rule: it counts against the address, as a caller without a token does.
+      const routeWho = who.startsWith('p:') ? who : ip;
+      d = await limiter.hit(rule, rule === 'register' || rule === 'deletionRequest' || rule === 'villageImport' || rule === 'stats' || rule === 'nonce' || rule === 'complaint' ? ip : routeWho, t);
       if (!d.ok) return tooMany(reply, d, rule === 'battle' ? 'rate.battle' : rule === 'lookup' || rule === 'lookupDay' ? 'rate.lookup' : 'rate.other', rule);
-      // Beast Mode SEC-15: registrations from IPv6 also count against their /48.
-      if (rule === 'register' && isIP(req.ip.replace(/^::ffff:/, '')) === 6) {
-        d = await limiter.hit('registerWide', `ip48:${ipKey48(req.ip)}`, t);
-        if (!d.ok) return tooMany(reply, d, 'rate.other', 'registerWide');
+      // Beast Mode SEC-15: registrations from IPv6 also count against their /48 (API-6: so do the no-sign-in forms).
+      const wide = WIDE_RULES[rule];
+      if (wide && isIP(req.ip.replace(/^::ffff:/, '')) === 6) {
+        d = await limiter.hit(wide, `ip48:${ipKey48(req.ip)}`, t);
+        if (!d.ok) return tooMany(reply, d, 'rate.other', wide);
       }
     }
   });
@@ -410,6 +473,8 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
       const err = bodyFor('idempotency_mismatch', 'request.idempotency_mismatch');
       return reply.code(422).send(err);
     }
+    // API-8: a large answer was not kept: the route runs again (and its new answer is not stored over the marker).
+    if (seen.body && typeof seen.body === 'object' && (seen.body as Record<string, unknown>).$refetch === 'answer') return;
     reply.header('idempotent-replay', 'true');
     let replay = seen.body;
     if (replay && typeof replay === 'object' && (replay as Record<string, unknown>).$refetch === 'village') {
@@ -471,7 +536,7 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
     metrics.count('tk_errors_total', { code: status >= 500 ? 'server_error' : 'bad_request' });
     if (status >= 500) {
       req.log.error(err);
-      opts.sentry?.capture(err, { tags: { route: req.routeOptions?.url ?? 'unmatched' }, request: { method: req.method, url: req.url } });
+      opts.sentry?.capture(err, { tags: { route: req.routeOptions?.url ?? 'unmatched' }, request: { method: req.method, url: redactUrl(req.url) } });
     }
     // Malformed JSON, oversized bodies and the like; details only for client errors.
     // Malformed requests keep Fastify's English and no code (the game shows its own fallback).

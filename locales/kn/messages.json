@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "ಜಯ" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "ಜಯ!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "ಗ್ರಾಮ ಲೋಡ್ ಆಯಿತು!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "ಗ್ರಾಮದ ನಕ್ಷೆ. ಸುತ್ತ ನೋಡಲು ಎಳೆಯಿರಿ, ಜೂಮ್ ಮಾಡಲು ಪಿಂಚ್ ಅಥವಾ ಸ್ಕ್ರೋಲ್ ಮಾಡಿ, ಆಯ್ಕೆಮಾಡಲು ಕಟ್ಟಡವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ. ಪ್ರತಿ ಕ್ರಿಯೆಯೂ ನಕ್ಷೆಯ ಸುತ್ತಲಿನ ಬಟನ್‌ಗಳಲ್ಲೂ ಇದೆ." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "ಗ್ರಾಮದ ನಕ್ಷೆ. ಸುತ್ತ ನೋಡಲು ಎಳೆಯಿರಿ, ಜೂಮ್ ಮಾಡಲು ಪಿಂಚ್ ಅಥವಾ ಸ್ಕ್ರೋಲ್ ಮಾಡಿ, ಆಯ್ಕೆಮಾಡಲು ಕಟ್ಟಡವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "ಸರ್ವರ್‌ನಲ್ಲಿ ಗ್ರಾಮ (ಬೀಟಾ)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "ಸ್ಟೋರ್‌ಗೆ ಭೇಟಿ ನೀಡಿ" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} vs {arg2}" },

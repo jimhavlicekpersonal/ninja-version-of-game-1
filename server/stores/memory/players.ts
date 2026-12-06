@@ -341,7 +341,9 @@ export class MemoryPlayers extends MemoryBase implements PlayerStore {
     for (const n of this.noticeRows) if (n.playerId === playerId && set.has(n.id)) n.read = true;
   }
   async deletionRequests(status: 'open' | 'all', limit: number): Promise<DeletionRequest[]> {
-    return this.deletionRows.filter((r) => status === 'all' || r.status === 'open').slice(0, limit).map(clone);
+    // Blueprint audit 2026-11-27 (API-6): verified open requests first, then oldest first.
+    const rank = (r: DeletionRequest) => (r.status === 'open' && r.verified ? 0 : 1);
+    return this.deletionRows.filter((r) => status === 'all' || r.status === 'open').map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).slice(0, limit).map((x) => clone(x.r));
   }
   async getDeletionRequest(id: string): Promise<DeletionRequest | null> {
     const r = this.deletionRows.find((x) => x.id === id);

@@ -49,6 +49,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Blueprint NAT-8: server pushes (Firebase) use the game's status-bar mark and colour. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_kagemura" />
     </application>
 
     <!-- Permissions -->

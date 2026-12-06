@@ -46,9 +46,10 @@ on:
         type: string
         default: ''
 
+# Blueprint REPO-5: only the image job may push packages.
 permissions:
   contents: read
-  packages: write
+  packages: read
 
 concurrency:
   group: server-release-${{ github.event.inputs.target || 'staging' }}
@@ -101,6 +102,9 @@ jobs:
     needs: test
     if: github.event.inputs.image_tag == '' || github.event.inputs.image_tag == null
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:

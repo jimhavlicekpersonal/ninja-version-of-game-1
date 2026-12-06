@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "വിജയം" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "വിജയം!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "ഗ്രാമം ലോഡ് ചെയ്തു!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "ഗ്രാമ മാപ്പ്. ചുറ്റും നോക്കാൻ വലിക്കുക, സൂം ചെയ്യാൻ പിഞ്ച് ചെയ്യുകയോ സ്ക്രോൾ ചെയ്യുകയോ ചെയ്യുക, തിരഞ്ഞെടുക്കാൻ ഒരു കെട്ടിടത്തിൽ ടാപ്പ് ചെയ്യുക. എല്ലാ പ്രവർത്തനങ്ങളും മാപ്പിനു ചുറ്റുമുള്ള ബട്ടണുകളിലുമുണ്ട്." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "ഗ്രാമ മാപ്പ്. ചുറ്റും നോക്കാൻ വലിക്കുക, സൂം ചെയ്യാൻ പിഞ്ച് ചെയ്യുകയോ സ്ക്രോൾ ചെയ്യുകയോ ചെയ്യുക, തിരഞ്ഞെടുക്കാൻ ഒരു കെട്ടിടത്തിൽ ടാപ്പ് ചെയ്യുക." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "സെർവറിലെ ഗ്രാമം (ബീറ്റ)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "സ്റ്റോർ സന്ദർശിക്കുക" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} × {arg2}" },

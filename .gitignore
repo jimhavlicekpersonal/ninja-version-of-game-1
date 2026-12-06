@@ -16,3 +16,18 @@ docs/store/screenshots/
 # Redis writes these into the working directory during local test runs (report section 5 step 10).
 *.rdb
 appendonly*
+
+# Blueprint 2026-11-27 REPO-7: secret files the project's tools and guides create (docs/SHIPPING.md).
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.jks
+*.keystore
+keystore.properties
+android/app/google-services.json
+ios/App/App/GoogleService-Info.plist
+backups/
+*.dump
+*.dump.enc

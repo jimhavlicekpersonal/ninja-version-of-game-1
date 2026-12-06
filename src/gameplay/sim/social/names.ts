@@ -82,6 +82,7 @@ const EMOJI = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/u;
 // eslint-disable-next-line no-misleading-character-class -- single code points are wanted here
 const EMOJI_PART = /[\u{FE0F}\u{20E3}\u{1F3FB}-\u{1F3FF}]/u;
 const IGNORABLE = /\p{Default_Ignorable_Code_Point}/u;
+const FORMAT = /\p{Cf}/u;
 const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Bopomofo}\p{Script=Hangul}\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{30A0}-\u{30FF}\u{31F0}-\u{31FF}\u{3000}-\u{303F}]/u;
 
 function scriptOf(ch: string): string | null {
@@ -163,6 +164,30 @@ export function sanitizeName(raw: unknown, maxWidth = NAME_MAX_WIDTH): string {
   // Truncation may remove the letter after a spelling joiner.
   const finalChars = Array.from(out.trim().normalize('NFC'));
   return finalChars.filter((c, i) => (c !== ZWJ && c !== ZWNJ) || keep(finalChars, i)).join('');
+}
+
+/**
+ * Chat text without what can disguise it (blueprint audit 2026-11-27, API-2): direction overrides and
+ * isolates (U+202A-202E, U+2066-2069), zero-width, tag and other format or default-ignorable characters
+ * are removed, except ZWJ/ZWNJ between letters of scripts that spell with them (and inside emoji
+ * sequences) and emoji presentation selectors; combining marks are capped at MAX_MARKS per base
+ * character, as in names. Nothing else changes (chat keeps its punctuation, symbols and spacing).
+ */
+export function sanitizeChatText(raw: string): string {
+  const chars = Array.from(String(raw ?? '').normalize('NFC'));
+  const kept = chars.filter((c, i) => {
+    if (c === ZWJ || c === ZWNJ || c === '\uFE0E' || c === '\uFE0F') return keep(chars, i);
+    return !FORMAT.test(c) && !IGNORABLE.test(c);
+  });
+  // A joiner can end up next to a removed character: check again on the result.
+  const again = kept;
+  const joined = again.filter((c, i) => (c !== ZWJ && c !== ZWNJ) || keep(again, i)).join('');
+  let marks = 0;
+  return Array.from(joined.normalize('NFD')).filter((c) => {
+    if (MARK.test(c) && !EMOJI_PART.test(c) && c !== '\uFE0E') return ++marks <= MAX_MARKS;
+    marks = 0;
+    return true;
+  }).join('').normalize('NFC');
 }
 
 /** The scripts a name's letters and non-ASCII digits use. */

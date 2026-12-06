@@ -31,6 +31,10 @@ on:
         options: [staging, production]
         default: staging
 
+# Blueprint REPO-5: the token can read the code and nothing else.
+permissions:
+  contents: read
+
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
@@ -104,13 +108,16 @@ jobs:
     env:
       DEPLOY_TARGET: ${{ github.event.inputs.target || 'production' }}
       APP_ID: ${{ vars.APP_ID }}
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    # Blueprint REPO-5: the upload key and its passwords reach only the step that signs (and the presence check
+    # below); npm ci, the tests and the build never see them.
     steps:
       - name: Upload key present?
         id: key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -131,7 +138,8 @@ jobs:
           APP_ID: ${{ vars.APP_ID }}
           ALLOW_LEGACY_APP_ID: ${{ vars.ALLOW_LEGACY_APP_ID }}
           VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          # Presence only (blueprint REPO-5): the tool checks that it is set, never the key itself.
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && 'set' || '' }}
           VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
@@ -224,11 +232,6 @@ jobs:
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
       - if: steps.key.outputs.ready == 'true'
         run: npx cap sync android
-      - name: Install the upload key
-        if: steps.key.outputs.ready == 'true'
-        run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
-          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
       - name: Version
         if: steps.key.outputs.ready == 'true'
         env:
@@ -254,7 +257,14 @@ jobs:
       - name: Build signed release AAB
         if: steps.key.outputs.ready == 'true'
         working-directory: android
-        run: ./gradlew bundleRelease --no-daemon
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks" ./gradlew bundleRelease --no-daemon
       - name: Check the signature
         if: steps.key.outputs.ready == 'true'
         run: |

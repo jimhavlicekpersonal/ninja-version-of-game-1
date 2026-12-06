@@ -1,10 +1,15 @@
 // @vitest-environment happy-dom
 /** P6-15 (UIS-09): the HUD and the tutorial built for real on a GameController (happy-dom). */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Tutorial } from '../../../src/presentation/ui/tutorial';
 import { buildHud } from './harness';
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
+// X-2 (blueprint 2026-11-27): every tutorial made here is stopped, so its 400 ms timer never fires after the page is gone.
+const tutorials: Tutorial[] = [];
+afterEach(() => {
+  for (const t of tutorials.splice(0)) t.stop();
+});
 const dialogs = () => [...document.querySelectorAll('.modal-backdrop')].filter((d) => !d.classList.contains('out'));
 
 describe('the HUD on a real controller (P6-15)', () => {
@@ -43,6 +48,7 @@ describe('the tutorial on a real controller (P6-15)', () => {
   it('shows each of its nine steps', async () => {
     const { controller, analytics } = await buildHud();
     const tut = new Tutorial(controller, analytics, document.body);
+    tutorials.push(tut);
     for (let step = 0; step < 9; step++) {
       controller.dispatch({ type: 'tutorial', step, done: false });
       tut.start();
@@ -62,6 +68,7 @@ describe('skipping the tutorial asks first (P6-09)', () => {
       asked.push(title);
       return answers.shift()!;
     });
+    tutorials.push(tut);
     controller.dispatch({ type: 'tutorial', step: 2, done: false });
     tut.start();
     const skip = () => (document.querySelector('[data-id="tutorial-skip"]') as HTMLButtonElement).click();

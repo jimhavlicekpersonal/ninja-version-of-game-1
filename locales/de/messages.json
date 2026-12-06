@@ -1573,7 +1573,7 @@
   "ui.victory_2e9b5a0c4e": { "en": "Victory", "text": "Sieg" },
   "ui.victory_d32cecd931": { "en": "Victory!", "text": "Sieg!" },
   "ui.village_loaded_251aab2ab8": { "en": "Village loaded!", "text": "Dorf geladen!" },
-  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it. Every action is also on the buttons around the map.", "text": "Dorfkarte. Zum Umsehen ziehen, zum Zoomen mit zwei Fingern ziehen oder scrollen, zum Auswählen auf ein Gebäude tippen. Jede Aktion gibt es auch auf den Buttons rund um die Karte." },
+  "ui.village_map_drag_to_look_around_pinch__2599974c91": { "en": "Village map. Drag to look around, pinch or scroll to zoom, tap a building to select it.", "text": "Dorfkarte. Zum Umsehen ziehen, zum Zoomen mit zwei Fingern ziehen oder scrollen, zum Auswählen auf ein Gebäude tippen." },
   "ui.village_on_the_server_beta_b06787518d": { "en": "Village on the server (beta)", "text": "Dorf auf dem Server (Beta)" },
   "ui.visit_the_store_f4a400762a": { "en": "Visit the store", "text": "Shop besuchen" },
   "ui.vs_2d68ca8191": { "en": "{arg1} vs {arg2}", "text": "{arg1} gegen {arg2}" },

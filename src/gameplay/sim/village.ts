@@ -8,7 +8,7 @@ import { armyHousing, armyReadyAt, armyValue, takeFromArmy, barracksLevel, finis
 import { runBattle, SIM_RULES, SIM_RULES_COMPATIBLE } from './battle/battle';
 import type { BattleRecord, BattleResult, BattleSetup, Deployment } from './battle/types';
 import { MS_PER_SECOND } from './clock';
-import { buildingDef, levelDef, maxDefinedLevel, troopLevel } from './data';
+import { buildingDef, isBuildingType, isTroopId, levelDef, maxDefinedLevel, troopLevel } from './data';
 import { mixSeed } from './rng';
 import { leagueFor, lossTrophies, rollSeasons, seasonOf, winTrophies, type SeasonReward } from './ranks';
 import { emptyResearch, finishResearch, researchQuote, startResearch, troopLevelOf } from './research';
@@ -37,6 +37,7 @@ import type { Building, BuildingLimit, BuildingType, Cost, GameData, LeagueDef, 
 import { normalizeTemper, sameTemper, temperable, temperDef, validTemper } from './battle/temper';
 import { cappedCarry, carriedLoot, contractFor, contractMultiplier, raidCarry, trainableRoles, validStake } from './carry';
 import { RESOURCE_KINDS } from './types';
+import { validateVillage } from './save';
 import { bandChangeAllowed, isAgeBand, type AgeBand } from './age';
 
 // ---------- Commands ----------
@@ -333,7 +334,7 @@ export function createNewVillage(now: number, data: GameData): VillageState {
   // Report section 5 step 8 (art F13): a new village opened on a bare plateau with two buildings. A few
   // lanterns, planters and a rock garden frame the Keep (decor: movable, never in battle).
   for (const d of data.economy.startingDecor ?? []) {
-    if (!data.buildings[d.type] || !canPlace(state, data, d.type, d.x, d.y).ok) continue;
+    if (!isBuildingType(data, d.type) || !canPlace(state, data, d.type, d.x, d.y).ok) continue;
     state.buildings.push({ id: `b${state.nextId++}`, type: d.type, level: 1, x: d.x, y: d.y, upgrade: null, collector: null });
   }
   scatterObstacles(state, data);
@@ -584,7 +585,7 @@ function inProvisions(cost: Cost): Cost {
 /** Can a new building of this type be bought right now (ignoring where it goes)? */
 export function placeQuote(state: VillageState, data: GameData, type: BuildingType, now: number, pay: PayWith = 'acorns'): QuoteResult {
   const s = advance(state, now, data).state;
-  const def = data.buildings[type];
+  const def = isBuildingType(data, type) ? data.buildings[type] : undefined;
   if (!def || !def.inShop) return fail('NOT_AVAILABLE', 'That building is not available.');
   const first = def.levels[0];
   const have = countOfType(s, type);
@@ -654,14 +655,74 @@ export function upgradeQuote(state: VillageState, id: string, data: GameData, no
  * mutates the input. Timers that ended before `now` are finished first.
  */
 export function applyCommand(state: VillageState, cmd: Command, now: number, data: GameData): CommandResult {
+  // FUZ-6 (blueprint 2026-11-27): a malformed command is refused here, before any handler reads it. Only a modified
+  // game sends one (the server's replay caught the throws, the game did not). The message is an existing one, so
+  // no new text: the refusal is never expected in a real game.
+  if (!commandShapeOk(cmd)) return fail('NOT_AVAILABLE', 'That item is not available.');
   const settled = advance(state, now, data);
   const s = settled.state;
   const moonBefore = s.resources.moonstones;
-  const r = runCommand(s, cmd, now, data);
+  const r = runCommand(s, cmd, now, data) as CommandResult | undefined;
+  if (!r) return fail('NOT_AVAILABLE', 'That item is not available.');
   if (!r.ok) return r;
   afterCommand(r.state, r.events, cmd, moonBefore, now, data);
+  // FUZ-1 (blueprint 2026-11-27): a command never turns a sound village into one that would not load. One NaN in the
+  // army used to switch off the camps' limit for the rest of a server batch. A village that was already damaged
+  // before this command is left to the load-time repair (it is checked only when the result fails).
+  if (validateVillage(r.state, data).length && !validateVillage(s, data).length) return fail('NOT_AVAILABLE', 'That item is not available.');
   return r;
 }
+
+const STRING_FIELDS = ['troop', 'id', 'buildingType', 'skin', 'name', 'text', 'transactionId', 'productId', 'requestId', 'playerId', 'trigger', 'kind', 'track'] as const;
+const NUMBER_FIELDS = ['count', 'index', 'tier', 'x', 'y', 'week', 'step', 'target', 'trophies', 'shieldUntil', 'minutes', 'entropy', 'xp'] as const;
+const OBJECT_FIELDS = ['army', 'then', 'record', 'resources', 'temper'] as const;
+/** Fields a handler reads without a default (it threw when they were missing). */
+const REQUIRED_FIELDS: Partial<Record<string, readonly string[]>> = {
+  place: ['buildingType', 'x', 'y'],
+  move: ['id', 'x', 'y'],
+  train: ['troop'],
+  trainArmy: ['army'],
+  saveArmyPreset: ['name', 'army'],
+  dismiss: ['troop', 'count'],
+  research: ['troop'],
+  topUp: ['then'],
+  battleEnd: ['record'],
+  trialEnd: ['record'],
+  bountyEnd: ['record'],
+  rematchEnd: ['record'],
+  drillEnd: ['record'],
+  groveBattleEnd: ['record'],
+  abandonBattle: ['record'],
+  applyDefense: ['record'],
+};
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The command's fields have the types its handlers read (FUZ-6). It does not check values: the handlers do. */
+function commandShapeOk(cmd: unknown, nested = false): boolean {
+  if (!isObj(cmd)) return false;
+  if (!nested && (typeof cmd.type !== 'string' || !cmd.type)) return false;
+  for (const f of STRING_FIELDS) if (cmd[f] !== undefined && typeof cmd[f] !== 'string') return false;
+  for (const f of NUMBER_FIELDS) if (cmd[f] !== undefined && (typeof cmd[f] !== 'number' || Number.isNaN(cmd[f]))) return false;
+  for (const f of OBJECT_FIELDS) if (cmd[f] !== undefined && !isObj(cmd[f])) return false;
+  for (const f of (!nested && Object.hasOwn(REQUIRED_FIELDS, cmd.type as string) ? REQUIRED_FIELDS[cmd.type as string] : undefined) ?? []) if (cmd[f] === undefined) return false;
+  if (cmd.then !== undefined && !commandShapeOk(cmd.then, true)) return false;
+  if (cmd.type === 'battleProgress' && cmd.pending !== null && !isObj(cmd.pending)) return false;
+  if (cmd.record !== undefined) {
+    const rec = cmd.record as Record<string, unknown>;
+    if (!isObj(rec.setup)) return false;
+    // `abandonBattle` reads deployments only when they are a list; every other battle command replays them.
+    if (rec.deployments === undefined ? cmd.type !== 'abandonBattle' : !Array.isArray(rec.deployments) && cmd.type !== 'abandonBattle') return false;
+    if (Array.isArray(rec.deployments) && !rec.deployments.every(isObj)) return false;
+  }
+  return true;
+}
+
+/**
+ * Building categories whose instant (no builder time) upgrades never count in `stats.upgradesDone` (exploit audit
+ * 2026-11-20). `tests/gameplay/balance/achievements-reachable.test.ts` uses the same list (DATA-2).
+ */
+export const INSTANT_UPGRADES_UNCOUNTED: readonly string[] = ['hedge', 'decor', 'obstacle'];
 
 /** Update counters, note Moonstone spending and raise offer triggers. Mutates. */
 function afterCommand(s: VillageState, events: SimEvent[], cmd: Command, moonBefore: number, now: number, data: GameData): void {
@@ -674,7 +735,7 @@ function afterCommand(s: VillageState, events: SimEvent[], cmd: Command, moonBef
       // Instant upgrades finish right away; timed ones count in advance(). Exploit audit 2026-11-20 (low): walls
       // and decorations never count (the tasks leave them out when they pick a target, but a ~100-Coin wall
       // upgrade used to finish an "upgrades" task).
-      if (e.seconds <= 0 && !['hedge', 'decor', 'obstacle'].includes(data.buildings[e.buildingType]?.category ?? '')) s.stats.upgradesDone++;
+      if (e.seconds <= 0 && !INSTANT_UPGRADES_UNCOUNTED.includes(data.buildings[e.buildingType]?.category ?? '')) s.stats.upgradesDone++;
       // Report section 5 step 6 (economy E01): the flag used to be set before the offer was checked, so a
       // Starter Pack refused that time (age unknown, account under a day old, session slot taken) was gone
       // for good. It is set only when the offer shows (`triggerOffer`), so every long wait re-arms it.
@@ -1579,7 +1640,7 @@ export function trainQuote(state: VillageState, troop: string, now: number, data
 
 /** `trainQuote` for a village already settled up to `now`. Nothing is copied: `train` asks once per warrior and the Army panel once per row. */
 export function trainQuoteOn(s: VillageState, troop: string, now: number, data: GameData): QuoteResult {
-  const def = data.troops[troop];
+  const def = isTroopId(data, troop) ? data.troops[troop] : undefined;
   if (!def) return fail('NOT_FOUND', 'Unknown warrior.');
   const level = troopLevelOf(s, troop);
   const cost = discounted(troopLevel(data, troop, level).cost, eventEffect(now, data).trainingDiscount);
@@ -1633,7 +1694,9 @@ function nextArmyName(s: VillageState): string {
 /** Only known troops with whole positive counts. */
 function cleanArmy(army: Record<string, number>, data: GameData): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const [t, n] of Object.entries(army ?? {})) if (data.troops[t] && Number.isInteger(n) && n > 0) out[t] = Math.min(n, 999);
+  // FUZ-1 (blueprint 2026-11-27): own keys only (`constructor: 5` used to be kept in a preset).
+  if (!army || typeof army !== 'object') return out;
+  for (const [t, n] of Object.entries(army)) if (isTroopId(data, t) && Number.isInteger(n) && n > 0) out[t] = Math.min(n, 999);
   return out;
 }
 
@@ -1704,7 +1767,8 @@ export function lastAttackArmy(state: VillageState): Record<string, number> | nu
  * `troop` taking `share` of the space. Practice battles spend and win nothing.
  */
 export function practiceArmy(state: VillageState, troop: string, data: GameData, share = 0.3): Record<string, number> {
-  const cap = Math.max(housingCapacity(state, data), data.troops[troop]?.housing ?? 1);
+  if (!isTroopId(data, troop)) return {};
+  const cap = Math.max(housingCapacity(state, data), data.troops[troop].housing);
   const mix: Record<string, number> = { ...state.army };
   for (const q of state.training) mix[q.troop] = (mix[q.troop] ?? 0) + 1;
   const base = Object.keys(mix).length ? mix : lastAttackArmy(state) ?? {};
@@ -1725,7 +1789,7 @@ export function practiceArmy(state: VillageState, troop: string, data: GameData,
 /** Send ready warriors home. Part of their training cost comes back (storage permitting). Mutates. */
 function dismiss(s: VillageState, troop: string, count: number, now: number, data: GameData): CommandResult {
   const n = Math.floor(count);
-  if (!data.troops[troop] || !(n > 0)) return fail('NOT_FOUND', 'Pick warriors to dismiss.');
+  if (!isTroopId(data, troop) || !(n > 0)) return fail('NOT_FOUND', 'Pick warriors to dismiss.');
   if ((s.army[troop] ?? 0) < n) return fail('NOT_AVAILABLE', 'You do not have that many ready.');
   const want = dismissPreview(s, troop, n, data).refund;
   takeFromArmy(s, troop, n);
@@ -2001,12 +2065,12 @@ function sanitizeBattleSetup(s: VillageState, setup: BattleSetup, data: GameData
 function checkBattleSetup(s: VillageState, setup: BattleSetup, data: GameData): string | null {
   const lodge = lodgeTroops(s);
   for (const [t, r] of Object.entries(setup.reinforcements ?? {})) {
-    if (!data.troops[t] || !r || !Number.isInteger(r.count) || r.count < 0 || r.count > (lodge[t]?.count ?? 0)) return 'More donated warriors than your Lodge holds.';
+    if (!isTroopId(data, t) || !r || !Number.isInteger(r.count) || r.count < 0 || r.count > (lodge[t]?.count ?? 0)) return 'More donated warriors than your Lodge holds.';
     if (r.count > 0 && r.level !== lodge[t].level) return 'Donated warrior levels do not match your Lodge.';
   }
   const have = battleArmy(s);
   for (const [t, n] of Object.entries(setup.army)) {
-    if (!data.troops[t] || !Number.isInteger(n) || n < 0) return 'Unknown warriors in battle.';
+    if (!isTroopId(data, t) || !Number.isInteger(n) || n < 0) return 'Unknown warriors in battle.';
     if (n > (have[t] ?? 0)) return 'More warriors than your army holds.';
     // Review 2026-11-17 (R3-05): the army may count the Lodge, but only the part the setup declares as donated
     // is taken from the Lodge afterwards (`spendTroops`). A setup that named no donated warriors fought with
@@ -2014,7 +2078,7 @@ function checkBattleSetup(s: VillageState, setup: BattleSetup, data: GameData): 
     if (setup.reinforcements && Object.hasOwn(setup.reinforcements, t) ? n - setup.reinforcements[t].count > (s.army[t] ?? 0) : setup.reinforcements && n > (s.army[t] ?? 0)) return 'More warriors than your army holds.';
   }
   for (const [t, lvl] of Object.entries(setup.levels ?? {})) {
-    if (!data.troops[t] || !Number.isInteger(lvl) || lvl < 1 || lvl > troopLevelOf(s, t)) return 'Warrior levels do not match your research.';
+    if (!isTroopId(data, t) || !Number.isInteger(lvl) || lvl < 1 || lvl > troopLevelOf(s, t)) return 'Warrior levels do not match your research.';
   }
   if (!masteryMatches(s, setup, data)) return 'Warrior mastery does not match your village.';
   // Exploit audit 2026-11-20 #3: the hero is the one this village brings, at most at its level (a Keep upgrade
@@ -2287,7 +2351,26 @@ function logWarAttack(s: VillageState, rec: Omit<BattleRecord, 'result' | 'id' |
  * rebuilt from the tier (never taken from the client), the battle is
  * re-simulated, and the reward is paid only on the first clear of the next tier.
  */
+/**
+ * FUZ-5 (blueprint 2026-11-27): the fields of a client's battle record that a Trial, Bounty, rematch or drill
+ * record keeps, checked, before the battle is run. Anything else the client sent (a `ticket`, a `settlement`, a
+ * bonus) is dropped; a deployment that is not four finite fields is dropped (the battle refused it anyway); an end
+ * tick that is not a whole number is dropped (Infinity used to be stored, became null on disk and replayed as a
+ * surrender at tick 0). `-0` becomes 0. The battle is then run on exactly what is stored.
+ */
+function playedRecord(rec: Omit<BattleRecord, 'result' | 'id' | 'kind'>): Omit<BattleRecord, 'result' | 'id' | 'kind'> {
+  const deployments: Deployment[] = [];
+  for (const d of Array.isArray(rec.deployments) ? rec.deployments : []) {
+    if (!d || typeof d.troop !== 'string' || !Number.isFinite(d.tick) || !Number.isFinite(d.x) || !Number.isFinite(d.y)) continue;
+    deployments.push({ tick: d.tick + 0, troop: d.troop, x: d.x + 0, y: d.y + 0 });
+  }
+  const out: Omit<BattleRecord, 'result' | 'id' | 'kind'> = { at: rec.at, opponentName: typeof rec.opponentName === 'string' ? rec.opponentName : '', setup: rec.setup, deployments };
+  if (Number.isInteger(rec.endTick) && rec.endTick! >= 0) out.endTick = rec.endTick! + 0;
+  return out;
+}
+
 function trialEnd(s: VillageState, tier: number, rec: Omit<BattleRecord, 'result' | 'id' | 'kind'>, now: number, data: GameData): CommandResult {
+  rec = playedRecord(rec);
   if (!Number.isInteger(tier) || tier < 1) return fail('INVALID_BATTLE', 'Unknown Shadow Trial.');
   // P3-06: the next uncleared tier, or the catch-up tier (the first of the Keep two below this one), or a replay.
   const catchUp = trialCatchUpTier(s.trials, hallLevel(s, data), data);
@@ -2316,8 +2399,10 @@ function trialEnd(s: VillageState, tier: number, rec: Omit<BattleRecord, 'result
     ({ granted: reward, overflow } = grantResources(s, trialRewardsThrough(s.trials.best, tier, data), data));
     // P5-06: Trial looks for every milestone this clear passes.
     for (const l of data.trials.looks ?? []) if (l.tier > s.trials.best && l.tier <= tier && grantLook(s, l.look, data)) looks.push(l.look);
+    // DATA-1 (blueprint 2026-11-27): a catch-up clear counts every tier it passed (it used to count one, so a late
+    // starter could never finish Trial Walker). The "clear new Trial tiers" task counts them too: they are cleared.
+    s.stats.trialsCleared += tier - s.trials.best;
     s.trials = { best: tier, alternate: 0, failedTier: 0 };
-    s.stats.trialsCleared++;
   } else if (!cleared && (tier === next || tier === catchUp)) {
     if ((s.trials.alternateTier ?? next) !== tier) {
       s.trials.alternate = 0;
@@ -2354,6 +2439,7 @@ const GOAL_GRACE_MS = 30 * 60_000;
  * event, by its key; progress is kept per occurrence, so alternating between two never pays a step twice.
  */
 function bountyEnd(s: VillageState, key: string, rec: Omit<BattleRecord, 'result' | 'id' | 'kind'>, now: number, data: GameData): CommandResult {
+  rec = playedRecord(rec);
   const at = battleBegan(rec, now, data);
   const ev = at === null ? null : runningGoalEvent(key, at, data);
   // XPL-02's alternating-keys exploit (one progress slot, reset on every switch) cannot recur: progress is per key.
@@ -2401,6 +2487,7 @@ function bountyEnd(s: VillageState, key: string, rec: Omit<BattleRecord, 'result
  * loot from buildings; a win pays the small fixed rematch reward.
  */
 function rematchEnd(s: VillageState, defenseId: string, rec: Omit<BattleRecord, 'result' | 'id' | 'kind'>, now: number, data: GameData): CommandResult {
+  rec = playedRecord(rec);
   const at = battleBegan(rec, now, data);
   if (at === null) return fail('NOT_AVAILABLE', 'Too long ago: the raider has moved on.');
   const status = rematchStatus(s, defenseId, at, data);
@@ -2433,6 +2520,7 @@ function rematchEnd(s: VillageState, defenseId: string, rec: Omit<BattleRecord, 
  * warriors per local day pays `daily.drill.reward`, Keep-scaled like the daily chest; later drills pay nothing.
  */
 function drillEnd(s: VillageState, rec: Omit<BattleRecord, 'result' | 'id' | 'kind'>, now: number, data: GameData): CommandResult {
+  rec = playedRecord(rec);
   if (!data.daily.drill) return fail('NOT_AVAILABLE', 'There is no daily drill.');
   const at = battleBegan(rec, now, data);
   if (at === null) return fail('NOT_AVAILABLE', 'Too long ago.');
@@ -2467,8 +2555,12 @@ function drillEnd(s: VillageState, rec: Omit<BattleRecord, 'result' | 'id' | 'ki
 export function deployedTroops(setup: BattleSetup, deployments: readonly { troop: string }[], data: GameData): Record<string, number> {
   const out: Record<string, number> = {};
   for (const d of deployments) {
-    if (!data.troops[d.troop]) continue;
-    const cap = (setup.army[d.troop] ?? 0) + (setup.reinforcements?.[d.troop]?.count ?? 0);
+    // FUZ-1 (blueprint 2026-11-27): own keys only. `hasOwnProperty` passed the old `data.troops[d.troop]` test and
+    // then did arithmetic on inherited functions, which wrote NaN into the army.
+    if (!d || !isTroopId(data, d.troop)) continue;
+    const own = Object.hasOwn(setup.army, d.troop) ? setup.army[d.troop] : 0;
+    const lodge = setup.reinforcements && Object.hasOwn(setup.reinforcements, d.troop) ? setup.reinforcements[d.troop]?.count ?? 0 : 0;
+    const cap = (Number.isInteger(own) ? own : 0) + (Number.isInteger(lodge) ? lodge : 0);
     if ((out[d.troop] ?? 0) < cap) out[d.troop] = (out[d.troop] ?? 0) + 1;
   }
   return out;
@@ -2477,8 +2569,9 @@ export function deployedTroops(setup: BattleSetup, deployments: readonly { troop
 function spendTroops(s: VillageState, used: Record<string, number>, setup?: BattleSetup): void {
   for (const [t, n0] of Object.entries(used)) {
     let n = n0;
-    const donated = setup?.reinforcements ? setup.reinforcements[t]?.count ?? 0 : Infinity;
-    const fromGrove = Math.min(n, s.grove.reinforcements[t] ?? 0, donated);
+    if (!Number.isInteger(n) || n <= 0) continue;
+    const donated = setup?.reinforcements ? (Object.hasOwn(setup.reinforcements, t) ? setup.reinforcements[t]?.count ?? 0 : 0) : Infinity;
+    const fromGrove = Math.min(n, Object.hasOwn(s.grove.reinforcements, t) ? s.grove.reinforcements[t] ?? 0 : 0, donated);
     if (fromGrove > 0) {
       s.grove.reinforcements[t] -= fromGrove;
       if (s.grove.reinforcements[t] <= 0) {

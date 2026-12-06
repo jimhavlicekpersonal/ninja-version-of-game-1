@@ -69,8 +69,12 @@ export class MemoryGangs extends MemoryBase {
     const w = this.warRows.get(id);
     if (w) Object.assign(w, clone(patch));
   }
-  async activeWars(now: number, limit: number): Promise<GangWar[]> {
-    return [...this.warRows.values()].filter((w) => w.endsAt > now).slice(0, limit).map(clone);
+  async warsWithDueReminders(now: number, endingWindowMs: number, limit: number): Promise<GangWar[]> {
+    return [...this.warRows.values()]
+      .filter((w) => w.endsAt > now && ((!w.notified?.battle && w.prepEndsAt <= now) || (!w.notified?.ending && w.endsAt - endingWindowMs <= now)))
+      .sort((a, b) => a.endsAt - b.endsAt)
+      .slice(0, limit)
+      .map(clone);
   }
   async markWarRated(id: string): Promise<boolean> {
     const w = this.warRows.get(id);

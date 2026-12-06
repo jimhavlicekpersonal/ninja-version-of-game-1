@@ -149,5 +149,7 @@ export function contactWrittenAround(text: string): boolean {
  * message is replaced (a partly rewritten message would still show the parts a filter-dodger relies on).
  */
 export function enforceChat(filtered: string): { text: string; removed: boolean } {
-  return strongerMatch(filtered) ? { text: CONTACT_REMOVED, removed: true } : { text: filtered, removed: false };
+  // Blueprint audit 2026-11-27 (API-2): also read backwards (a contact typed in reverse for a direction override).
+  const backwards = Array.from(filtered).reverse().join('');
+  return strongerMatch(filtered) || strongerMatch(backwards) ? { text: CONTACT_REMOVED, removed: true } : { text: filtered, removed: false };
 }
