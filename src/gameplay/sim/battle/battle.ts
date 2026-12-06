@@ -59,8 +59,12 @@ import { heroShield } from './heroAbilities';
  * chain; the result carries the longest (`bestChain`) and a raid carries a little more loot for it (`raids.chain`,
  * `chainMultiplier` in sim/carry.ts). Combat itself is unchanged (same hashes), but what a raid banks is not, so no
  * older rules stay compatible; rules 9 is archived in server/rules/v9.
+ * 11 (written 2026-11-25 as a second "rules 11" on a branch that was never merged; merged and renumbered 2026-12-06, GT-07/GT-04 and the first live content of the 2026-11-14 batch): Watch-tempered Kunai and Shuriken
+ * Towers read varied armies (`TemperAxisDef.kindsFree`/`perKind`, `BattleSim.fieldKinds`), so a focused army answers a
+ * Watch base; tier-order factors; the released counters and heroes. No older rules stay compatible; rules 11 is archived
+ * in server/rules/v10.
  */
-export const SIM_RULES = 10;
+export const SIM_RULES = 11;
 
 /**
  * Older rules this code plays out identically (their battles never use the
@@ -243,6 +247,7 @@ export function createBattle(setup: BattleSetup, data: GameData): BattleSim {
     abilitiesUsed: {},
     warriorEffects: [],
     supportTroops: [],
+    fieldKinds: [],
     auraSources: {},
   };
 }
@@ -343,6 +348,8 @@ export function deploy(sim: BattleSim, d: Deployment): boolean {
     litUntil: 0, litBonus: 0, groundedUntil: 0, groundImmuneUntil: 0, healCut: 0, auraCut: 0,
   };
   sim.troops.push(t);
+  // SIM_RULES 11 (GT-07): a new kind of own warrior on the field (the hero is not counted).
+  if (d.troop !== sim.setup.hero?.id && !sim.fieldKinds.includes(d.troop)) sim.fieldKinds.push(d.troop);
   // A non-live hero's ability (sim/battle/heroAbilities.ts) reads its hero back by index.
   if (def.kit?.heroAbility && d.troop === sim.setup.hero?.id) sim.heroIndex = t.id;
   if (sim.entry) sim.entry.points[pointAt(sim.entry, d.x, d.y)].used += def.housing;
@@ -693,10 +700,18 @@ function stepDefense(sim: BattleSim, bi: number): void {
   }
   sim.projectiles.push({
     id: sim.nextProjectile++, kind: c.projectile, fromX: cx, fromY: cy, toX, toY, total: travel, left: travel,
-    damage: c.damage * shotSpread(sim), splash: c.splashRadius ?? 0, targetTroop: c.splashRadius ? -1 : b.targetTroop, targetBuilding: -1,
+    damage: c.damage * shotSpread(sim) * kindsFactor(sim, b), splash: c.splashRadius ?? 0, targetTroop: c.splashRadius ? -1 : b.targetTroop, targetBuilding: -1,
     hitsAir: c.targets !== 'ground', hitsGround: c.targets !== 'air', arc: Boolean(c.splashRadius), sourceBuilding: bi,
   });
   sim.events.push({ k: 'fire', building: bi });
+}
+
+/** SIM_RULES 11 (GT-07): a tower that reads varied armies hits harder for each kind of warrior beyond its free ones. */
+function kindsFactor(sim: BattleSim, b: SimBuilding): number {
+  const r = b.readsKinds;
+  if (!r) return 1;
+  const extra = sim.fieldKinds.length - r.free;
+  return extra > 0 ? 1 + r.per * extra : 1;
 }
 
 function stepTraps(sim: BattleSim): void {
