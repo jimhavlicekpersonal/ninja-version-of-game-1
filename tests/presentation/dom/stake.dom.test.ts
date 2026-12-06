@@ -18,6 +18,8 @@ afterEach(() => {
 });
 
 function scout(carryShare?: number) {
+  // A second scout in one test replaces the HUD: stop the first one's timer, or it ticks after the page is gone.
+  hud?.destroy();
   document.body.innerHTML = '<div id="battle-hud"></div>';
   const session = new BattleSession({ seed: 3, base: generateOpponent(77, 5, data), army: { beetle_brute: 5 }, levels: { beetle_brute: 1 }, infiltration: true }, data, 'scout');
   hud = new BattleHud({
