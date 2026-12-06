@@ -2,8 +2,8 @@
   "en": {
     "coverage": 1,
     "ready": true,
-    "hash": "0319f50889d3cfdb",
-    "keys": 3324,
+    "hash": "5012fba6ce105cb3",
+    "keys": 3367,
     "namespaces": {
       "boot": {
         "total": 17,
@@ -14,25 +14,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "es": {
     "coverage": 1,
     "ready": true,
-    "hash": "2f648f1d1e77a28e",
-    "keys": 3324,
-    "path": "lang/es-2f648f1d1e77a28e.json",
+    "hash": "bf4e43a0e0113eb3",
+    "keys": 3367,
+    "path": "lang/es-bf4e43a0e0113eb3.json",
     "boot": "lang/boot-es-2c8491b2b3002fb1.json",
     "namespaces": {
       "boot": {
@@ -44,25 +44,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "pt": {
     "coverage": 1,
     "ready": true,
-    "hash": "6f702ec0929f84cb",
-    "keys": 3324,
-    "path": "lang/pt-6f702ec0929f84cb.json",
+    "hash": "d29a615e7ec5b371",
+    "keys": 3367,
+    "path": "lang/pt-d29a615e7ec5b371.json",
     "boot": "lang/boot-pt-3179e5c4f4494aac.json",
     "namespaces": {
       "boot": {
@@ -74,25 +74,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "fr": {
     "coverage": 1,
     "ready": true,
-    "hash": "10a55c7feb41b148",
-    "keys": 3324,
-    "path": "lang/fr-10a55c7feb41b148.json",
+    "hash": "765a5721bba796f9",
+    "keys": 3367,
+    "path": "lang/fr-765a5721bba796f9.json",
     "boot": "lang/boot-fr-2a9d4b021d9ea1fc.json",
     "namespaces": {
       "boot": {
@@ -104,25 +104,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "de": {
     "coverage": 1,
     "ready": true,
-    "hash": "ef442c78a794eeb4",
-    "keys": 3324,
-    "path": "lang/de-ef442c78a794eeb4.json",
+    "hash": "525cf065471571cf",
+    "keys": 3367,
+    "path": "lang/de-525cf065471571cf.json",
     "boot": "lang/boot-de-cc4a93ce5203ec88.json",
     "namespaces": {
       "boot": {
@@ -134,25 +134,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ar": {
     "coverage": 1,
     "ready": true,
-    "hash": "30376727e2fabb37",
-    "keys": 3324,
-    "path": "lang/ar-30376727e2fabb37.json",
+    "hash": "6b9a7ea8706ec0fe",
+    "keys": 3367,
+    "path": "lang/ar-6b9a7ea8706ec0fe.json",
     "boot": "lang/boot-ar-edcd975a7aa801b2.json",
     "namespaces": {
       "boot": {
@@ -164,25 +164,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "zh-Hans": {
     "coverage": 1,
     "ready": true,
-    "hash": "faf2c13be4488e77",
-    "keys": 3324,
-    "path": "lang/zh-Hans-faf2c13be4488e77.json",
+    "hash": "a177916cfdb81dfa",
+    "keys": 3367,
+    "path": "lang/zh-Hans-a177916cfdb81dfa.json",
     "boot": "lang/boot-zh-Hans-e7a6ef876ffa4519.json",
     "namespaces": {
       "boot": {
@@ -194,25 +194,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "zh-Hant": {
     "coverage": 1,
     "ready": true,
-    "hash": "c2a2b307ec166a3a",
-    "keys": 3324,
-    "path": "lang/zh-Hant-c2a2b307ec166a3a.json",
+    "hash": "df9a44fc70fd99b6",
+    "keys": 3367,
+    "path": "lang/zh-Hant-df9a44fc70fd99b6.json",
     "boot": "lang/boot-zh-Hant-86854303d358e1a9.json",
     "namespaces": {
       "boot": {
@@ -224,25 +224,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ja": {
     "coverage": 1,
     "ready": true,
-    "hash": "c6464ddf2c110ae9",
-    "keys": 3324,
-    "path": "lang/ja-c6464ddf2c110ae9.json",
+    "hash": "718c74d778b4c99a",
+    "keys": 3367,
+    "path": "lang/ja-718c74d778b4c99a.json",
     "boot": "lang/boot-ja-f0d25f7495d1e643.json",
     "namespaces": {
       "boot": {
@@ -254,25 +254,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ko": {
     "coverage": 1,
     "ready": true,
-    "hash": "3f213ac4126841cc",
-    "keys": 3324,
-    "path": "lang/ko-3f213ac4126841cc.json",
+    "hash": "36e297d386ef29fa",
+    "keys": 3367,
+    "path": "lang/ko-36e297d386ef29fa.json",
     "boot": "lang/boot-ko-77132780ca334524.json",
     "namespaces": {
       "boot": {
@@ -284,25 +284,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "id": {
     "coverage": 1,
     "ready": true,
-    "hash": "88bcfe8262fb5444",
-    "keys": 3324,
-    "path": "lang/id-88bcfe8262fb5444.json",
+    "hash": "6b2d314aa33c8021",
+    "keys": 3367,
+    "path": "lang/id-6b2d314aa33c8021.json",
     "boot": "lang/boot-id-3632a29250cd6f2a.json",
     "namespaces": {
       "boot": {
@@ -314,25 +314,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ru": {
     "coverage": 1,
     "ready": true,
-    "hash": "36a81f6cb2decb7f",
-    "keys": 3324,
-    "path": "lang/ru-36a81f6cb2decb7f.json",
+    "hash": "0ae6f6a2f06c16d8",
+    "keys": 3367,
+    "path": "lang/ru-0ae6f6a2f06c16d8.json",
     "boot": "lang/boot-ru-aec74ee8c5f6ee08.json",
     "namespaces": {
       "boot": {
@@ -344,25 +344,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "hi": {
     "coverage": 1,
     "ready": true,
-    "hash": "1f1630c917e6ad9a",
-    "keys": 3324,
-    "path": "lang/hi-1f1630c917e6ad9a.json",
+    "hash": "1f2f0a7b8ce5a754",
+    "keys": 3367,
+    "path": "lang/hi-1f2f0a7b8ce5a754.json",
     "boot": "lang/boot-hi-a11aa4f08f589209.json",
     "namespaces": {
       "boot": {
@@ -374,25 +374,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "tr": {
     "coverage": 1,
     "ready": true,
-    "hash": "bc9140bf6c2e3484",
-    "keys": 3324,
-    "path": "lang/tr-bc9140bf6c2e3484.json",
+    "hash": "85d42af11ef6cdd5",
+    "keys": 3367,
+    "path": "lang/tr-85d42af11ef6cdd5.json",
     "boot": "lang/boot-tr-6aac8b237f7eab56.json",
     "namespaces": {
       "boot": {
@@ -404,25 +404,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "vi": {
     "coverage": 1,
     "ready": true,
-    "hash": "78adfe1037d056a4",
-    "keys": 3324,
-    "path": "lang/vi-78adfe1037d056a4.json",
+    "hash": "352eaa3b402400f8",
+    "keys": 3367,
+    "path": "lang/vi-352eaa3b402400f8.json",
     "boot": "lang/boot-vi-0a23441f3b63fb0f.json",
     "namespaces": {
       "boot": {
@@ -434,25 +434,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "th": {
     "coverage": 1,
     "ready": true,
-    "hash": "1be1a1a7ef3c6c9c",
-    "keys": 3324,
-    "path": "lang/th-1be1a1a7ef3c6c9c.json",
+    "hash": "83f09d62789f572a",
+    "keys": 3367,
+    "path": "lang/th-83f09d62789f572a.json",
     "boot": "lang/boot-th-33fca998f978b203.json",
     "namespaces": {
       "boot": {
@@ -464,25 +464,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "it": {
     "coverage": 1,
     "ready": true,
-    "hash": "f387c9618ce5e04e",
-    "keys": 3324,
-    "path": "lang/it-f387c9618ce5e04e.json",
+    "hash": "c1c61c14580eadd8",
+    "keys": 3367,
+    "path": "lang/it-c1c61c14580eadd8.json",
     "boot": "lang/boot-it-5639e7a5c54207ff.json",
     "namespaces": {
       "boot": {
@@ -494,25 +494,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "pl": {
     "coverage": 1,
     "ready": true,
-    "hash": "7d57cb01631132e6",
-    "keys": 3324,
-    "path": "lang/pl-7d57cb01631132e6.json",
+    "hash": "7504dad9428b3aca",
+    "keys": 3367,
+    "path": "lang/pl-7504dad9428b3aca.json",
     "boot": "lang/boot-pl-75ad5e6a574d2b05.json",
     "namespaces": {
       "boot": {
@@ -524,25 +524,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "uk": {
     "coverage": 1,
     "ready": true,
-    "hash": "9031f3ec62125492",
-    "keys": 3324,
-    "path": "lang/uk-9031f3ec62125492.json",
+    "hash": "aaa4f729ffbaf8f9",
+    "keys": 3367,
+    "path": "lang/uk-aaa4f729ffbaf8f9.json",
     "boot": "lang/boot-uk-388b5d0704439b31.json",
     "namespaces": {
       "boot": {
@@ -554,25 +554,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "nl": {
     "coverage": 1,
     "ready": true,
-    "hash": "053b479534b23d01",
-    "keys": 3324,
-    "path": "lang/nl-053b479534b23d01.json",
+    "hash": "c9105af3b07fd787",
+    "keys": 3367,
+    "path": "lang/nl-c9105af3b07fd787.json",
     "boot": "lang/boot-nl-ca5b8a99f094f421.json",
     "namespaces": {
       "boot": {
@@ -584,25 +584,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ms": {
     "coverage": 1,
     "ready": true,
-    "hash": "09d729629d29230e",
-    "keys": 3324,
-    "path": "lang/ms-09d729629d29230e.json",
+    "hash": "fd72c2249f5b02f5",
+    "keys": 3367,
+    "path": "lang/ms-fd72c2249f5b02f5.json",
     "boot": "lang/boot-ms-52cd70ddda51fcd4.json",
     "namespaces": {
       "boot": {
@@ -614,25 +614,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "bn": {
     "coverage": 1,
     "ready": true,
-    "hash": "a431c430260d264b",
-    "keys": 3324,
-    "path": "lang/bn-a431c430260d264b.json",
+    "hash": "f0c23b3064f98b0a",
+    "keys": 3367,
+    "path": "lang/bn-f0c23b3064f98b0a.json",
     "boot": "lang/boot-bn-0ccbe3daede11f58.json",
     "namespaces": {
       "boot": {
@@ -644,25 +644,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ur": {
     "coverage": 1,
     "ready": true,
-    "hash": "0a049a6fc3ab2252",
-    "keys": 3324,
-    "path": "lang/ur-0a049a6fc3ab2252.json",
+    "hash": "dbc46602688bd9f5",
+    "keys": 3367,
+    "path": "lang/ur-dbc46602688bd9f5.json",
     "boot": "lang/boot-ur-2bff91f6390c078e.json",
     "namespaces": {
       "boot": {
@@ -674,25 +674,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "sw": {
     "coverage": 1,
     "ready": true,
-    "hash": "187d4d3f4097c668",
-    "keys": 3324,
-    "path": "lang/sw-187d4d3f4097c668.json",
+    "hash": "ff0e30419886c61b",
+    "keys": 3367,
+    "path": "lang/sw-ff0e30419886c61b.json",
     "boot": "lang/boot-sw-97a8b9ba610ca0b3.json",
     "namespaces": {
       "boot": {
@@ -704,25 +704,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ha": {
     "coverage": 1,
     "ready": true,
-    "hash": "07212f871e37299d",
-    "keys": 3324,
-    "path": "lang/ha-07212f871e37299d.json",
+    "hash": "35d523afb876f2e3",
+    "keys": 3367,
+    "path": "lang/ha-35d523afb876f2e3.json",
     "boot": "lang/boot-ha-2f75acf584ae9228.json",
     "namespaces": {
       "boot": {
@@ -734,25 +734,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "yo": {
     "coverage": 1,
     "ready": true,
-    "hash": "9ab5c98d77b9671a",
-    "keys": 3324,
-    "path": "lang/yo-9ab5c98d77b9671a.json",
+    "hash": "484f0770de7dbc25",
+    "keys": 3367,
+    "path": "lang/yo-484f0770de7dbc25.json",
     "boot": "lang/boot-yo-4c5cd7d33c0293c6.json",
     "namespaces": {
       "boot": {
@@ -764,25 +764,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "am": {
     "coverage": 1,
     "ready": true,
-    "hash": "568ff6d6bcf71b26",
-    "keys": 3324,
-    "path": "lang/am-568ff6d6bcf71b26.json",
+    "hash": "a6f03b02d0dc623e",
+    "keys": 3367,
+    "path": "lang/am-a6f03b02d0dc623e.json",
     "boot": "lang/boot-am-9d236355f42c6bdf.json",
     "namespaces": {
       "boot": {
@@ -794,25 +794,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "zu": {
     "coverage": 1,
     "ready": true,
-    "hash": "00f8521909e6c7c1",
-    "keys": 3324,
-    "path": "lang/zu-00f8521909e6c7c1.json",
+    "hash": "cb5124ab577484a4",
+    "keys": 3367,
+    "path": "lang/zu-cb5124ab577484a4.json",
     "boot": "lang/boot-zu-2b134a65963c0519.json",
     "namespaces": {
       "boot": {
@@ -824,25 +824,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ig": {
     "coverage": 1,
     "ready": true,
-    "hash": "f03663b8a934df43",
-    "keys": 3324,
-    "path": "lang/ig-f03663b8a934df43.json",
+    "hash": "9ef9c2e8273032c0",
+    "keys": 3367,
+    "path": "lang/ig-9ef9c2e8273032c0.json",
     "boot": "lang/boot-ig-7fb3f80487e299c0.json",
     "namespaces": {
       "boot": {
@@ -854,25 +854,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "mr": {
     "coverage": 1,
     "ready": true,
-    "hash": "46892ae85460f696",
-    "keys": 3324,
-    "path": "lang/mr-46892ae85460f696.json",
+    "hash": "afbee9ec783b1f69",
+    "keys": 3367,
+    "path": "lang/mr-afbee9ec783b1f69.json",
     "boot": "lang/boot-mr-e73b2a6d3a1e80d3.json",
     "namespaces": {
       "boot": {
@@ -884,25 +884,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "te": {
     "coverage": 1,
     "ready": true,
-    "hash": "ee12fb0337dbf004",
-    "keys": 3324,
-    "path": "lang/te-ee12fb0337dbf004.json",
+    "hash": "b1deae1ac60edc62",
+    "keys": 3367,
+    "path": "lang/te-b1deae1ac60edc62.json",
     "boot": "lang/boot-te-d12161cb649eaec8.json",
     "namespaces": {
       "boot": {
@@ -914,25 +914,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ta": {
     "coverage": 1,
     "ready": true,
-    "hash": "f450437be1a42e72",
-    "keys": 3324,
-    "path": "lang/ta-f450437be1a42e72.json",
+    "hash": "a37eac970a747141",
+    "keys": 3367,
+    "path": "lang/ta-a37eac970a747141.json",
     "boot": "lang/boot-ta-b751a2760e4f31c7.json",
     "namespaces": {
       "boot": {
@@ -944,25 +944,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "gu": {
     "coverage": 1,
     "ready": true,
-    "hash": "d2e3b0becc28d96b",
-    "keys": 3324,
-    "path": "lang/gu-d2e3b0becc28d96b.json",
+    "hash": "92d95226568541d3",
+    "keys": 3367,
+    "path": "lang/gu-92d95226568541d3.json",
     "boot": "lang/boot-gu-5cbd5c8dcdd30ba1.json",
     "namespaces": {
       "boot": {
@@ -974,25 +974,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "kn": {
     "coverage": 1,
     "ready": true,
-    "hash": "2ca7ec6e82735cc4",
-    "keys": 3324,
-    "path": "lang/kn-2ca7ec6e82735cc4.json",
+    "hash": "23cca499c9a23726",
+    "keys": 3367,
+    "path": "lang/kn-23cca499c9a23726.json",
     "boot": "lang/boot-kn-b88fb7bb601524ba.json",
     "namespaces": {
       "boot": {
@@ -1004,25 +1004,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ml": {
     "coverage": 1,
     "ready": true,
-    "hash": "7a36fb0de9bfc5fe",
-    "keys": 3324,
-    "path": "lang/ml-7a36fb0de9bfc5fe.json",
+    "hash": "ec2c5f0e2c213306",
+    "keys": 3367,
+    "path": "lang/ml-ec2c5f0e2c213306.json",
     "boot": "lang/boot-ml-b1c8761a7b9d7e8a.json",
     "namespaces": {
       "boot": {
@@ -1034,25 +1034,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "pa": {
     "coverage": 1,
     "ready": true,
-    "hash": "e905239621bb2bfb",
-    "keys": 3324,
-    "path": "lang/pa-e905239621bb2bfb.json",
+    "hash": "9af2fbaf345b5b3a",
+    "keys": 3367,
+    "path": "lang/pa-9af2fbaf345b5b3a.json",
     "boot": "lang/boot-pa-4e4cad3bfd1c514f.json",
     "namespaces": {
       "boot": {
@@ -1064,25 +1064,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ro": {
     "coverage": 1,
     "ready": true,
-    "hash": "69572ca927503ff0",
-    "keys": 3324,
-    "path": "lang/ro-69572ca927503ff0.json",
+    "hash": "1546662a0f0b28a5",
+    "keys": 3367,
+    "path": "lang/ro-1546662a0f0b28a5.json",
     "boot": "lang/boot-ro-2f1672269e8f5434.json",
     "namespaces": {
       "boot": {
@@ -1094,25 +1094,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "cs": {
     "coverage": 1,
     "ready": true,
-    "hash": "9f42f951190de837",
-    "keys": 3324,
-    "path": "lang/cs-9f42f951190de837.json",
+    "hash": "d6e86dac2b249ef9",
+    "keys": 3367,
+    "path": "lang/cs-d6e86dac2b249ef9.json",
     "boot": "lang/boot-cs-c715058cff719820.json",
     "namespaces": {
       "boot": {
@@ -1124,25 +1124,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "el": {
     "coverage": 1,
     "ready": true,
-    "hash": "454af4aa35253b11",
-    "keys": 3324,
-    "path": "lang/el-454af4aa35253b11.json",
+    "hash": "cbe82d2c35097986",
+    "keys": 3367,
+    "path": "lang/el-cbe82d2c35097986.json",
     "boot": "lang/boot-el-ab84f8bfad84f352.json",
     "namespaces": {
       "boot": {
@@ -1154,25 +1154,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "he": {
     "coverage": 1,
     "ready": true,
-    "hash": "bcb14936c7a6b35a",
-    "keys": 3324,
-    "path": "lang/he-bcb14936c7a6b35a.json",
+    "hash": "c208811230408c0a",
+    "keys": 3367,
+    "path": "lang/he-c208811230408c0a.json",
     "boot": "lang/boot-he-c32b26f756663866.json",
     "namespaces": {
       "boot": {
@@ -1184,25 +1184,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "hu": {
     "coverage": 1,
     "ready": true,
-    "hash": "c9dd3ff6ea6832fc",
-    "keys": 3324,
-    "path": "lang/hu-c9dd3ff6ea6832fc.json",
+    "hash": "be797513770d363e",
+    "keys": 3367,
+    "path": "lang/hu-be797513770d363e.json",
     "boot": "lang/boot-hu-8366d9205014ffc3.json",
     "namespaces": {
       "boot": {
@@ -1214,25 +1214,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "sv": {
     "coverage": 1,
     "ready": true,
-    "hash": "9b147d1f02acb317",
-    "keys": 3324,
-    "path": "lang/sv-9b147d1f02acb317.json",
+    "hash": "3caf91aad7a2d0c7",
+    "keys": 3367,
+    "path": "lang/sv-3caf91aad7a2d0c7.json",
     "boot": "lang/boot-sv-f92c7a96884b78a7.json",
     "namespaces": {
       "boot": {
@@ -1244,25 +1244,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "ca": {
     "coverage": 1,
     "ready": true,
-    "hash": "0db99259d9ea3376",
-    "keys": 3324,
-    "path": "lang/ca-0db99259d9ea3376.json",
+    "hash": "f05854d6ace0ccdf",
+    "keys": 3367,
+    "path": "lang/ca-f05854d6ace0ccdf.json",
     "boot": "lang/boot-ca-62827eab21025d6d.json",
     "namespaces": {
       "boot": {
@@ -1274,25 +1274,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "hr": {
     "coverage": 1,
     "ready": true,
-    "hash": "bb5c56a48c903bb6",
-    "keys": 3324,
-    "path": "lang/hr-bb5c56a48c903bb6.json",
+    "hash": "745ce94ba09be243",
+    "keys": 3367,
+    "path": "lang/hr-745ce94ba09be243.json",
     "boot": "lang/boot-hr-b1cce553667b3188.json",
     "namespaces": {
       "boot": {
@@ -1304,25 +1304,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "da": {
     "coverage": 1,
     "ready": true,
-    "hash": "9c7862aa25d575cc",
-    "keys": 3324,
-    "path": "lang/da-9c7862aa25d575cc.json",
+    "hash": "a652ddca16c01a15",
+    "keys": 3367,
+    "path": "lang/da-a652ddca16c01a15.json",
     "boot": "lang/boot-da-58abee2b94401d59.json",
     "namespaces": {
       "boot": {
@@ -1334,25 +1334,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "fi": {
     "coverage": 1,
     "ready": true,
-    "hash": "840a3b9bfce4e3c5",
-    "keys": 3324,
-    "path": "lang/fi-840a3b9bfce4e3c5.json",
+    "hash": "829572a12ae27cdd",
+    "keys": 3367,
+    "path": "lang/fi-829572a12ae27cdd.json",
     "boot": "lang/boot-fi-0adf2e835aec4122.json",
     "namespaces": {
       "boot": {
@@ -1364,25 +1364,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "nb": {
     "coverage": 1,
     "ready": true,
-    "hash": "ee009db8df3998c5",
-    "keys": 3324,
-    "path": "lang/nb-ee009db8df3998c5.json",
+    "hash": "2bfa505dd162dea9",
+    "keys": 3367,
+    "path": "lang/nb-2bfa505dd162dea9.json",
     "boot": "lang/boot-nb-0738d91350d954e2.json",
     "namespaces": {
       "boot": {
@@ -1394,25 +1394,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "sk": {
     "coverage": 1,
     "ready": true,
-    "hash": "a800af7419b437b1",
-    "keys": 3324,
-    "path": "lang/sk-a800af7419b437b1.json",
+    "hash": "66ca8950726f45ed",
+    "keys": 3367,
+    "path": "lang/sk-66ca8950726f45ed.json",
     "boot": "lang/boot-sk-77e6f88e03fb9653.json",
     "namespaces": {
       "boot": {
@@ -1424,25 +1424,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "sl": {
     "coverage": 1,
     "ready": true,
-    "hash": "6a33ededa0f10fab",
-    "keys": 3324,
-    "path": "lang/sl-6a33ededa0f10fab.json",
+    "hash": "aacb278a373d697c",
+    "keys": 3367,
+    "path": "lang/sl-aacb278a373d697c.json",
     "boot": "lang/boot-sl-a7719ac18621b284.json",
     "namespaces": {
       "boot": {
@@ -1454,25 +1454,25 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   },
   "or": {
     "coverage": 1,
     "ready": true,
-    "hash": "7a8f5cbd1ff0e962",
-    "keys": 3324,
-    "path": "lang/or-7a8f5cbd1ff0e962.json",
+    "hash": "3a7906c104d74973",
+    "keys": 3367,
+    "path": "lang/or-3a7906c104d74973.json",
     "boot": "lang/boot-or-ccfb06fcf39244fa.json",
     "namespaces": {
       "boot": {
@@ -1484,16 +1484,16 @@
         "translated": 793
       },
       "messages": {
-        "total": 2127,
-        "translated": 2127
+        "total": 2125,
+        "translated": 2125
       },
       "pages": {
         "total": 338,
         "translated": 338
       },
       "ui": {
-        "total": 387,
-        "translated": 387
+        "total": 432,
+        "translated": 432
       }
     }
   }
