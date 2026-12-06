@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { applyCommand, createNewVillage, type Command } from '../../src/gameplay/sim/village';
+import { PLAYER_COMMANDS, economyHash } from '../../src/gameplay/sim/serverEconomy';
+import { serialize, deserialize } from '../../src/gameplay/sim/save';
+import type { VillageState } from '../../src/gameplay/sim/types';
+import { data, newGame } from '../gameplay/sim/helpers';
+
+const SHINOBI = 'hedgehog_roller';
+function rich(): { s: VillageState; now: number } {
+  const { state, clock } = newGame({ acorns: 1000, dew: 1000, moonstones: 500 });
+  // round-trip through the save so objects are plain JSON like on the server
+  const s = deserialize(serialize({ ...state, army: { [SHINOBI]: 3 } }, clock.now()), data);
+  return { s, now: clock.now() + 1000 };
+}
+const weird: unknown[] = ['__proto__', 'constructor', 'toString', 'hasOwnProperty', '', null, undefined, NaN, Infinity, -Infinity, -1, 0, 0.5, 1.5, 1e308, -1e308, 2 ** 53, '1', '1e3', true, false, [], [1], {}, { valueOf: 1 }, ['b1'], { length: 5 }];
+const fields: Record<string, string[]> = {
+  place: ['buildingType', 'x', 'y', 'pay'], move: ['id', 'x', 'y'], upgrade: ['id', 'pay'], temper: ['buildingType', 'temper'], cancel: ['id'], collect: ['id'], clear: ['id'],
+  train: ['troop', 'count'], trainArmy: ['army'], dismiss: ['troop', 'count'], cancelTraining: ['index', 'troop', 'count'], skipTraining: [], research: ['troop'], cancelResearch: ['troop'], skipResearch: ['troop'],
+  skip: ['id'], topUp: ['then'], openDailyChest: ['entropy'], scout: ['paid'], trialEnd: ['tier', 'record'], trialAlternate: [], abandonBattle: ['record'], setProfile: ['under18', 'ageBand'], buySkin: ['skin'],
+  claimTask: ['id', 'kind'], claimTier: ['tier', 'track'], claimAchievement: ['id'], claimStipend: [], setLocalTime: ['minutes'], claimCalendar: [], bountyEnd: ['eventKey', 'record'], rematchEnd: ['defenseId', 'record'], drillEnd: ['record'], claimKeepSeal: [],
+};
+const base: Record<string, Record<string, unknown>> = {
+  place: { buildingType: 'hedge', x: 3, y: 3 }, move: { id: 'b1', x: 5, y: 5 }, upgrade: { id: 'b1' }, train: { troop: SHINOBI, count: 1 }, dismiss: { troop: SHINOBI, count: 1 }, cancelTraining: { index: 0, count: 1 },
+  topUp: { then: { type: 'train', troop: SHINOBI, count: 1 } }, claimTier: { tier: 1, track: 'free' }, claimTask: { id: 'x', kind: 'daily' },
+  trialEnd: { tier: 1, record: { setup: { seed: 1, army: {} }, deployments: [] } }, drillEnd: { record: { setup: { seed: 1 }, deployments: [] } }, abandonBattle: { record: { setup: {}, deployments: [] } },
+};
+const finite = (s: VillageState) => Object.values(s.resources).every((v) => Number.isFinite(v));
+
+describe('command fuzz', () => {
+  it('covers every PLAYER_COMMAND', () => {
+    expect([...PLAYER_COMMANDS].filter((c) => !(c in fields))).toEqual([]);
+  });
+  it('hostile params never throw, never mint, never corrupt', () => {
+    const { s, now } = rich();
+    const hashBefore = economyHash(s);
+    const threw: string[] = [];
+    const gained: string[] = [];
+    const bad: string[] = [];
+    const okd: string[] = [];
+    for (const [type, fs] of Object.entries(fields)) {
+      for (const f of fs) for (const w of weird) {
+        const variants: Record<string, unknown>[] = [{ type, ...(base[type] ?? {}), [f]: w }];
+        if (type === 'topUp') for (const sub of ['troop', 'count', 'id', 'buildingType', 'pay', 'type', 'x', 'y']) variants.push({ type, then: { type: 'train', troop: SHINOBI, count: 1, x: 3, y: 3, [sub]: w } }, { type, then: { type: 'place', buildingType: 'hedge', x: 3, y: 3, [sub]: w } }, { type, then: { type: 'upgrade', id: 'b1', [sub]: w } });
+        for (const cmd of variants) {
+          const label = `${JSON.stringify(cmd)}|${String(w)}`;
+          let r;
+          try { r = applyCommand(s, cmd as unknown as Command, now, data); } catch (e) { threw.push(`${label} :: ${(e as Error).message.slice(0, 80)}`); continue; }
+          if (!r.ok) continue;
+          okd.push(label);
+          if (!finite(r.state)) bad.push('nonfinite ' + label);
+          let rt: VillageState | null = null;
+          try { rt = deserialize(serialize(r.state, now), data); } catch (e) { bad.push(`unsaveable ${label} :: ${(e as Error).message.slice(0, 120)}`); }
+          if (rt && economyHash(rt) !== economyHash(r.state)) bad.push('hash differs after save round trip ' + label);
+          const worth = (v: VillageState) => v.resources.acorns + v.resources.dew + v.resources.moonstones * 1000;
+          if (worth(r.state) > worth(s)) gained.push(`${label} +${worth(r.state) - worth(s)}`);
+        }
+      }
+    }
+    expect(economyHash(s)).toBe(hashBefore);
+    console.log('THREW', threw.length, '\n' + threw.join('\n'));
+    console.log('BAD', bad.length, '\n' + bad.join('\n'));
+    console.log('GAINED', gained.length, '\n' + gained.join('\n'));
+    console.log('OK', okd.length, '\n' + okd.join('\n'));
+  });
+});

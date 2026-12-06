@@ -1,0 +1,82 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { applyCommand, type Command } from '../../src/gameplay/sim/village';
+import { deserialize } from '../../src/gameplay/sim/save';
+import type { VillageState } from '../../src/gameplay/sim/types';
+import { data } from '../gameplay/sim/helpers';
+
+const file = JSON.parse(readFileSync('tests/fixtures/saves/v24-keep15.json', 'utf8'));
+const now0 = file.savedAt + 1000;
+const load = (): VillageState => deserialize(JSON.parse(JSON.stringify(file)), data);
+type R = VillageState['resources'];
+const KINDS = ['acorns', 'dew', 'nightsap', 'moonstones'] as const;
+const run = (s: VillageState, cmds: [Command | Record<string, unknown>, number][]): { s: VillageState; log: string[] } => {
+  const log: string[] = [];
+  for (const [c, dt] of cmds) {
+    const r = applyCommand(s, c as Command, now0 + dt, data);
+    log.push(`${(c as { type: string }).type}:${r.ok ? 'ok' : r.code}`);
+    if (r.ok) s = r.state;
+  }
+  return { s, log };
+};
+const up = (a: R, b: R) => KINDS.filter((k) => b[k] > a[k]).map((k) => `${k}+${b[k] - a[k]}`);
+
+describe('conservation loops on a Keep 15 village', () => {
+  it('describe the fixture', () => {
+    const s = load();
+    console.log('res', JSON.stringify(s.resources), 'army', JSON.stringify(s.army), 'training', s.training.length, 'research', JSON.stringify(s.research).slice(0, 200), 'types', [...new Set(s.buildings.map((b) => `${b.type}:${b.level}${b.upgrade ? '*' : ''}`))].join(' ').slice(0, 900));
+  });
+  it('no loop ends with more of any resource', () => {
+    const base = load();
+    // Poor in soft resources, some Jade: the top-up paths are reachable.
+    const variants: [string, Partial<R>][] = [['rich', { acorns: 3e6, dew: 3e6, nightsap: 50000, moonstones: 5000 }], ['poor', { acorns: 10, dew: 10, nightsap: 0, moonstones: 5000 }]];
+    const troops = Object.keys(data.troops);
+    const out: string[] = [];
+    for (const [vn, res] of variants) {
+      const s0: VillageState = { ...base, resources: { ...base.resources, ...res }, training: [], army: {}, armyPaid: {} } as VillageState;
+      const idle = s0.buildings.filter((b) => !b.upgrade && data.buildings[b.type].category !== 'obstacle');
+      const loops: [string, [Record<string, unknown>, number][]][] = [];
+      for (const t of troops.slice(0, 12)) {
+        loops.push([`train ${t} x5 -> cancel`, [[{ type: 'train', troop: t, count: 5 }, 0], [{ type: 'cancelTraining', index: 4, troop: t, count: 99 }, 1]]]);
+        loops.push([`topUp train ${t} x5 -> cancel`, [[{ type: 'topUp', then: { type: 'train', troop: t, count: 5 } }, 0], [{ type: 'cancelTraining', index: 4, troop: t, count: 99 }, 1]]]);
+        loops.push([`topUp train ${t} x5 -> cancel one by one`, [[{ type: 'topUp', then: { type: 'train', troop: t, count: 5 } }, 0], ...[4, 3, 2, 1, 0].map((i) => [{ type: 'cancelTraining', index: i, troop: t, count: 1 }, 1] as [Record<string, unknown>, number])]]);
+        loops.push([`train ${t} x3 -> skipTraining -> dismiss`, [[{ type: 'train', troop: t, count: 3 }, 0], [{ type: 'skipTraining' }, 1], [{ type: 'dismiss', troop: t, count: 3 }, 2]]]);
+        loops.push([`topUp train ${t} x3 -> wait -> dismiss`, [[{ type: 'topUp', then: { type: 'train', troop: t, count: 3 } }, 0], [{ type: 'dismiss', troop: t, count: 3 }, 86_400_000 * 2]]]);
+        loops.push([`research ${t} -> cancel`, [[{ type: 'research', troop: t }, 0], [{ type: 'cancelResearch', troop: t }, 1]]]);
+        loops.push([`topUp research ${t} -> cancel`, [[{ type: 'topUp', then: { type: 'research', troop: t } }, 0], [{ type: 'cancelResearch', troop: t }, 1]]]);
+      }
+      for (const b of idle.filter((b, i, a) => a.findIndex((x) => x.type === b.type) === i)) {
+        for (const pay of [undefined, 'dew']) {
+          loops.push([`upgrade ${b.type} pay=${pay} -> cancel`, [[{ type: 'upgrade', id: b.id, pay }, 0], [{ type: 'cancel', id: b.id }, 1]]]);
+          loops.push([`topUp upgrade ${b.type} pay=${pay} -> cancel`, [[{ type: 'topUp', then: { type: 'upgrade', id: b.id, pay } }, 0], [{ type: 'cancel', id: b.id }, 1]]]);
+        }
+        loops.push([`collect ${b.type} twice`, [[{ type: 'collect', id: b.id }, 0], [{ type: 'collect', id: b.id }, 0]]]);
+        loops.push([`upgrade ${b.type} -> collect -> cancel -> collect`, [[{ type: 'upgrade', id: b.id }, 0], [{ type: 'collect', id: b.id }, 1], [{ type: 'cancel', id: b.id }, 2], [{ type: 'collect', id: b.id }, 3]]]);
+        for (const tm of [{ range: 1 }, { rate: 1 }, { power: 2 }, { armor: 1 }, { hp: 1 }, {}]) loops.push([`temper ${b.type} ${JSON.stringify(tm)} -> back`, [[{ type: 'temper', buildingType: b.type, temper: tm }, 0], [{ type: 'temper', buildingType: b.type, temper: {} }, 1]]]);
+      }
+      for (const type of Object.keys(data.buildings)) for (const pay of [undefined, 'dew']) for (const [x, y] of [[1, 1], [2, 30], [30, 2], [36, 36], [0, 0], [20, 39]]) {
+        loops.push([`place ${type} pay=${pay} @${x},${y} -> cancel`, [[{ type: 'place', buildingType: type, x, y, pay }, 0]]]);
+        loops.push([`topUp place ${type} pay=${pay} @${x},${y}`, [[{ type: 'topUp', then: { type: 'place', buildingType: type, x, y, pay } }, 0]]]);
+      }
+      let ran = 0;
+      for (const [name, cmds] of loops) {
+        // Collecting what the collectors already hold is income, not a loop gain: settle collectors first.
+        let s = s0;
+        if (name.includes('collect')) continue;
+        let { s: end, log } = run(s, cmds);
+        if (name.startsWith('place') || name.startsWith('topUp place')) {
+          const added = end.buildings.find((b) => !s.buildings.some((o) => o.id === b.id));
+          if (!added) continue;
+          const r = run(end, [[{ type: 'cancel', id: added.id }, 1]]);
+          end = r.s; log = [...log, ...r.log];
+        }
+        if (!log.some((l) => l.endsWith(':ok'))) continue;
+        ran++;
+        const gain = up(s.resources, end.resources);
+        if (gain.length) out.push(`[${vn}] ${name} :: ${log.join(',')} :: GAIN ${gain.join(' ')} (before ${JSON.stringify(s.resources)} after ${JSON.stringify(end.resources)})`);
+      }
+      out.push(`[${vn}] loops that did something: ${ran} of ${loops.length}`);
+    }
+    console.log(out.join('\n'));
+  });
+});

@@ -47,7 +47,7 @@ What is sound: on `d4ba626` lint, the web build, the server typecheck, the serve
 |---|---|---|
 | Integration items (Phase A) | 12 | Code session, after 5 owner answers |
 | Blueprint findings live on `main` (fixed on a branch) | 62 done + 6 partial | Arrive with INT-02 |
-| New findings of this audit (sections 5 and 6) | see those sections | Code |
+| New findings of this audit (sections 5 and 6) | 8 on rules 10 (1 HIGH, 3 MEDIUM), 4 red-team (1 MEDIUM-HIGH new, 3 overlapping unmerged fixes) | Code |
 | Carried open code items, no rules bump (section 7.1) | 31 | Code |
 | Carried items needing a `SIM_RULES` bump or a design (section 7.2) | 11 | Code after design or owner answer |
 | Owner decisions | 13 (D1 to D13) | Owner |
@@ -104,8 +104,8 @@ It means every line of the Go/No-Go gate in section 10 is a yes with evidence, o
 | `npm run i18n:check` | "All checked languages pass" |
 | `node tools/release/check-version.mjs` | "Versions ok: 0.2.0 (save 24, rules 10, protocol 11, migrations 49)" |
 | `npm run release:preflight` | 27 open, 7 blocking: operator, support email, deletion URL, terms date, terms draft, `APP_ID` (legacy `com.toadstoolkingdoms.app`), `VITE_PUBLIC_URL` |
-| `npm test` | <!--TESTLINE--> |
-| GitHub, `main` at `d4ba626`, 2026-12-06 | Android workflow: success. Server release: **failure** (CI-01). Test, build and deploy: <!--DEPLOYLINE--> |
+| `npm test` | 334 files passed, 1 skipped; 2 645 tests passed, 5 expected fails, 19 skipped. One further failure in that run, `tests/architecture/status.test.ts`, was caused by this audit's own scratch test changing the test-file count; it passes on the clean tree (blueprint REPO-10 describes this fragility). The tutorial-timer error of CI-01 did not occur in this run |
+| GitHub, `main` at `d4ba626`, 2026-12-06 | Android workflow: success. Server release: **failure** (CI-01). Test, build and deploy: still in progress more than an hour after the push when this was written |
 | GitHub, same tree on its branch, 2026-12-03 | Test, build and deploy: **failure** at `npm test` (CI-01), 2 647 tests passed first |
 | Git tags | none (`tools/release/last-release.json`: 0.1.0, rules 8, migrations 44, `released: false`) |
 
@@ -380,7 +380,51 @@ This is the only code on `main` that no earlier pass had audited. No exploit and
 - The chain share is added on top of the per-pair daily loot cap, as stake, diversity and contract bonuses already are, bounded by the carry cap. Record it, and re-check the "no free money" stake gate after INT-03.
 
 
-<!--RT-->
+## 6. New findings: red-team pass over today's `main`
+
+No economy exploit was found: no free resources, no reward claimable twice, no refund above cost. A fuzz of all 34 `PLAYER_COMMANDS` with 27 hostile values per parameter produced zero gain, zero non-finite values and zero unsaveable states; cancel, top-up, dismiss and temper loops on the Keep 15 fixture never ended with more resources; war chest claims are idempotent. Limits: the fuzz village was Keep 1 and the Keep 15 fixture has level-1 buildings, so deep-state loops were thin; server routes were skimmed, not exhaustively audited. Reproducers: `docs/audit/release-2026-12-06/evidence/redteam-*.test.ts.txt` (copy into `tests/` to run).
+
+### 6.1 Regression check of the 2026-11-20 exploits
+
+All 14 fixes still hold and each has a test (the two exploit-audit test files pass 18 of 18; the Gang War chest rule is pinned in `gang-wars.test.ts:131,153`). For exploits 8, 11 and 12 the passing test was relied on without re-reading the guard. Low findings: the unburned ticket is fixed (`server/core/pvp.ts:588`), hedge upgrades no longer count (`sim/village.ts:677`), client seeds are limited to a window of up to 256 seeds (accepted residual, `village.ts:1906, 1941`), referral alts are only delayed (RT-L2, section 7.1).
+
+### RT-2: accepted commands are logged with their whole client body
+
+- **Severity:** MEDIUM-HIGH (storage abuse, cost and outage risk). **Kind:** CODE. **Who:** code (backend). **Status:** reproduced on the memory store; the Postgres insert was read, not run. Not in any earlier ledger.
+- **Evidence:** `server/core/village.ts` `commit()` (about line 340) writes each accepted command to `command_log` as sent (`server/stores/pg/villages.ts:78,109`). A no-op `scout { paid: false, junk: <8 KB> }` is always accepted: 93 of 93 in the test, 249 KB stored per request. At the 30 requests a minute `commands` rule that is about 10 GB a day per account, up to about 300 GB before the 30-day prune.
+- **Fix:** log a per-type whitelist of fields (the same shape table as blueprint FUZ-6's `commandShapeOk`, which arrives with INT-02 and refuses unknown shapes but does not strip unknown fields); log `{ type }` only for commands that changed nothing; cap the stored size per command and per batch; add a metric and alert on `command_log` growth.
+- **Test:** `tests/backend/server/command-log-size.test.ts`: 100 commands with 8 KB junk store under 20 KB in total, memory and Postgres.
+- **Done when:** junk fields never reach `command_log`; the replay of logged commands still reproduces `economyHash`.
+- **Don't break:** command replay for held villages (it reads the log) and idempotency keys.
+
+### RT-1: battle-end commands save the client's record fields as sent
+
+- **Severity:** LOW-MEDIUM. **Kind:** CODE. **Status:** reproduced on `main`. Same defect as blueprint FUZ-5, fixed on the unmerged branch (`946770b`).
+- **Evidence:** `trialEnd`, `bountyEnd`, `rematchEnd` and `drillEnd` build the record as `{ ...rec, ... }` (`src/gameplay/sim/village.ts:2331, 2390, 2421, 2456`). Free empty-army `trialEnd` commands grew a village file from 3.6 KB to 1.86 MB (bounded: the log keeps 10 records). No economy gain: a planted `settlement: 'pending'` with a ticket cannot bank loot.
+- **Fix:** INT-02 brings `playedRecord` (a whitelist). After the merge, re-run `redteam-pending.test.ts.txt` and add `bestChain` to the whitelist only as a server-computed value.
+- **Done when:** the village file does not grow with junk fields.
+
+### RT-3: prototype keys pass the existence checks
+
+- **Severity:** LOW. **Kind:** CODE. **Status:** reproduced on `main`. Same root as blueprint FUZ-1 (HIGH there, because `abandonBattle` used it to switch off the army size limit) and FUZ-6; fixed on the unmerged branch (`f367ac1`, `77c7aa3`).
+- **Evidence:** ids such as `constructor` and `__proto__` pass `data.troops[x]`; `train`, `dismiss`, `research` and `topUp` then throw a TypeError; `checkBattleSetup` accepts `army: { constructor: 50 }`.
+- **Fix:** INT-02. Then grep the merged tree for `data.troops[`, `data.buildings[` and `setup.army[` lookups keyed by client strings that the branch could not have covered (the chain code and darwin's `chooseHero`), and use `Object.hasOwn`.
+- **Test:** `redteam-fuzz.test.ts.txt` promoted into `tests/gameplay/sim/` and run at Keep 8 and Keep 15 fixtures with built-up villages, not Keep 1.
+- **Done when:** zero throws over the fuzz at three Keeps.
+
+### RT-4: the save loader accepts hostile device saves
+
+- **Severity:** LOW (device saves and pasted export codes only; the server import has its own caps). **Kind:** CODE. **Status:** reproduced. Partly covered by blueprint FUZ-3 and TIME-2 on the unmerged branch; the rest is new.
+- **Evidence:** three shapes throw a raw TypeError instead of the designed "damaged save" path; resources and trophies of 1e308 load unclamped; `version: -1` and `0.5` are accepted; the training queue costs quadratic time per command (2 000 items 104 ms, 8 000 items 626 ms, 100 000 hangs the tab).
+- **Fix:** after INT-02, in `validateVillage`: version must be a whole number from 1 to `SAVE_VERSION`; clamp resources to storage caps and honor to a data-defined ceiling on load (clamping is a repair, tell the player as SAV-03 does); cap the training queue length at the camps' capacity; wrap the three throwing shapes into the damaged-save result.
+- **Test:** `redteam-save.test.ts.txt` promoted into `tests/gameplay/sim/save-hostile.test.ts`.
+- **Done when:** every hostile save is either loaded with finite, capped values or kept and offered back as damaged; none throws; none hangs.
+- **Don't break:** "never drop progress": a clamp is recorded, a damaged save is kept.
+
+### RT-5: the 12-hour backdate window is an unrecorded decision
+
+- **Severity:** note. An idle village can recover one missed daily chest, stipend, calendar or drill day inside the window; it never pays twice for one day. This is owner decision D1; record the answer.
+
 
 ## 7. Carried open items, revalidated against `d4ba626`
 
@@ -529,7 +573,19 @@ After Phases A to D the code column is a yes on every line. The evidence column 
 | INT-10 | HIGH | OWNER | owner | A | — | Protect `main` |
 | INT-11 | HIGH | OWNER | owner | A | D12 | Repository visibility and licence |
 | INT-12 | LOW | DOCS | code, owner | A | — | Review or delete 15 stale branches |
-<!--INDEX-->
+| R10-1 | HIGH | CODE | code | B | D13 | Casual Keep 4 gate switched off without owner acceptance |
+| R10-2 | MEDIUM | DOCS | code | B | INT-09 | Rules-10 closure record; `bestChain` in the protocol doc |
+| R10-3 | MEDIUM | CODE | code | B | — | Chain loot line shown when the chain added nothing |
+| R10-4 | MEDIUM | CODE | code | B | — | No test on the paths that pay chain loot |
+| R10-5 | LOW | CODE | code | B | — | Verdict line contradicts a failed Trial or missed stake |
+| R10-6 | LOW | CODE | code | B | — | Hard-coded "×" and English quotation marks |
+| R10-7, R10-8 | LOW | DOCS | code | B | — | Record two accepted risks |
+| RT-2 | MEDIUM | CODE | code | B | INT-02 | Command log stores whole client bodies (about 10 GB a day per account) |
+| RT-1 | LOW | CODE | code | A | INT-02 | Battle records keep client fields (FUZ-5 on the branch) |
+| RT-3 | LOW | CODE | code | A | INT-02 | Prototype keys pass existence checks (FUZ-1, FUZ-6 on the branch) |
+| RT-4 | LOW | CODE | code | B | INT-02 | Hostile device saves: throws, unclamped values, quadratic queue |
+| BP-73 | mixed | CODE | code | A | INT-02 | The 73 blueprint findings of section 4.1 (62 fixed on the branch) |
+| BP-partial | MEDIUM | CODE | code | B | INT-08 | API-1, API-3, API-6, RUN-2, A11Y-2 remainders |
 | P2-12 | HIGH | CODE | code | C | INT-02 | Server bot raids for held villages |
 | OPS-01 | HIGH | CODE | code | C | OWN-32 | First-release version mechanics and previous-client contract |
 | SEC-06 | MEDIUM | CODE | code | C | — | Reserved words in 42 more languages |

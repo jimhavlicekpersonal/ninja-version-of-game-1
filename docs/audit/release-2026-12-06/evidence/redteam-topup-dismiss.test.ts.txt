@@ -1,0 +1,48 @@
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'vitest';
+import { advance, applyCommand, topUpQuote, type Command } from '../../src/gameplay/sim/village';
+import { deserialize, serialize } from '../../src/gameplay/sim/save';
+import type { VillageState } from '../../src/gameplay/sim/types';
+import { data, newGame } from '../gameplay/sim/helpers';
+
+const file = JSON.parse(readFileSync('tests/fixtures/saves/v24-keep15.json', 'utf8'));
+const now0 = file.savedAt + 1000;
+const T = 'hedgehog_roller';
+describe('top-up -> finish -> dismiss', () => {
+  it('what Jade turns into', () => {
+    const base = deserialize(JSON.parse(JSON.stringify(file)), data);
+    for (const [label, res] of [['all bought', { acorns: 0, dew: 0 }], ['half bought', { acorns: 0, dew: 0, half: 1 }]] as const) {
+      let s: VillageState = { ...base, resources: { ...base.resources, acorns: 0, dew: 0, nightsap: 0, moonstones: 5000 }, training: [], army: {}, armyPaid: {} } as VillageState;
+      const unit = applyCommand({ ...s, resources: { ...s.resources, dew: 1e6, acorns: 1e6 } }, { type: 'train', troop: T, count: 1 }, now0, data);
+      const cost = unit.ok ? (unit.events[0] as never as { cost: Record<string, number> }).cost : {};
+      if ('half' in res) for (const [k, v] of Object.entries(cost)) (s.resources as never as Record<string, number>)[k] = Math.floor((v * 5) / 2);
+      const before = { ...s.resources };
+      const q = topUpQuote(s, { type: 'train', troop: T, count: 5 }, now0, data);
+      const a = applyCommand(s, { type: 'topUp', then: { type: 'train', troop: T, count: 5 } }, now0, data);
+      if (!a.ok) { console.log(label, 'topUp refused', a.code, a.message); continue; }
+      s = a.state;
+      const afterTop = { ...s.resources };
+      const b = applyCommand(s, { type: 'skipTraining' }, now0 + 1, data);
+      if (b.ok) s = b.state;
+      const afterSkip = { ...s.resources };
+      const c = applyCommand(s, { type: 'dismiss', troop: T, count: 5 }, now0 + 2, data);
+      console.log(label, 'unit cost', JSON.stringify(cost), 'quote', JSON.stringify(q), 'before', JSON.stringify(before), 'afterTopUp', JSON.stringify(afterTop), 'skip', b.ok ? 'ok' : b.code, JSON.stringify(afterSkip), 'army', JSON.stringify(s.army), 'armyPaid', JSON.stringify(s.armyPaid), 'dismiss', c.ok ? JSON.stringify(c.state.resources) + JSON.stringify(c.events) : c.code);
+    }
+  });
+  it('long training queue cost', () => {
+    const { state, clock } = newGame();
+    for (const n of [500, 2000, 4000, 8000]) {
+      const f = JSON.parse(JSON.stringify(serialize(state, clock.now())));
+      f.village.training = Array.from({ length: n }, () => ({ troop: T, startedAt: 0, endsAt: 1, cost: { dew: 1 } }));
+      const t0 = performance.now();
+      let s; let msg = 'ok';
+      try { s = deserialize(f, data); } catch (e) { msg = 'refused ' + (e as Error).message.slice(0, 60); }
+      const t1 = performance.now();
+      if (s) advance(s, clock.now() + 1000, data);
+      const t2 = performance.now();
+      let t3 = t2;
+      if (s) { applyCommand(s, { type: 'scout', paid: false } as Command, clock.now() + 1000, data); t3 = performance.now(); }
+      console.log('queue', n, msg, 'deserialize', Math.round(t1 - t0), 'ms advance', Math.round(t2 - t1), 'ms command', Math.round(t3 - t2), 'ms');
+    }
+  });
+});
