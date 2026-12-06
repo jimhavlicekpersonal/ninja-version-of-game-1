@@ -405,6 +405,10 @@ details summary { cursor: pointer; font-weight: 800; margin: 8px 0 4px; }
 #battle-hud button, #battle-hud .modal-backdrop, #battle-hud .panel { pointer-events: auto; }
 /* RUN-1 (blueprint 2026-11-27): battle dialogs stack above the squad strip (z-index 1) and every other layered battle part. */
 #battle-hud .modal-backdrop { z-index: 20; }
+/* Rampage: the screen's edges glow while buildings fall in a row (BattleHooks.heat sets the opacity, 0..1). Under every
+   panel, never takes a tap; not painted at all while off. */
+.b-heat { position: absolute; inset: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .7s ease-out, visibility 0s linear .7s; background: radial-gradient(ellipse closest-side at center, rgba(255, 110, 40, 0) 58%, rgba(255, 96, 32, .16) 84%, rgba(216, 56, 24, .4) 100%); }
+.b-heat.on { visibility: visible; transition: opacity .25s ease-out; }
 .panel { background: var(--paper); border-radius: 18px; box-shadow: var(--edge), var(--hairline), var(--shadow-soft); padding: 8px 12px; }
 .b-left { position: absolute; top: calc(8px + var(--safe-t)); left: calc(8px + var(--safe-l)); max-width: 62%; }
 /* Loot and honor share one row, wrapping only when they must (report section 5 step 4). */

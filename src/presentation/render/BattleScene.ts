@@ -16,12 +16,14 @@ import { TILE_H, TILE_W, depthFor, footprintCenter, mapBounds, tileToWorld, worl
 import { noteBattleFps, quality } from './quality';
 import { expectedFps, frames, refreshHz, slowDown } from './frameRate';
 import { PREP_OWNER } from './battlePrepaint';
-import { addScenery, canvasRenderer, tintedTexture, debris, deathPuff, keepCollapse, makeTracer, muzzleFlash, perfectBanner, ruinFamily, ruinTexture, starSlam, targetLine, troopRing, updateTracer } from './fx';
+import { addScenery, canvasRenderer, tintedTexture, debris, deathPuff, keepCollapse, makeTracer, muzzleFlash, perfectBanner, resourceBurst, ruinFamily, ruinTexture, starSlam, targetLine, troopRing, updateTracer } from './fx';
 import { haptic, sound } from '../audio/sound';
 import { placeCallout, type CalloutBox } from './calloutLayout';
 import { OPENING_GLIDE_MS, OPENING_HOLD_MS, actionShot, battleOpening, type WorldBox } from './cameraFrame';
 import { DAMAGE_TINT, calmEffects, damageStage, reducedMotion, turnToward, warriorPose } from './motion';
 import { chainFeel, chainNote, chainTier } from './chain';
+import { fireBudget, heat } from './rampage';
+import { RuinFires } from './ruinFires';
 import { fmtNumber } from '../ui/i18n';
 import { BARREL_ORIGIN_X, BARREL_REACH, barrelTexture, crackTexture } from './battleMarks';
 
@@ -45,6 +47,8 @@ export interface BattleHooks {
   cardArmed?(): boolean;
   /** P6-01: a tap on Infiltration Point `point` with a squad formation armed; returns how many warriors were ordered in (0: not a squad tap). */
   squadTap?(point: number): number;
+  /** Rampage: how hot the raid runs, 0..1 (a long wreck chain); the HUD glows at the screen's edges. 0 ends it. */
+  heat?(level: number): void;
 }
 
 /** A camera position: zoom (CSS px per world px) and the world point at the canvas centre. */
@@ -182,6 +186,9 @@ export class BattleScene extends Phaser.Scene {
   private slowUntil = 0;
   /** The ×N stamp of the running wreck chain (`render/chain.ts`): the number and its shout. */
   private chainStamp: Phaser.GameObjects.Text[] | null = null;
+  /** Rampage (`rampage.ts`): the fires on fallen buildings' ruins and the heat last told to the HUD. */
+  private fires: RuinFires | null = null;
+  private heatShown = 0;
   private sviews = new Map<number, SView>();
   private zone!: Phaser.GameObjects.Graphics;
   /** Infiltration Points: circles on the ground and a label (letter + space left) over each. */
@@ -206,6 +213,8 @@ export class BattleScene extends Phaser.Scene {
     this.perfectShown = false;
     this.slowUntil = 0;
     this.chainStamp = null;
+    this.fires = null;
+    this.heatShown = 0;
     this.sviews = new Map();
     this.entryGfx = null;
     this.entryLabels = [];
@@ -263,7 +272,9 @@ export class BattleScene extends Phaser.Scene {
       releaseBuildingTextures(this.textures, 'battle');
       for (const k of this.tintKeys) if (this.textures.exists(k)) this.textures.remove(k);
       this.tintKeys.clear();
+      this.tellHeat(0);
     });
+    this.fires = new RuinFires(this, { budget: fireBudget(quality().profile, this.reduced), reduced: this.reduced, canvas: this.canvasMode, overDepth: OVER - 21 });
     this.zone = this.add.graphics().setDepth(-4).setAlpha(0);
     this.drawZone();
     this.drawEntry();
@@ -1012,6 +1023,27 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
+   * Rampage: building `b` fell. Its ruin burns and the loot it gave bursts out (only what the battle really took
+   * from it: `b.loot`). The count, its stamp and its sound are the wreck chain's (`wreckChain`).
+   */
+  private wreck(b: SimBuilding, c: { x: number; y: number }): void {
+    const depth = depthFor(b.x, b.y, b.size);
+    this.fires?.ignite(c.x, c.y, b.size, depth - 4.8, depth + 0.4, this.time.now);
+    let top: [string, number] | null = null;
+    for (const [k, v] of Object.entries(b.loot)) if (v > 0 && (!top || v > top[1])) top = [k, v];
+    if (top) resourceBurst(this, c.x, c.y - 20, top[0], this.cam.userZoom, OVER - 17);
+  }
+
+  /** Tell the HUD how hot the raid runs, only when it changes (0 while scouting, with calm effects or on the low profile). */
+  private tellHeat(level: number): void {
+    if (this.session.mode === 'scout') level = 0;
+    const shown = Math.round(level * 8) / 8;
+    if (shown === this.heatShown) return;
+    this.heatShown = shown;
+    this.hooks.heat?.(calmEffects() || quality().profile === 'low' ? 0 : shown);
+  }
+
+  /**
    * A building fell: count it into the chain and answer by the chain's size. A lone wreck is the shake it always
    * was; from the second on a ×N stamp punches in over the wreck with a rising sting, more sparks and a harder
    * shake, and long chains get a blink of slow motion. Calm effects keep the stamp and the sound only.
@@ -1161,6 +1193,11 @@ export class BattleScene extends Phaser.Scene {
     this.drawEntry();
 
     this.syncSmoke();
+    this.fires?.update(this.time.now);
+    // The heat follows the simulation's running wreck chain (rules 10), so the glow and the ×N stamp agree.
+    const chainDef = sim.data.battle.chain;
+    const liveChain = chainDef && sim.chain > 0 && sim.tick - sim.chainTick <= chainDef.windowTicks ? sim.chain : 0;
+    this.tellHeat(sim.ended ? 0 : heat(liveChain));
 
     // Buildings: health bars, rubble and sabotage state.
     sim.buildings.forEach((b, i) => {
@@ -1199,6 +1236,7 @@ export class BattleScene extends Phaser.Scene {
         } else sound.play('hit');
         // Walls never count toward a chain; the Keep does, but keeps its own collapse (shake, slow motion, drum).
         if (b.kind !== 'hedge') this.wreckChain(c.x, c.y, b.size, b.kind === 'hall');
+        if (b.kind !== 'hedge') this.wreck(b, c);
       } else if (!b.destroyed && b.hp < b.maxHp && b.kind !== 'hedge') {
         const top = v.image.y - v.image.displayHeight * v.image.originY;
         this.drawBar(v.bar, v.image.x, top - 6 / this.cam.userZoom, b.hp / b.maxHp, 0x5aa85e);

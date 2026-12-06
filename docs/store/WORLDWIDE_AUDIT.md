@@ -1614,3 +1614,18 @@ battle-rules or protocol-version change. Deploy the server before the game.
 
 Not run: devices, store sandboxes, Android/Xcode builds, GitHub runs of the changed workflows, the slow suite,
 players. Nothing here establishes release readiness.
+
+### 2026-11-30 Rampage: battle feel (owner request "make it gangster"; presentation only), commit `b5ea5b9` and this record's docs commit on `claude/admiring-hopper-cv9u5n`
+
+No finding is closed, reopened or re-rated by this change, and it establishes nothing about release readiness. It is recorded here because it adds drawing and sound to battles, which touches the open low-end-rendering risk (R03) and the reduced-effects work (UX-04).
+
+What changed: buildings that fall within 3 s of battle clock of each other form a streak, shown as `×N` over the building (a true count; no translated text was added); a fallen building's ruin burns; a building the battle took loot from bursts coins or rice; the battle drums add off-beats and the screen's edges glow while a streak runs; every fifth building of a streak gets the great drum, a heavy haptic and 220 ms of slow motion. `src/gameplay`, `server/`, saves, the protocol and the store are untouched: a streak gives and stores nothing (`docs/DECISIONS.md`, "Rampage is a look, never a rule").
+
+| What | Proving test or measurement | Still open |
+|---|---|---|
+| Streaks are a pure function of the ticks buildings fell on (same in a replay); the shake stays under the Keep collapse; the koto stab uses only pitches already rendered | `tests/presentation/render/rampage.test.ts` | — |
+| Fires stay inside a budget per quality profile (high 12 ruins × 3 flames with ground light, embers, smoke; low 4 × 1 flame, nothing additive; reduced motion: still flames, nothing rising) and a burnt-out fire is removed whole | `rampage.test.ts`; Chromium, production build, 360×640 DPR 3, CPU ×4, one showcase Keep 6 raid each: the fire code took 0.16 ms per frame on low and 0.61 ms on high (frames there cost about 30 to 50 ms in software rendering) | GPU cost of the extra sprites on a real cheap phone; whole-frame before/after runs were too noisy to resolve a difference (low 27.8 and 32.4 ms before, 39.7 and 28.7 ms after, different bases each run) |
+| Sound stays optional (no audio context while effects and music are off) and the extra drums run only while the raid is hot | `tests/presentation/audio/rampage.test.ts` | how it sounds on a phone speaker (not listened to) |
+| The edge glow never takes a tap, is hidden from assistive technology, is not painted while off, and is not shown with "Reduce screen shake and flashes" or on the low profile | `tests/presentation/dom/rampage.dom.test.ts`, `BattleScene.tellHeat` | — |
+
+Looked at in Chromium (dev and production builds): 390×844 and 360×640 portrait on high and `?quality=low`, 844×390 landscape with reduced motion. Checks on the tree: `npm test` (336 files passed, 1 skipped), `npm run lint`, `npm run build`, `npm run perf:budget` (critical path 635 KB gzip, budget 645 KB), `npm run i18n:check`. Not run: any physical phone, the iOS and Android apps, right-to-left languages on screen, the Canvas renderer (fire art is painted in colour for it, but it was not exercised), `npm run test:slow` (no cost, time, loot or combat number changed).

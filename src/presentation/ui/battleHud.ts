@@ -156,6 +156,8 @@ export class BattleHud {
   private chevronsEl = h('div', { class: 'b-chevrons' });
   private chevronSig = '';
   private coachEl = h('div', { class: 'b-coach', role: 'status', 'aria-live': 'polite' });
+  /** Rampage: a glow at the screen's edges while buildings fall in a row (decoration: hidden from assistive technology, never takes a tap). */
+  private heatEl = h('div', { class: 'b-heat', 'aria-hidden': 'true' });
   private coachSmokeAt = 0;
   private scoutOpen = false;
   private pathChip: string | null = null;
@@ -218,7 +220,7 @@ export class BattleHud {
     const right = h('div', { class: 'panel b-right' }, this.timerEl, this.starsEl, this.pctEl);
     this.coachEl.hidden = true;
     root.dataset.mode = this.s.mode;
-    root.append(left, right, this.chevronsEl, this.toastEl, this.coachEl, this.squadEl, this.troopsEl, this.bottomEl, this.modalEl);
+    root.append(this.heatEl, left, right, this.chevronsEl, this.toastEl, this.coachEl, this.squadEl, this.troopsEl, this.bottomEl, this.modalEl);
     // Pick the first available troop by default (Saboteurs first: jam, then attack).
     this.selected = this.firstTroop();
     this.renderBottom();
@@ -392,6 +394,10 @@ export class BattleHud {
         this.drawChevrons();
       },
       selectedTroop: () => this.selected,
+      heat: (level) => {
+        this.heatEl.classList.toggle('on', level > 0);
+        this.heatEl.style.opacity = String(level);
+      },
       notice: (text) => this.toast(text),
       deployFailed: (reason) => {
         if (reason === 'zone') this.toast(this.s.sim.entry ? i18nText("ui.send_warriors_in_through_a_glowing_inf_2560f67d18") : i18nText("ui.place_troops_outside_the_red_area_cedc24afed"));
