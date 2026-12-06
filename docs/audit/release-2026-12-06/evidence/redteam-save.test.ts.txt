@@ -1,0 +1,113 @@
+import { describe, it } from 'vitest';
+import { appendFileSync } from 'node:fs';
+const LOG = process.env.RT_LOG ?? '/tmp/rt.log';
+const ONLY = process.env.RT_ONLY;
+const SKIP = (process.env.RT_SKIP ?? '').split(',');
+import { advance, applyCommand } from '../../src/gameplay/sim/village';
+import { serialize, deserialize, SAVE_VERSION } from '../../src/gameplay/sim/save';
+import { economyHash } from '../../src/gameplay/sim/serverEconomy';
+import { data, newGame } from '../gameplay/sim/helpers';
+
+const SHINOBI = 'hedgehog_roller';
+type J = Record<string, any>;
+function baseFile(): { file: J; now: number } {
+  const { state, clock } = newGame({ acorns: 5000, dew: 5000, moonstones: 100 });
+  const s = { ...state, army: { [SHINOBI]: 2 } };
+  const now = clock.now() + 60_000;
+  return { file: JSON.parse(JSON.stringify(serialize(s, now))), now };
+}
+const deepFinite = (v: unknown, path = ''): string[] => {
+  if (typeof v === 'number') return Number.isFinite(v) ? [] : [path];
+  if (v && typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => deepFinite(x, `${path}.${k}`));
+  return [];
+};
+describe('hostile saves', () => {
+  it('mutations', () => {
+    const { file: f0, now } = baseFile();
+    const muts: [string, (f: J) => void][] = [
+      ['res 1e308', (f) => { f.village.resources.acorns = 1e308; f.village.resources.dew = 1e308; f.village.resources.moonstones = 1e308; }],
+      ['res null', (f) => { f.village.resources.acorns = null; }],
+      ['res negative huge', (f) => { f.village.resources.acorns = -1e308; }],
+      ['res string', (f) => { f.village.resources.acorns = '999999'; }],
+      ['res float', (f) => { f.village.resources.acorns = 0.1; }],
+      ['res missing', (f) => { delete f.village.resources.dew; }],
+      ['future lastSeen', (f) => { f.village.lastSeenAt = now + 1e13; f.savedAt = now + 1e13; }],
+      ['past lastSeen', (f) => { f.village.lastSeenAt = -1e15; f.savedAt = -1e15; }],
+      ['negative timers', (f) => { f.village.buildings[0].upgrade = { toLevel: 2, startedAt: -1e15, endsAt: -1e14, cost: {} }; }],
+      ['timer ends before start', (f) => { f.village.buildings[0].upgrade = { toLevel: 2, startedAt: now, endsAt: now - 5, cost: {} }; }],
+      ['timer 1e308', (f) => { f.village.buildings[0].upgrade = { toLevel: 2, startedAt: now, endsAt: 1e308, cost: { acorns: 1e308 } }; }],
+      ['timer toLevel 999', (f) => { f.village.buildings[0].upgrade = { toLevel: 999, startedAt: now - 10, endsAt: now - 5, cost: {} }; }],
+      ['building level 999', (f) => { f.village.buildings[0].level = 999; }],
+      ['building level -5', (f) => { f.village.buildings[0].level = -5; }],
+      ['building level 1.5', (f) => { f.village.buildings[0].level = 1.5; }],
+      ['building unknown type', (f) => { f.village.buildings[0].type = 'constructor'; }],
+      ['building x null', (f) => { f.village.buildings[0].x = null; f.village.buildings[0].y = 1e9; }],
+      ['dup building ids', (f) => { f.village.buildings.push({ ...f.village.buildings[0] }); }],
+      ['50 keeps', (f) => { for (let i = 0; i < 50; i++) f.village.buildings.push({ ...f.village.buildings.find((b: J) => b.type === 'elder_toadstool'), id: 'k' + i }); }],
+      ['collector stored 1e308', (f) => { for (const b of f.village.buildings) if (b.collector) b.collector = { stored: 1e308, accrueFrom: -1e15 }; }],
+      ['collector stored -1e9', (f) => { for (const b of f.village.buildings) if (b.collector) b.collector = { stored: -1e9, accrueFrom: now + 1e12 }; }],
+      ['army 1e308', (f) => { f.village.army = { [SHINOBI]: 1e308 }; }],
+      ['army negative', (f) => { f.village.army = { [SHINOBI]: -5 }; }],
+      ['army float', (f) => { f.village.army = { [SHINOBI]: 2.5 }; }],
+      ['army proto', (f) => { f.village.army = JSON.parse('{"__proto__": 5, "constructor": 5}'); }],
+      ['training junk', (f) => { f.village.training = [{ troop: 'constructor', startedAt: 0, endsAt: 1, cost: { acorns: -1e308 } }, null, 5]; }],
+      ['training negative cost', (f) => { f.village.training = [{ troop: SHINOBI, startedAt: now, endsAt: now + 1e7, cost: { dew: 1e300, moonstones: 1e6 } }]; }],
+      ['training 1e5 items', (f) => { f.village.training = Array.from({ length: 1e5 }, () => ({ troop: SHINOBI, startedAt: 0, endsAt: 1, cost: { dew: 1e300 } })); }],
+      ['armyPaid huge', (f) => { f.village.armyPaid = { [SHINOBI]: { n: 2, cost: { dew: 1e308, acorns: 1e308, moonstones: 1e308 } } }; }],
+      ['trophies -1e308', (f) => { f.village.trophies = -1e308; }],
+      ['trophies 1e308', (f) => { f.village.trophies = 1e308; }],
+      ['shield 1e308', (f) => { f.village.shieldUntil = 1e308; }],
+      ['nextId null', (f) => { f.village.nextId = null; f.village.nextSeed = -1; f.village.seed = 1.5; }],
+      ['pass points 1e308', (f) => { f.village.pass.points = 1e308; f.village.pass.premium = 1; }],
+      ['stipend huge', (f) => { f.village.stipend = { left: 1e308, jade: 1e308, lastDay: -1e9 }; }],
+      ['trials best 1e308', (f) => { f.village.trials = { best: 1e308, alternate: 0, failedTier: 0 }; }],
+      ['purchases forged', (f) => { f.village.purchases = [{ id: 'x', productId: 'nope', usd: 1e308, at: 0, grants: { moonstones: 1e308 } }]; }],
+      ['research levels 999', (f) => { f.village.research = { levels: { [SHINOBI]: 999 }, active: [{ troop: SHINOBI, toLevel: 9999, startedAt: 0, endsAt: 1, cost: {} }] }; }],
+      ['stats null', (f) => { for (const k of Object.keys(f.village.stats)) f.village.stats[k] = null; }],
+      ['logs wrong type', (f) => { f.village.battleLog = {}; f.village.defenseLog = 'x'; }],
+      ['village null', (f) => { f.village = null; }],
+      ['village array', (f) => { f.village = []; }],
+      ['buildings null entries', (f) => { f.village.buildings = [null, 5, 'x']; }],
+      ['grove null', (f) => { f.village.grove = null; }],
+      ['grove reinforcements huge', (f) => { f.village.grove.reinforcements = { [SHINOBI]: 1e308 }; f.village.grove.reinforcementLevels = { [SHINOBI]: 999 }; }],
+      ['version newer', (f) => { f.version = SAVE_VERSION + 1; }],
+      ['version 1e308', (f) => { f.version = 1e308; }],
+      ['version null', (f) => { f.version = null; }],
+      ['version -1', (f) => { f.version = -1; }],
+      ['version 0.5', (f) => { f.version = 0.5; }],
+      ['version 1 with current body', (f) => { f.version = 1; }],
+      ['version string', (f) => { f.version = '24'; }],
+      ['localTime junk', (f) => { f.village.localTime = { offsetMinutes: 1e308, setAt: 1e308 }; }],
+      ['daily junk', (f) => { f.village.daily = { lastDay: 1e308, streak: 1e308, salt: -1 }; }],
+      ['calendar junk', (f) => { f.village.calendar = { day: 1e308, cycles: -5, lastDay: 'x' }; }],
+      ['scout junk', (f) => { f.village.scout = { seed: 'x' }; f.village.pendingBattle = { at: 1e308, setup: null }; }],
+    ];
+    const rows: string[] = [];
+    for (const [name, m] of muts) {
+      if (ONLY ? name !== ONLY : SKIP.includes(name)) continue;
+      appendFileSync(LOG, `START ${name}\n`);
+      const t0 = performance.now();
+      const f = JSON.parse(JSON.stringify(f0));
+      m(f);
+      const raw = JSON.parse(JSON.stringify(f));
+      let s;
+      try { s = deserialize(raw, data); } catch (e) { const err = e as Error; rows.push(`${name}: REFUSED ${err.constructor.name}: ${err.message.slice(0, 110)}`); appendFileSync(LOG, rows[rows.length - 1] + '\n'); continue; }
+      const notes: string[] = [];
+      const nf = deepFinite({ r: s.resources, a: s.army, t: s.trophies, sh: s.shieldUntil });
+      if (nf.length) notes.push('NONFINITE-AFTER-LOAD ' + nf.join(','));
+      notes.push(`res=${JSON.stringify(s.resources)} trophies=${s.trophies}`);
+      try {
+        const a = advance(s, now + 3_600_000, data).state;
+        const nf2 = deepFinite({ r: a.resources, a: a.army });
+        if (nf2.length) notes.push('NONFINITE-AFTER-ADVANCE ' + nf2.join(','));
+        economyHash(a);
+        for (const cmd of [{ type: 'collect', id: a.buildings.find((b) => b.collector)?.id ?? 'b1' }, { type: 'train', troop: SHINOBI, count: 3 }, { type: 'dismiss', troop: SHINOBI, count: 1 }, { type: 'skipTraining' }, { type: 'claimStipend' }, { type: 'claimTier', tier: 1, track: 'premium' }, { type: 'cancelTraining', index: 0, count: 99 }] as never[]) {
+          try { const r = applyCommand(a, cmd, now + 3_600_001, data); if (r.ok) { const nf3 = deepFinite({ r: r.state.resources }); notes.push(`${(cmd as J).type}:ok${nf3.length ? ' NONFINITE' : ''} ${JSON.stringify(r.state.resources)}`); } } catch (e) { notes.push(`${(cmd as J).type}:THREW ${(e as Error).message.slice(0, 60)}`); }
+        }
+      } catch (e) { notes.push('ADVANCE-THREW ' + (e as Error).message.slice(0, 100)); }
+      rows.push(`${name}: LOADED ${Math.round(performance.now() - t0)}ms ${notes.join(' | ')}`);
+      appendFileSync(LOG, rows[rows.length - 1] + '\n');
+    }
+    console.log(rows.join('\n'));
+  });
+});

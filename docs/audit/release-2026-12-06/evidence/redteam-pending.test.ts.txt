@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { applyCommand, trialBattleSeed, type Command } from '../../src/gameplay/sim/village';
+import { serialize, deserialize } from '../../src/gameplay/sim/save';
+import { trialBase } from '../../src/gameplay/sim/trials';
+import { replayVillage } from '../../server/core/villageReplay';
+import { MAX_BATTLE_COMMAND_BYTES } from '../../server/core/village';
+import type { VillageState } from '../../src/gameplay/sim/types';
+import { data, newGame } from '../gameplay/sim/helpers';
+
+const SHINOBI = 'hedgehog_roller';
+
+describe('RT-1 planted pending records are never trimmed', () => {
+  it('trialEnd with settlement:pending grows the battle log without bound, at no cost', () => {
+    const { state, clock } = newGame();
+    let s: VillageState = deserialize(serialize(state, clock.now()), data);
+    const before = JSON.stringify(serialize(s, clock.now())).length;
+    const junk = 'x'.repeat(180 * 1024);
+    const steps = [];
+    const N = 60;
+    for (let i = 0; i < N; i++) {
+      const setup = { seed: trialBattleSeed(s.seed, s.nextSeed + i, 1), base: trialBase(1, data), army: {} };
+      const command = { type: 'trialEnd', tier: 1, record: { opponentName: 'x', setup, deployments: [], endTick: 0, settlement: 'pending', ticket: `planted-${i}`, junk } } as unknown as Command;
+      expect(JSON.stringify(command).length).toBeLessThan(MAX_BATTLE_COMMAND_BYTES);
+      steps.push({ seq: i + 1, clientAt: clock.now() + 1000 + i, command, error: null });
+    }
+    const now = clock.now() + 100_000;
+    const out = replayVillage({ file: serialize(s, clock.now()), at: clock.now(), now, earliest: now - 3_600_000, skewMs: 60_000, steps } as never, data);
+    console.log('outcomes', out.outcomes.filter((o) => o.ok).length, 'of', N, out.outcomes.find((o) => !o.ok));
+    const after = deserialize(out.file!, data);
+    const bytes = JSON.stringify(out.file).length;
+    console.log('maxReplays', data.battle.maxReplays, 'battleLog', after.battleLog.length, 'pending', after.battleLog.filter((r) => r.settlement === 'pending').length, 'bytes before', before, 'after', bytes, 'resources same', JSON.stringify(after.resources) === JSON.stringify(s.resources), 'army', JSON.stringify(after.army));
+    expect(after.battleLog.length).toBeGreaterThan(data.battle.maxReplays);
+    // and a later honest record does not push them out
+    s = after;
+  });
+
+  it('prototype-named warriors in a battle setup', () => {
+    const { state, clock } = newGame();
+    const s: VillageState = deserialize(serialize({ ...state, army: { [SHINOBI]: 2 } }, clock.now()), data);
+    for (const key of ['constructor', '__proto__', 'toString']) {
+      const army = JSON.parse(`{"${key}": 50, "${SHINOBI}": 1}`);
+      const setup = { seed: trialBattleSeed(s.seed, s.nextSeed, 1), base: trialBase(1, data), army };
+      const deployments = Array.from({ length: 50 }, (_, i) => ({ tick: i, troop: key, x: 0, y: 0 }));
+      let r;
+      try { r = applyCommand(s, { type: 'trialEnd', tier: 1, record: { opponentName: 'x', setup, deployments } } as unknown as Command, clock.now() + 1000, data); } catch (e) { console.log(key, 'THREW', (e as Error).message.slice(0, 100)); continue; }
+      console.log(key, r.ok ? `ok stars=${JSON.stringify((r.events[0] as never as { record: { result: unknown } }).record.result).slice(0, 300)} army=${JSON.stringify(r.state.army)}` : `refused ${r.code} ${r.message}`);
+    }
+  });
+
+  it('endTick / deployment abuse stays bounded', () => {
+    const { state, clock } = newGame();
+    const s: VillageState = deserialize(serialize({ ...state, army: { [SHINOBI]: 2 } }, clock.now()), data);
+    const setup = { seed: trialBattleSeed(s.seed, s.nextSeed, 1), base: trialBase(1, data), army: { [SHINOBI]: 1 } };
+    for (const endTick of [1e15, -1, NaN, '5', Infinity, null]) {
+      const deployments = Array.from({ length: 4000 }, (_, i) => ({ tick: i % 7 === 0 ? 1e9 : i, troop: SHINOBI, x: i % 40, y: 0 }));
+      const t0 = performance.now();
+      let msg: string;
+      try { const r = applyCommand(s, { type: 'trialEnd', tier: 1, record: { opponentName: 'x', setup, deployments, endTick } } as unknown as Command, clock.now() + 1000, data); msg = r.ok ? 'ok' : r.code; } catch (e) { msg = 'THREW ' + (e as Error).message.slice(0, 80); }
+      console.log('endTick', String(endTick), msg, Math.round(performance.now() - t0), 'ms');
+    }
+  });
+});
