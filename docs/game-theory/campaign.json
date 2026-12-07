@@ -1,6 +1,6 @@
 {
  "$generated": "npm run balance:campaign (tools/balance/run-campaigns.mjs); do not edit",
- "fingerprint": "acf4212dfd029031",
+ "fingerprint": "cbd4637f0406c4cb",
  "results": [
   {
    "id": "regular",
@@ -6315,13 +6315,13 @@
      "threeStar": 0.03611738148984198,
      "won": 0.7020316027088036,
      "destruction": 56.48984198645598,
-     "loot": 1057758.5101580136,
+     "loot": 1057756.0925507902,
      "opponentKeep": 11.968397291196387,
      "strength": 11.951241534988712,
      "honor": 3508.139954853273,
      "defenses": 238,
      "held": 0.9285714285714286,
-     "stolen": 249040.4243697479,
+     "stolen": 249035.9243697479,
      "defenseHonor": 12.558823529411764,
      "starsByRep": [
       1.233,
@@ -6367,13 +6367,13 @@
      "threeStar": 0.12704523580365737,
      "won": 0.7709335899903753,
      "destruction": 62.974013474494704,
-     "loot": 2784833.5264677573,
+     "loot": 2784444.8460057746,
      "opponentKeep": 14.420596727622714,
      "strength": 13.864466693419146,
      "honor": 4579.931665062561,
      "defenses": 601,
      "held": 0.8851913477537438,
-     "stolen": 803720.0149750416,
+     "stolen": 803046.8502495841,
      "defenseHonor": 9.066555740432612,
      "starsByRep": [
       1.551,
@@ -6415,8 +6415,8 @@
    ],
    "defenses": 307,
    "totals": {
-    "looted": 870481954.5,
-    "stolen": 149953820.75,
+    "looted": 870431340.75,
+    "stolen": 149903115.375,
     "defenseRewards": 157779294.375
    },
    "jade": {
