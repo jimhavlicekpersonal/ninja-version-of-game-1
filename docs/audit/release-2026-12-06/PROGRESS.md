@@ -53,7 +53,7 @@ closed from code.
 | OPS-01 | HIGH | C | CODE | carried | | | bulletproof ledger (needs the first tag, OWN-32) |
 | SEC-06 | MEDIUM | C | CODE | carried | b22f50d7 | name-skeleton.test.ts | bulletproof ledger (closed there 2026-12-07; the machine-written words need native review, OWN-26) |
 | SAV-05 | MEDIUM | C | CODE | carried | d65d81b7 | tests/app/scout-guard.test.ts | bulletproof ledger (closed there 2026-12-07) |
-| SAV-06 | MEDIUM | C | CODE | carried | (this commit) | tools/perf/slow-import.ts | bulletproof ledger (closed there 2026-12-07: Keep 15 import at 10 KB/s in 3.8 s gzip, 22.0 s plain; a plain body at 4 KB/s times out) |
+| SAV-06 | MEDIUM | C | CODE | carried | 79951480 | tools/perf/slow-import.ts | bulletproof ledger (closed there 2026-12-07: Keep 15 import at 10 KB/s in 3.8 s gzip, 22.0 s plain; a plain body at 4 KB/s times out) |
 | ECO-03 | MEDIUM | C | DESIGN | carried | | | bulletproof ledger |
 | GT-11a | MEDIUM | C | CODE | carried | 418381bd, 44eb97b3 | searched-attacker.test.ts (slow), stats-gt11.test.ts | GT-11 in the bulletproof ledger: every formation searched each slow run; the Keep 8 wipe is gone on rules 11 (52%). Telemetry events built 2026-12-07 (44eb97b3); staff report rows and real-player numbers still open |
 | STB-06 | MEDIUM | C | CODE | carried | 1216b32a | npm run ui:context | bulletproof ledger (closed there 2026-12-07; SwiftShader, not a phone) |
