@@ -76,13 +76,66 @@ function lookalike(name: string): string {
     .replace(/9/g, 'g');
 }
 
-/** Words only staff and the game itself may use, matched anywhere in a name. */
-const RESERVED_ANYWHERE = [
-  'admin', 'kagemura', 'moderator', 'support', 'official', 'staff', 'toadstool',
-  // Security audit 2026-11-20 (S5): the same words in the main launch languages, and the name in kana (影村 alone is also a family name).
-  'moderador', 'soporte', 'suporte', 'oficial', 'administrador', 'админ', 'модератор', 'поддержк', 'администрац',
-  '管理员', '管理員', '运营', '運営', '客服', '官方', '관리자', '운영자', '운영팀', 'カゲムラ', 'かげむら', '運営チーム',
-];
+/**
+ * Words only staff and the game itself may use, matched anywhere in a name, per shipped language. Release audit
+ * 2026-12-06 SEC-06: every language in `locales/languages.json` has its own entry (a test holds this). The lists
+ * beyond en, es, pt, ru, zh and ja/ko (security audit 2026-11-20, S5) are machine-written and await native review
+ * (OWN-26). Each word is folded like a name (marks, case and look-alikes), so one spelling covers its accented forms,
+ * and a Latin word already covers the languages that share it ("admin" in "Administrateur", "oficial" in "Oficiální").
+ */
+export const RESERVED_BY_LANGUAGE: Readonly<Record<string, readonly string[]>> = {
+  en: ['admin', 'kagemura', 'moderator', 'support', 'official', 'staff', 'toadstool'],
+  es: ['moderador', 'soporte', 'oficial', 'administrador'],
+  pt: ['suporte', 'oficial', 'moderador'],
+  fr: ['moderateur', 'officiel', 'assistance'],
+  de: ['offiziell', 'kundendienst'],
+  ar: ['مشرف', 'مدير', 'الدعم', 'رسمي', 'كاجيمورا', 'أدمن'],
+  'zh-Hans': ['管理员', '运营', '客服', '官方'],
+  'zh-Hant': ['管理員', '運營', '客服', '官方'],
+  ja: ['運営', 'カゲムラ', 'かげむら', '運営チーム', '管理者'],
+  ko: ['관리자', '운영자', '운영팀', '카게무라'],
+  id: ['dukungan', 'pengelola'],
+  ru: ['админ', 'модератор', 'поддержк', 'администрац', 'кагемура'],
+  hi: ['एडमिन', 'प्रशासक', 'मॉडरेटर', 'आधिकारिक', 'कागेमुरा'],
+  tr: ['yonetici', 'destekekibi', 'resmihesap'],
+  vi: ['quantrivien', 'chinhthuc', 'hotrokhachhang'],
+  th: ['แอดมิน', 'ผู้ดูแลระบบ', 'ฝ่ายสนับสนุน', 'คาเงมูระ'],
+  it: ['moderatore', 'ufficiale', 'assistenza'],
+  pl: ['oficjaln', 'wsparcie'],
+  uk: ['адмін', 'модератор', 'підтримк', 'офіційн', 'кагемура'],
+  nl: ['officieel', 'beheerder'],
+  ms: ['pentadbir', 'sokongan'],
+  bn: ['অ্যাডমিন', 'মডারেটর', 'অফিসিয়াল', 'কাগেমুরা'],
+  ur: ['ایڈمن', 'منتظم', 'سپورٹ', 'آفیشل', 'کاگیمورا'],
+  sw: ['msimamizi', 'rasmi'],
+  ha: ['maigudanarwa', 'maaikata'],
+  yo: ['alabojuto', 'awonosise'],
+  am: ['አስተዳዳሪ', 'አወያይ', 'ካጌሙራ'],
+  zu: ['umlawuli', 'usekelo'],
+  ig: ['onyenchikwa', 'ndinchikwa'],
+  mr: ['एडमिन', 'प्रशासक', 'मॉडरेटर', 'अधिकृत', 'कागेमुरा'],
+  te: ['అడ్మిన్', 'నిర్వాహకుడు', 'కగేమురా'],
+  ta: ['அட்மின்', 'நிர்வாகி', 'ககேமுரா'],
+  gu: ['એડમિન', 'સંચાલક', 'કાગેમુરા'],
+  kn: ['ಅಡ್ಮಿನ್', 'ನಿರ್ವಾಹಕ', 'ಕಗೆಮುರಾ'],
+  ml: ['അഡ്മിൻ', 'കഗെമുര'],
+  pa: ['ਐਡਮਿਨ', 'ਪ੍ਰਬੰਧਕ', 'ਕਾਗੇਮੁਰਾ'],
+  ro: ['suport', 'asistenta'],
+  cs: ['podpora', 'spravce'],
+  el: ['διαχειριστ', 'συντονιστ', 'υποστηριξ', 'επισημ', 'καγκεμουρα'],
+  he: ['מנהל', 'תמיכה', 'רשמי', 'אדמין', 'קגמורה'],
+  hu: ['hivatalos', 'tamogatas'],
+  sv: ['officiell'],
+  ca: ['suport', 'oficial'],
+  hr: ['podrska', 'sluzben'],
+  da: ['officiel'],
+  fi: ['yllapitaja', 'virallinen'],
+  nb: ['offisiell', 'kundestotte'],
+  sk: ['podpora', 'spravca'],
+  sl: ['podpora', 'uradni'],
+  or: ['ଆଡମିନ', 'ପରିଚାଳକ', 'କାଗେମୁରା'],
+};
+const RESERVED_ANYWHERE = [...new Set(Object.values(RESERVED_BY_LANGUAGE).flat())];
 /** Short words blocked only as a whole word of the name ("Mod Bob", not "Modest"). */
 const RESERVED_WORDS = ['mod', 'gm', 'dev', 'system', 'server', 'ruler'];
 
