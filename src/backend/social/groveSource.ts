@@ -36,6 +36,8 @@ export interface GroveChatRow {
   presetId?: number;
   /** Compliance switches 2026-11-14: free text from another player, withheld from an under-13 reader. */
   withheld?: true;
+  /** Blueprint API-3 (release audit INT-08): this player's own message, hidden by moderation; shown to them as a notice. */
+  moderated?: true;
   id: string;
   /** Empty for system messages. */
   who: string;
@@ -268,6 +270,8 @@ export class RemoteGroveSource implements GroveSource {
   private blockedList: BlockView[] = [];
   /** Messages removed by moderation, or reported by this player (hidden for them at once). */
   private removed = new Set<string>();
+  /** Messages the server reports hidden by moderation (their author is told, API-3). */
+  private moderated = new Set<string>();
 
   constructor(
     private readonly c: GameController,
@@ -308,7 +312,10 @@ export class RemoteGroveSource implements GroveSource {
       }
       if (this.grove) {
         const ch = await this.port.chat(this.cursor);
-        for (const id of ch.hidden ?? []) this.removed.add(id);
+        for (const id of ch.hidden ?? []) {
+          this.removed.add(id);
+          this.moderated.add(id);
+        }
         this.chatRows = [...this.chatRows, ...ch.messages].slice(-100);
         this.cursor = ch.cursor;
         const rq = await this.port.requests();
@@ -469,9 +476,10 @@ export class RemoteGroveSource implements GroveSource {
       maxMembers: g?.maxMembers ?? gd.social.membersMax,
       members: (g?.members ?? []).map((m) => ({ id: m.id, name: m.id === meId ? `${isolateName(m.name)} (you)` : m.name, role: m.role, hall: m.hallLevel, trophies: m.trophies, online: m.id === meId || now - (m.lastSeenAt ?? -Infinity) < ONLINE_WINDOW_MS, you: m.id === meId, blocked: blocked.has(m.id) })),
       // Blocked players and removed messages disappear at once (the server also leaves them out from now on).
+      // API-3: the author's own message hidden by moderation stays in their list as a notice (its text is not shown).
       chat: this.chatRows
-        .filter((m) => !this.removed.has(m.id) && !(m.from && blocked.has(m.from.id)))
-        .map((m) => ({ id: m.id, who: m.from ? (m.from.id === meId ? 'You' : m.from.name) : '', presetId: m.presetId, ...(m.withheld ? { withheld: true as const } : {}), fromId: m.from?.id ?? '', mine: m.from?.id === meId, text: m.text, at: m.at, kind: m.kind })),
+        .filter((m) => (!this.removed.has(m.id) || (m.from?.id === meId && this.moderated.has(m.id))) && !(m.from && blocked.has(m.from.id)))
+        .map((m) => ({ id: m.id, who: m.from ? (m.from.id === meId ? 'You' : m.from.name) : '', presetId: m.presetId, ...(m.withheld ? { withheld: true as const } : {}), ...(m.from?.id === meId && this.moderated.has(m.id) ? { moderated: true as const } : {}), fromId: m.from?.id ?? '', mine: m.from?.id === meId, text: m.text, at: m.at, kind: m.kind })),
       requests: this.reqs.filter((r) => !r.mine && !blocked.has(r.playerId)).map((r) => ({ id: r.id, name: r.name, size: r.size, filled: r.filled })),
       ask,
       raid,

@@ -37,7 +37,10 @@ const armySize = (s: VillageState) => Object.values(s.army).reduce((a, b) => a +
 /** "3m 20s" until a timer ends, or '' once it has. */
 const waitText = (endsAt: number | undefined, now: number) => (endsAt && endsAt > now ? formatDuration(endsAt - now) : '');
 const lastTrainingEnd = (s: VillageState) => s.training.reduce((m, q) => Math.max(m, q.endsAt), 0);
-const ARMY_BUILDINGS = ['burrow_barracks', 'army_camp', TOWER];
+const COURTYARD = 'army_camp';
+const ARMY_BUILDINGS = ['burrow_barracks', COURTYARD, TOWER];
+/** RUN-2: the first Squad Courtyard while it is still under construction (no warrior has room yet). */
+const courtyardBuilding = (s: VillageState) => (s.buildings.some((b) => b.type === COURTYARD && b.level > 0) ? undefined : s.buildings.find((b) => b.type === COURTYARD && b.level === 0));
 
 // Keep nine steps in this order: saved progress stores the step index (re-audit design item 3 changed what some
 // steps ask, never their number or position).
@@ -84,7 +87,12 @@ const STEPS: Step[] = [
       ['.round-btn.ok', ...ARMY_BUILDINGS.filter((t) => !has(s, t)).map((t) => `.shop-card[data-type="${t}"]`), `.shop-tabs button[data-tab="${has(s, 'burrow_barracks') && has(s, 'army_camp') ? 'defense' : 'army'}"]`, '.round-btn.build'],
     done: (s) => ARMY_BUILDINGS.every((t) => has(s, t)),
   },
-  { id: 'train', text: () => t('tutorial.train'), // RUN-2: never ring a +1 that cannot be tapped yet (the Courtyard is still being built).
+  { id: 'train',
+    // RUN-2: never ring a +1 that cannot be tapped yet; while the Courtyard is still being built, say when it is ready.
+    text: (s, c) => {
+      const left = waitText(courtyardBuilding(s)?.upgrade?.endsAt, c.now());
+      return left ? t('tutorial.train.courtyard', { time: left }) : t('tutorial.train');
+    },
     targets: ['.troop-row .btn.primary:not(:disabled)', '.round-btn[data-id="army"]'], done: (s) => s.training.length > 0 || armySize(s) > 0 },
   {
     id: 'finishTrain',

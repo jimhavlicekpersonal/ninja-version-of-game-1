@@ -1655,7 +1655,9 @@ export function trainQuoteOn(s: VillageState, troop: string, now: number, data: 
   const cap = housingCapacity(s, data);
   // The camps hold one army; the queue may train the next one ahead.
   if (armyHousing(s.army, data) + queueHousing(s.training, data) + def.housing > trainingQueueLimit(s, data)) {
-    return { ...fail('ARMY_FULL', cap ? 'Your Squad Courtyards and the next-army queue are full.' : 'Build a Squad Courtyard to house warriors.'), quote };
+    // Blueprint RUN-2: a Courtyard still under construction is not "build one" (the tutorial's train step said both).
+    const building = !cap && s.buildings.some((b) => b.level < 1 && (levelDef(data, b.type, 1)?.housing ?? 0) > 0);
+    return { ...fail('ARMY_FULL', cap ? 'Your Squad Courtyards and the next-army queue are full.' : building ? 'Your Squad Courtyard is still being built.' : 'Build a Squad Courtyard to house warriors.'), quote };
   }
   if (!canAfford(s.resources, cost)) return { ...fail('NOT_ENOUGH_RESOURCES', `Not enough resources (needs ${costText(cost, data)}).`, { cost, missing: missingFor(s.resources, cost) }), quote };
   return { ok: true, quote };

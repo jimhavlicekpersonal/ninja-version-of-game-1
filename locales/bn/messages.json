@@ -487,6 +487,7 @@
   "sim.buginese_4d6a1cf309": { "en": "Buginese", "text": "বুগিনীয়" },
   "sim.buhid_bf01f926b1": { "en": "Buhid", "text": "বুহিদ" },
   "sim.build_a_squad_courtyard_to_house_warri_9c1622f4c8": { "en": "Build a Squad Courtyard to house warriors.", "text": "যোদ্ধাদের রাখতে একটি দলের প্রাঙ্গণ বানান।" },
+  "sim.your_squad_courtyard_is_still_being_bu_116b5a5dbb": { "en": "Your Squad Courtyard is still being built.", "text": "আপনার দলের প্রাঙ্গণ এখনও তৈরি হচ্ছে।" },
   "sim.build_an_alliance_lodge_to_receive_war_8997e1a342": { "en": "Build an Alliance Lodge to receive warriors.", "text": "যোদ্ধা পেতে একটি জোট ভবন বানান।" },
   "sim.building_not_found_ca3a1ccf7b": { "en": "Building not found.", "text": "ভবন পাওয়া যায়নি।" },
   "sim.buildings_missing_8d02e34b85": { "en": "buildings missing", "text": "ভবন নেই" },
