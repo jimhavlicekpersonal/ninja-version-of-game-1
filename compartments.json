@@ -103,7 +103,8 @@
       "brief": "AGENTS.md",
       "paths": [
         "src/main.ts",
-        "src/app.ts"
+        "src/app.ts",
+        "src/scoutGuard.ts"
       ],
       "mayImport": [
         "*"

@@ -29,6 +29,7 @@ import { BattleHud } from './presentation/ui/battleHud';
 import { progressLines, snapProgress } from './presentation/ui/resultProgress';
 import { sound } from './presentation/audio/sound';
 import type { Hud } from './presentation/ui/hud';
+import { reportsBeforeMatch } from './scoutGuard';
 
 interface AppDeps {
   game: Phaser.Game;
@@ -91,17 +92,13 @@ export class App {
       else this.d.hud.toast(msg, 'error');
       return;
     }
-    // Beast Mode SAV-05: the server counts a started raid whose report has not arrived as a loss at the next match, so
-    // no match is asked for while an attack report is still waiting here (a won raid on a poor connection was forfeited).
-    const conn0 = this.d.connection;
-    if (conn0.online && conn0.port && conn0.outbox().some((i) => i.kind === 'attack')) {
-      await conn0.sendReportsBeforeMatch();
-      if (conn0.outbox().some((i) => i.kind === 'attack')) {
-        const msg = i18nText('raid.reportPending');
-        if (this.battleHud) this.battleHud.toast(msg);
-        else this.d.hud.toast(msg, 'info');
-        return;
-      }
+    // Beast Mode SAV-05: no match is asked for while an attack report is still waiting here (`scoutGuard.ts`).
+    const pending = await reportsBeforeMatch(this.d.connection);
+    if (pending) {
+      const msg = i18nText(pending);
+      if (this.battleHud) this.battleHud.toast(msg);
+      else this.d.hud.toast(msg, 'info');
+      return;
     }
     const r = c.scout(paid);
     if (!r.ok) {
