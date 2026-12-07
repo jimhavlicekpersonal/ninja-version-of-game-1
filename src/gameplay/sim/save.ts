@@ -596,7 +596,7 @@ export function deserialize(raw: unknown, data: GameData): VillageState {
   } catch (e) {
     // RT-4: any shape the steps above cannot read is a damaged save (kept and offered back), never a raw TypeError.
     if (e instanceof NewerSaveError || (e instanceof Error && e.message.startsWith('Save data'))) throw e;
-    throw new Error(`Save data is damaged: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
+    throw new Error(`Save data is damaged: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300), { cause: e });
   }
   if (problems.length) throw new Error(`Save data is damaged: ${problems.slice(0, 3).join('; ')}`);
   return structuredClone(file.village);
