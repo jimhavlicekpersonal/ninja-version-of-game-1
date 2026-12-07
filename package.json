@@ -48,6 +48,7 @@
     "perf:lowend": "node tools/perf/lowend.mjs",
     "perf:budget": "node tools/perf/bundle-budget.mjs",
     "perf:profile": "node tools/perf/profile.mjs",
+    "ui:context": "node tools/ui/context-restore.mjs",
     "ui:surfaces": "node tools/ui/surfaces.mjs",
     "balance:bundle": "node tools/balance/bundle.mjs",
     "rules:fixture": "node tools/release/rules-snapshot.mjs fixture",
