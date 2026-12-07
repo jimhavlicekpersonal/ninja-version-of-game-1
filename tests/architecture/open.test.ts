@@ -23,4 +23,14 @@ describe('docs/OPEN.md', () => {
     expect(items.some((i) => i.id === 'X-1')).toBe(true); // the blueprint's branch integration
     for (const i of items) expect(['done', 'no change needed'], i.id).not.toContain(i.status);
   });
+
+  it('lists the release audit 2026-12-06 ledger without its carried rows (INT-09)', () => {
+    const release = openItems().filter((i) => i.source === 'docs/audit/release-2026-12-06/PROGRESS.md');
+    expect(release.some((i) => i.id === 'INT-04' && i.who === 'code (rules bump)')).toBe(true);
+    expect(release.some((i) => i.id === 'INT-10' && i.who === 'owner')).toBe(true);
+    expect(release.some((i) => i.id === 'R10-3')).toBe(false); // done
+    expect(release.some((i) => i.status === 'carried')).toBe(false);
+    expect(release.some((i) => i.id === 'SAV-05')).toBe(false); // carried: listed from the bulletproof ledger
+    expect(openItems().some((i) => i.id === 'SAV-05' && i.source.includes('bulletproof'))).toBe(true);
+  });
 });
