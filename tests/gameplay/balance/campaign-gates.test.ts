@@ -140,9 +140,12 @@ const wilsonLower = (p: number, n: number, z = 1.645) => (n ? (p + (z * z) / (2 
 /**
  * Known misses of the GT-02 early-Keep gate, each with its measured value (docs/game-theory/campaign.json). Casual Keep 4
  * under rules 10 and again on the rules-11 re-run (8 seeds, 41 raids): 0.878 stars, 53.7 % won, a 90 % Wilson lower
- * bound of 0.410. NOT accepted by the owner (decision D13 in docs/audit/release-2026-12-06/PROGRESS.md); the 24-seed
- * "noise" run once cited for it was never committed, so it is not evidence. An entry here leaves the check running
- * as `it.fails`: when the number recovers, the test fails and the entry must go.
+ * bound of 0.410. NOT accepted by the owner (decision D13 in docs/audit/release-2026-12-06/PROGRESS.md). Evidence
+ * committed 2026-12-07: the same rules over 24 seeds (`CAMPAIGN_ONLY=casual CAMPAIGN_REPS=24`,
+ * docs/audit/release-2026-12-06/evidence/casual-24-seeds-rules11.json) read casual Keep 4 at 1.056 stars, 62.0 % won,
+ * lower bound 0.541 over 108 raids: all three pass, so the 8-seed cell looks like a small-sample draw. The gate reads
+ * the committed 8-seed release run, so the entry stays until the owner decides D13. An entry here leaves the check
+ * running as `it.fails`: when the number recovers, the test fails and the entry must go.
  */
 const KNOWN_EARLY_KEEP_MISSES: Record<string, { stars?: string; won?: string; lower?: string }> = {
   'casual@4': { stars: 'measured 0.878', won: 'measured 53.7%', lower: 'measured 0.410' },
