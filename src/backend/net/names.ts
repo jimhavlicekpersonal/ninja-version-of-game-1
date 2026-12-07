@@ -135,21 +135,30 @@ export const RESERVED_BY_LANGUAGE: Readonly<Record<string, readonly string[]>> =
   sl: ['podpora', 'uradni'],
   or: ['ଆଡମିନ', 'ପରିଚାଳକ', 'କାଗେମୁରା'],
 };
-const RESERVED_ANYWHERE = [...new Set(Object.values(RESERVED_BY_LANGUAGE).flat())];
 /** Short words blocked only as a whole word of the name ("Mod Bob", not "Modest"). */
 const RESERVED_WORDS = ['mod', 'gm', 'dev', 'system', 'server', 'ruler'];
 
-const folded = (words: string[]) => words.map(lookalike);
-const ANYWHERE = folded(RESERVED_ANYWHERE);
-const WORDS = new Set(folded(RESERVED_WORDS));
+/**
+ * The folded lists, made on first use: only the server checks reserved names, and a list built when the module loads
+ * would keep every language's words in the game's first download (release audit 2026-12-06 SEC-06, STB-10 budget).
+ */
+let reserved: { anywhere: string[]; words: Set<string> } | null = null;
+function reservedLists(): { anywhere: string[]; words: Set<string> } {
+  reserved ??= {
+    anywhere: [...new Set(Object.values(RESERVED_BY_LANGUAGE).flat())].map(lookalike),
+    words: new Set(RESERVED_WORDS.map(lookalike)),
+  };
+  return reserved;
+}
 
 /** Is the name (or a digit look-alike of it) reserved? */
 export function isReservedName(name: string): boolean {
+  const { anywhere, words } = reservedLists();
   const whole = lookalike(name);
-  if (ANYWHERE.some((w) => whole.includes(w))) return true;
+  if (anywhere.some((w) => whole.includes(w))) return true;
   return tidyName(name)
     .split(/[ _-]+/)
-    .some((part) => WORDS.has(lookalike(part)));
+    .some((part) => words.has(lookalike(part)));
 }
 
 /** Who may find a player by typing their name. Friend codes always work. */
