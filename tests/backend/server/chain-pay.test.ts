@@ -12,6 +12,8 @@ import { defaultData } from '../../../src/gameplay/sim/data';
 import { armyDiversity, chainMultiplier, diversityShare, trainableRoles } from '../../../src/gameplay/sim/carry';
 import { deserialize } from '../../../src/gameplay/sim/save';
 import type { GameData } from '../../../src/gameplay/sim/types';
+import { applyCommand } from '../../../src/gameplay/sim/village';
+import { newGame } from '../../gameplay/sim/helpers';
 import { emulator, placeCollector, placeType } from './economyHarness';
 import { rush, startSeed, world } from './harness';
 
@@ -61,9 +63,7 @@ describe('the server pays the wreck chain from its own re-simulation (R10-4)', (
 });
 
 describe('an answer without bestChain (R10-2)', () => {
-  it('rules 9 and older, or an older server: the game settles with no chain share and keeps no chainGain', async () => {
-    const { applyCommand } = await import('../../../src/gameplay/sim/village');
-    const { newGame } = await import('../../gameplay/sim/helpers');
+  it('rules 9 and older, or an older server: the game settles with no chain share and keeps no chainGain', () => {
     const { state } = newGame();
     state.resources.acorns = 0;
     const result = { stars: 2, destruction: 70, loot: { acorns: 1000 }, used: { hedgehog_roller: 10 }, hash: 'h', hallDestroyed: false, ticks: 900, endReason: 'time' };
