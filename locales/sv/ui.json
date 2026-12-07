@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Rivningsgäng!" },
   "chain.tier3": { "en": "Rampage!", "text": "Bärsärkagång!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Allt i spillror!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Bästa kedja: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Kedja ×{n}: {pct} mer byte med hem." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "De höll stånd. Kom tillbaka vassare." },

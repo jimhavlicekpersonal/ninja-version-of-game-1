@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Ndị nkwatu!" },
   "chain.tier3": { "en": "Rampage!", "text": "Oké ifufe!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Ha agwụla!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Usoro kacha mma: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Usoro ×{n}: e burula ihe nkwata {pct} ọzọ." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Ha guzosiri ike. Jiri nkà karịa lọta." },

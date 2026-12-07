@@ -382,6 +382,7 @@
   "chain.tier2": "Wrecking crew!",
   "chain.tier3": "Rampage!",
   "chain.tier4": "Total shutdown!",
+  "chain.stamp": "×{n}",
   "result.bestChain": "Best chain: ×{n}",
   "result.chainBonus": "Chain ×{n}: {pct} more loot carried.",
   "result.verdict0": "They held. Come back sharper.",

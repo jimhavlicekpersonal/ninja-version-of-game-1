@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "तोड़फोड़ दस्ता!" },
   "chain.tier3": { "en": "Rampage!", "text": "तबाही!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "पूरा सफ़ाया!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "सबसे अच्छी चेन: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "चेन ×{n}: {pct} ज़्यादा लूट मिली।" },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "वे टिके रहे। बेहतर तैयारी के साथ लौटें।" },

@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "విధ్వంస దళం!" },
   "chain.tier3": { "en": "Rampage!", "text": "వీరవిహారం!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "సర్వనాశనం!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "ఉత్తమ వరుస: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "వరుస ×{n}: {pct} అదనపు దోపిడీ దక్కింది." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "వాళ్లు నిలబడ్డారు. మరింత పదునుతో తిరిగి రండి." },

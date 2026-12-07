@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "ทีมถล่ม!" },
   "chain.tier3": { "en": "Rampage!", "text": "อาละวาด!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "ราบเป็นหน้ากลอง!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "ทำลายต่อเนื่องสูงสุด: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "ต่อเนื่อง ×{n}: ขนของปล้นได้เพิ่ม {pct}" },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "อีกฝ่ายต้านไว้ได้ กลับมาใหม่ให้คมกว่าเดิม" },

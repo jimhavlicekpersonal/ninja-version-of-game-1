@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "철거반 출동!" },
   "chain.tier3": { "en": "Rampage!", "text": "파죽지세!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "완전 제압!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "최고 연쇄: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "연쇄 ×{n}: 전리품을 {pct} 더 가져왔어요." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "상대가 버텨 냈어요. 더 날카롭게 돌아와요." },

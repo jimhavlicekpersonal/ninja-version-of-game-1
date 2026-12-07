@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Rombolóbrigád!" },
   "chain.tier3": { "en": "Rampage!", "text": "Tombolás!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Teljes tarolás!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Legjobb sorozat: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Sorozat ×{n}: +{pct} zsákmány hazavive." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Kitartottak. Gyere vissza jobb tervvel." },

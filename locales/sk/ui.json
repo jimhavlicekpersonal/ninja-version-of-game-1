@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Demoličná čata!" },
   "chain.tier3": { "en": "Rampage!", "text": "Smršť!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Totálna skaza!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Najlepšia séria: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Séria ×{n}: odnesené o {pct} viac koristi." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Udržali sa. Vráť sa s lepším plánom." },

@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Démolition !" },
   "chain.tier3": { "en": "Rampage!", "text": "Déchaînement !" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Table rase !" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Meilleur enchaînement : ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Enchaînement ×{n} : {pct} de butin en plus." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Ils ont tenu. Reviens avec plus de mordant." },

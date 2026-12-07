@@ -1084,7 +1084,7 @@ export class BattleScene extends Phaser.Scene {
     const top = y - 54 - size * 8;
     // The labels are worked out first: the tall-script check (LOC-1) reads each label call up to its style.
     const shoutText = t(`chain.tier${chainTier(n)}`);
-    const countText = `×${fmtNumber(n)}`;
+    const countText = t('chain.stamp', { n: fmtNumber(n) }); // R10-6: keyed, so a language may write it its own way
     const shout = this.add
       .text(x, top, shoutText, canvasTextStyle({ ...style, fontFamily: BODY_FONT, fontStyle: 'bold', fontSize: scaledPx(13 + chainTier(n)), color: feel.color, strokeThickness: 4 }))
       .setShadow(0, 2, 'rgba(15,20,30,0.45)', 3, true, true)

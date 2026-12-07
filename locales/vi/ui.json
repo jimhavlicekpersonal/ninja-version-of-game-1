@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Đội phá dỡ!" },
   "chain.tier3": { "en": "Rampage!", "text": "Càn quét!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "San phẳng tất cả!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Chuỗi dài nhất: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Chuỗi ×{n}: mang về thêm {pct} chiến lợi phẩm." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Họ đã trụ vững. Hãy trở lại sắc bén hơn." },

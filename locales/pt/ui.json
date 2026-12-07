@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Demolição!" },
   "chain.tier3": { "en": "Rampage!", "text": "Fúria total!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Devastação!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Melhor combo: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Combo ×{n}: você leva {pct} a mais de saque." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Resistiram. Volte com mais garra." },

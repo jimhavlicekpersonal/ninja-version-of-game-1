@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "צוות הריסה!" },
   "chain.tier3": { "en": "Rampage!", "text": "מסע הרס!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "השבתה מוחלטת!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "רצף שיא: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "רצף ×{n}: נישא {pct} יותר שלל." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "הם החזיקו מעמד. חוזרים חדים יותר." },

@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Abrisstrupp!" },
   "chain.tier3": { "en": "Rampage!", "text": "Raserei!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Alles platt!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Beste Kette: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Kette ×{n}: {pct} mehr Beute heimgetragen." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Sie haben standgehalten. Komm stärker zurück." },

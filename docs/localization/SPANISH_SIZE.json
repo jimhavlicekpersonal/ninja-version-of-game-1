@@ -4,11 +4,11 @@
   "measured": {
     "en": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 260144,
-      "gzip": 82752,
-      "brotli": 67895,
-      "zipDeflatePayload": 82734,
+      "strings": 3382,
+      "installedUtf8": 260166,
+      "gzip": 82760,
+      "brotli": 67877,
+      "zipDeflatePayload": 82742,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -27,18 +27,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "es": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 287963,
-      "gzip": 91362,
-      "brotli": 75110,
-      "zipDeflatePayload": 91344,
+      "strings": 3382,
+      "installedUtf8": 287985,
+      "gzip": 91371,
+      "brotli": 75129,
+      "zipDeflatePayload": 91353,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -57,18 +57,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       },
       "packagedAssets": {
         "files": [
           {
-            "path": "public/lang/es-d3ca5a8b4c46f8df.json",
-            "installedUtf8": 287963,
-            "gzip": 91362,
-            "brotli": 75110,
-            "deflate": 91344
+            "path": "public/lang/es-5a81f389db1c50ac.json",
+            "installedUtf8": 287985,
+            "gzip": 91371,
+            "brotli": 75129,
+            "deflate": 91353
           },
           {
             "path": "public/es/community.html",
@@ -141,10 +141,10 @@
             "deflate": 270
           }
         ],
-        "installedUtf8": 341531,
-        "gzipSum": 111093,
-        "brotliSum": 91634,
-        "zipArchive": 112427,
+        "installedUtf8": 341553,
+        "gzipSum": 111102,
+        "brotliSum": 91653,
+        "zipArchive": 112436,
         "extraFontBytes": 0,
         "excludes": [
           "Shared English fallback and localization code (measured in built JS separately)",
@@ -156,11 +156,11 @@
     },
     "pt": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 284206,
-      "gzip": 90469,
-      "brotli": 74884,
-      "zipDeflatePayload": 90451,
+      "strings": 3382,
+      "installedUtf8": 284228,
+      "gzip": 90476,
+      "brotli": 74877,
+      "zipDeflatePayload": 90458,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -179,18 +179,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "fr": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 294126,
-      "gzip": 92734,
-      "brotli": 76247,
-      "zipDeflatePayload": 92716,
+      "strings": 3382,
+      "installedUtf8": 294148,
+      "gzip": 92738,
+      "brotli": 76250,
+      "zipDeflatePayload": 92720,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -209,18 +209,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "de": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 287329,
-      "gzip": 92689,
-      "brotli": 76715,
-      "zipDeflatePayload": 92671,
+      "strings": 3382,
+      "installedUtf8": 287351,
+      "gzip": 92695,
+      "brotli": 76725,
+      "zipDeflatePayload": 92677,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -239,18 +239,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ar": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 355027,
-      "gzip": 99361,
-      "brotli": 78112,
-      "zipDeflatePayload": 99343,
+      "strings": 3382,
+      "installedUtf8": 355049,
+      "gzip": 99371,
+      "brotli": 78147,
+      "zipDeflatePayload": 99353,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -269,18 +269,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "zh-Hans": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 259453,
-      "gzip": 93056,
-      "brotli": 73106,
-      "zipDeflatePayload": 93038,
+      "strings": 3382,
+      "installedUtf8": 259475,
+      "gzip": 93063,
+      "brotli": 73022,
+      "zipDeflatePayload": 93045,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -299,18 +299,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "zh-Hant": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 257804,
-      "gzip": 92261,
-      "brotli": 72865,
-      "zipDeflatePayload": 92243,
+      "strings": 3382,
+      "installedUtf8": 257826,
+      "gzip": 92268,
+      "brotli": 72870,
+      "zipDeflatePayload": 92250,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -329,18 +329,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ja": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 311293,
-      "gzip": 95183,
-      "brotli": 74532,
-      "zipDeflatePayload": 95165,
+      "strings": 3382,
+      "installedUtf8": 311315,
+      "gzip": 95189,
+      "brotli": 74639,
+      "zipDeflatePayload": 95171,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -359,18 +359,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ko": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 291771,
-      "gzip": 92583,
-      "brotli": 73391,
-      "zipDeflatePayload": 92565,
+      "strings": 3382,
+      "installedUtf8": 291793,
+      "gzip": 92591,
+      "brotli": 73521,
+      "zipDeflatePayload": 92573,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -389,18 +389,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "id": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 274136,
-      "gzip": 85235,
-      "brotli": 70974,
-      "zipDeflatePayload": 85217,
+      "strings": 3382,
+      "installedUtf8": 274158,
+      "gzip": 85245,
+      "brotli": 70975,
+      "zipDeflatePayload": 85227,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -419,18 +419,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ru": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 388177,
-      "gzip": 106608,
-      "brotli": 81683,
-      "zipDeflatePayload": 106590,
+      "strings": 3382,
+      "installedUtf8": 388199,
+      "gzip": 106616,
+      "brotli": 81724,
+      "zipDeflatePayload": 106598,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -449,18 +449,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "hi": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 471914,
-      "gzip": 105213,
-      "brotli": 79368,
-      "zipDeflatePayload": 105195,
+      "strings": 3382,
+      "installedUtf8": 471936,
+      "gzip": 105220,
+      "brotli": 79336,
+      "zipDeflatePayload": 105202,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -479,18 +479,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "tr": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 280093,
-      "gzip": 89469,
-      "brotli": 74081,
-      "zipDeflatePayload": 89451,
+      "strings": 3382,
+      "installedUtf8": 280115,
+      "gzip": 89475,
+      "brotli": 74130,
+      "zipDeflatePayload": 89457,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -509,18 +509,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "vi": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 309366,
-      "gzip": 90966,
-      "brotli": 74065,
-      "zipDeflatePayload": 90948,
+      "strings": 3382,
+      "installedUtf8": 309388,
+      "gzip": 90970,
+      "brotli": 73978,
+      "zipDeflatePayload": 90952,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -539,18 +539,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "th": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 447971,
-      "gzip": 99344,
-      "brotli": 75890,
-      "zipDeflatePayload": 99326,
+      "strings": 3382,
+      "installedUtf8": 447993,
+      "gzip": 99347,
+      "brotli": 75921,
+      "zipDeflatePayload": 99329,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -569,18 +569,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "it": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 287795,
-      "gzip": 90931,
-      "brotli": 75295,
-      "zipDeflatePayload": 90913,
+      "strings": 3382,
+      "installedUtf8": 287817,
+      "gzip": 90944,
+      "brotli": 75318,
+      "zipDeflatePayload": 90926,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -599,18 +599,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "pl": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 289505,
-      "gzip": 95314,
-      "brotli": 78515,
-      "zipDeflatePayload": 95296,
+      "strings": 3382,
+      "installedUtf8": 289527,
+      "gzip": 95322,
+      "brotli": 78560,
+      "zipDeflatePayload": 95304,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -629,18 +629,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "uk": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 388850,
-      "gzip": 106308,
-      "brotli": 81912,
-      "zipDeflatePayload": 106290,
+      "strings": 3382,
+      "installedUtf8": 388872,
+      "gzip": 106316,
+      "brotli": 81949,
+      "zipDeflatePayload": 106298,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -659,18 +659,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "nl": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 277532,
-      "gzip": 89195,
-      "brotli": 74451,
-      "zipDeflatePayload": 89177,
+      "strings": 3382,
+      "installedUtf8": 277554,
+      "gzip": 89201,
+      "brotli": 74421,
+      "zipDeflatePayload": 89183,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -689,18 +689,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ms": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 281445,
-      "gzip": 86212,
-      "brotli": 71514,
-      "zipDeflatePayload": 86194,
+      "strings": 3382,
+      "installedUtf8": 281467,
+      "gzip": 86221,
+      "brotli": 71551,
+      "zipDeflatePayload": 86203,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -719,18 +719,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "bn": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 474555,
-      "gzip": 102381,
-      "brotli": 77868,
-      "zipDeflatePayload": 102363,
+      "strings": 3382,
+      "installedUtf8": 474577,
+      "gzip": 102387,
+      "brotli": 77872,
+      "zipDeflatePayload": 102369,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -749,18 +749,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ur": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 366069,
-      "gzip": 97838,
+      "strings": 3382,
+      "installedUtf8": 366091,
+      "gzip": 97848,
       "brotli": 76818,
-      "zipDeflatePayload": 97820,
+      "zipDeflatePayload": 97830,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -779,18 +779,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "sw": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 281318,
-      "gzip": 88379,
-      "brotli": 73559,
-      "zipDeflatePayload": 88361,
+      "strings": 3382,
+      "installedUtf8": 281340,
+      "gzip": 88387,
+      "brotli": 73547,
+      "zipDeflatePayload": 88369,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -809,18 +809,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ha": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 279256,
-      "gzip": 86615,
-      "brotli": 72049,
-      "zipDeflatePayload": 86597,
+      "strings": 3382,
+      "installedUtf8": 279278,
+      "gzip": 86623,
+      "brotli": 72065,
+      "zipDeflatePayload": 86605,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -839,18 +839,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "yo": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 321901,
-      "gzip": 91978,
-      "brotli": 74321,
-      "zipDeflatePayload": 91960,
+      "strings": 3382,
+      "installedUtf8": 321923,
+      "gzip": 91985,
+      "brotli": 74338,
+      "zipDeflatePayload": 91967,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -869,18 +869,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "am": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 372401,
-      "gzip": 100817,
-      "brotli": 78608,
-      "zipDeflatePayload": 100799,
+      "strings": 3382,
+      "installedUtf8": 372423,
+      "gzip": 100822,
+      "brotli": 78623,
+      "zipDeflatePayload": 100804,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -899,18 +899,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "zu": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 290986,
-      "gzip": 91148,
-      "brotli": 75351,
-      "zipDeflatePayload": 91130,
+      "strings": 3382,
+      "installedUtf8": 291008,
+      "gzip": 91155,
+      "brotli": 75332,
+      "zipDeflatePayload": 91137,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -929,18 +929,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ig": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 293371,
-      "gzip": 86162,
-      "brotli": 71263,
-      "zipDeflatePayload": 86144,
+      "strings": 3382,
+      "installedUtf8": 293393,
+      "gzip": 86169,
+      "brotli": 71194,
+      "zipDeflatePayload": 86151,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -959,18 +959,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "mr": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 466407,
-      "gzip": 103920,
-      "brotli": 78859,
-      "zipDeflatePayload": 103902,
+      "strings": 3382,
+      "installedUtf8": 466429,
+      "gzip": 103926,
+      "brotli": 78873,
+      "zipDeflatePayload": 103908,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -989,18 +989,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "te": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 488482,
-      "gzip": 105225,
-      "brotli": 79124,
-      "zipDeflatePayload": 105207,
+      "strings": 3382,
+      "installedUtf8": 488504,
+      "gzip": 105232,
+      "brotli": 79096,
+      "zipDeflatePayload": 105214,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1019,18 +1019,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ta": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 559298,
-      "gzip": 106625,
-      "brotli": 79497,
-      "zipDeflatePayload": 106607,
+      "strings": 3382,
+      "installedUtf8": 559320,
+      "gzip": 106631,
+      "brotli": 79530,
+      "zipDeflatePayload": 106613,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1049,18 +1049,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "gu": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 452337,
-      "gzip": 102893,
-      "brotli": 78301,
-      "zipDeflatePayload": 102875,
+      "strings": 3382,
+      "installedUtf8": 452359,
+      "gzip": 102898,
+      "brotli": 78340,
+      "zipDeflatePayload": 102880,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1079,18 +1079,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "kn": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 498683,
-      "gzip": 104127,
-      "brotli": 78780,
-      "zipDeflatePayload": 104109,
+      "strings": 3382,
+      "installedUtf8": 498705,
+      "gzip": 104134,
+      "brotli": 78826,
+      "zipDeflatePayload": 104116,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1109,18 +1109,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ml": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 531806,
-      "gzip": 107751,
-      "brotli": 80460,
-      "zipDeflatePayload": 107733,
+      "strings": 3382,
+      "installedUtf8": 531828,
+      "gzip": 107758,
+      "brotli": 80428,
+      "zipDeflatePayload": 107740,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1139,18 +1139,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "pa": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 464873,
-      "gzip": 104414,
-      "brotli": 79274,
-      "zipDeflatePayload": 104396,
+      "strings": 3382,
+      "installedUtf8": 464895,
+      "gzip": 104421,
+      "brotli": 79323,
+      "zipDeflatePayload": 104403,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1169,18 +1169,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ro": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 291511,
-      "gzip": 92671,
-      "brotli": 76618,
-      "zipDeflatePayload": 92653,
+      "strings": 3382,
+      "installedUtf8": 291533,
+      "gzip": 92678,
+      "brotli": 76583,
+      "zipDeflatePayload": 92660,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1199,18 +1199,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "cs": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 286406,
-      "gzip": 95194,
-      "brotli": 78022,
-      "zipDeflatePayload": 95176,
+      "strings": 3382,
+      "installedUtf8": 286428,
+      "gzip": 95202,
+      "brotli": 78018,
+      "zipDeflatePayload": 95184,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1229,18 +1229,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "el": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 421935,
-      "gzip": 110562,
-      "brotli": 83422,
-      "zipDeflatePayload": 110544,
+      "strings": 3382,
+      "installedUtf8": 421957,
+      "gzip": 110571,
+      "brotli": 83438,
+      "zipDeflatePayload": 110553,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1259,18 +1259,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "he": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 326644,
-      "gzip": 93049,
-      "brotli": 74342,
-      "zipDeflatePayload": 93031,
+      "strings": 3382,
+      "installedUtf8": 326666,
+      "gzip": 93057,
+      "brotli": 74384,
+      "zipDeflatePayload": 93039,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1289,18 +1289,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "hu": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 291042,
-      "gzip": 95260,
-      "brotli": 78197,
-      "zipDeflatePayload": 95242,
+      "strings": 3382,
+      "installedUtf8": 291064,
+      "gzip": 95268,
+      "brotli": 78151,
+      "zipDeflatePayload": 95250,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1319,18 +1319,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "sv": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 271634,
-      "gzip": 87732,
-      "brotli": 73229,
-      "zipDeflatePayload": 87714,
+      "strings": 3382,
+      "installedUtf8": 271656,
+      "gzip": 87739,
+      "brotli": 73228,
+      "zipDeflatePayload": 87721,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1349,18 +1349,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "ca": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 287758,
-      "gzip": 91269,
-      "brotli": 75327,
-      "zipDeflatePayload": 91251,
+      "strings": 3382,
+      "installedUtf8": 287780,
+      "gzip": 91277,
+      "brotli": 75318,
+      "zipDeflatePayload": 91259,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1379,18 +1379,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "hr": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 276095,
-      "gzip": 91147,
-      "brotli": 75510,
-      "zipDeflatePayload": 91129,
+      "strings": 3382,
+      "installedUtf8": 276117,
+      "gzip": 91154,
+      "brotli": 75553,
+      "zipDeflatePayload": 91136,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1409,18 +1409,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "da": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 269277,
-      "gzip": 87160,
-      "brotli": 72909,
-      "zipDeflatePayload": 87142,
+      "strings": 3382,
+      "installedUtf8": 269299,
+      "gzip": 87166,
+      "brotli": 72871,
+      "zipDeflatePayload": 87148,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1439,18 +1439,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "fi": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 280265,
-      "gzip": 90974,
-      "brotli": 75783,
-      "zipDeflatePayload": 90956,
+      "strings": 3382,
+      "installedUtf8": 280287,
+      "gzip": 90981,
+      "brotli": 75743,
+      "zipDeflatePayload": 90963,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1469,18 +1469,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "nb": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 269896,
-      "gzip": 87090,
-      "brotli": 72881,
-      "zipDeflatePayload": 87072,
+      "strings": 3382,
+      "installedUtf8": 269918,
+      "gzip": 87099,
+      "brotli": 72882,
+      "zipDeflatePayload": 87081,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1499,18 +1499,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "sk": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 286373,
-      "gzip": 95239,
-      "brotli": 78202,
-      "zipDeflatePayload": 95221,
+      "strings": 3382,
+      "installedUtf8": 286395,
+      "gzip": 95247,
+      "brotli": 78189,
+      "zipDeflatePayload": 95229,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1529,18 +1529,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "sl": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 277232,
-      "gzip": 91302,
-      "brotli": 75800,
-      "zipDeflatePayload": 91284,
+      "strings": 3382,
+      "installedUtf8": 277254,
+      "gzip": 91312,
+      "brotli": 75819,
+      "zipDeflatePayload": 91294,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1559,18 +1559,18 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     },
     "or": {
       "ready": true,
-      "strings": 3381,
-      "installedUtf8": 478559,
-      "gzip": 101449,
-      "brotli": 77248,
-      "zipDeflatePayload": 101431,
+      "strings": 3382,
+      "installedUtf8": 478581,
+      "gzip": 101454,
+      "brotli": 77243,
+      "zipDeflatePayload": 101436,
       "namespaces": {
         "boot": {
           "total": 17,
@@ -1589,8 +1589,8 @@
           "translated": 338
         },
         "ui": {
-          "total": 434,
-          "translated": 434
+          "total": 435,
+          "translated": 435
         }
       }
     }
@@ -1599,26 +1599,26 @@
     "50_languages_at_1x_spanish": {
       "estimate": true,
       "basis": "Complete Spanish client text pack, six public pages, PWA manifest and locale resources multiplied by 50 and the stated expansion factor. English is already embedded, so this intentionally overestimates 49 added packs. The other 0 target languages are not ready or measured; fonts use the existing OS fallback policy.",
-      "installedUtf8": 17076550,
-      "gzip": 5554650,
-      "brotli": 4581700,
-      "zipArchive": 5621350
+      "installedUtf8": 17077650,
+      "gzip": 5555100,
+      "brotli": 4582650,
+      "zipArchive": 5621800
     },
     "50_languages_at_1.5x_spanish": {
       "estimate": true,
       "basis": "Complete Spanish client text pack, six public pages, PWA manifest and locale resources multiplied by 50 and the stated expansion factor. English is already embedded, so this intentionally overestimates 49 added packs. The other 0 target languages are not ready or measured; fonts use the existing OS fallback policy.",
-      "installedUtf8": 25614825,
-      "gzip": 8331975,
-      "brotli": 6872550,
-      "zipArchive": 8432025
+      "installedUtf8": 25616475,
+      "gzip": 8332650,
+      "brotli": 6873975,
+      "zipArchive": 8432700
     },
     "50_languages_at_2x_spanish": {
       "estimate": true,
       "basis": "Complete Spanish client text pack, six public pages, PWA manifest and locale resources multiplied by 50 and the stated expansion factor. English is already embedded, so this intentionally overestimates 49 added packs. The other 0 target languages are not ready or measured; fonts use the existing OS fallback policy.",
-      "installedUtf8": 34153100,
-      "gzip": 11109300,
-      "brotli": 9163400,
-      "zipArchive": 11242700
+      "installedUtf8": 34155300,
+      "gzip": 11110200,
+      "brotli": 9165300,
+      "zipArchive": 11243600
     }
   },
   "decision": "Bundle every completed language in native installs; the web caches only the chosen language. No extra font is needed for Spanish.",

@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "拆除大隊！" },
   "chain.tier3": { "en": "Rampage!", "text": "橫掃千軍！" },
   "chain.tier4": { "en": "Total shutdown!", "text": "全面癱瘓！" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "最高連擊：×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "連擊 ×{n}：多帶回 {pct} 的戰利品。" },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "對方守住了。磨利了再來。" },

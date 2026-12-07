@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Wabomoaji!" },
   "chain.tier3": { "en": "Rampage!", "text": "Kimbunga!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Wamezimwa kabisa!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Mfululizo bora: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Mfululizo ×{n}: nyara {pct} zaidi zimebebwa." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Wamestahimili. Rudi ukiwa makini zaidi." },

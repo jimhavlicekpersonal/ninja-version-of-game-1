@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Ababhidlizi!" },
   "chain.tier3": { "en": "Rampage!", "text": "Isiphepho!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Kuphelile ngabo!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Uchungechunge oluhle kakhulu: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Uchungechunge ×{n}: kuthwelwe impango eyengeziwe ngo-{pct}." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Bamelene nawe. Buya usucijile." },

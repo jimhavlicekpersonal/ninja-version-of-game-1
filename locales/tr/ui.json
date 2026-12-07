@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Yıkım ekibi!" },
   "chain.tier3": { "en": "Rampage!", "text": "Kasırga gibi!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Tam çöküş!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "En iyi zincir: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Zincir ×{n}: {pct} daha fazla ganimet taşındı." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Dayandılar. Daha keskin dön." },

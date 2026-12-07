@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Tim penghancur!" },
   "chain.tier3": { "en": "Rampage!", "text": "Mengamuk!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Lumpuh total!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Rantai terbaik: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Rantai ×{n}: jarahan yang dibawa bertambah {pct}." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Mereka bertahan. Kembalilah lebih tajam." },

@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "አፍራሽ ቡድን!" },
   "chain.tier3": { "en": "Rampage!", "text": "አውሎ ነፋስ!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "ድምጥማጡ ጠፋ!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "ምርጥ ተከታታይ፦ ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "ተከታታይ ×{n}፦ {pct} ተጨማሪ ምርኮ ተገኝቷል።" },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "መከላከያው አልተሰበረም። የበለጠ ተዘጋጅተው ይመለሱ።" },

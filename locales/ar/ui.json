@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "فرقة الهدم!" },
   "chain.tier3": { "en": "Rampage!", "text": "اجتياح!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "سحق تام!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "أفضل سلسلة: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "سلسلة ×{n}: زيادة {pct} في الغنيمة المحمولة." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "صمدوا هذه المرة. موعدنا جولة أشرس." },

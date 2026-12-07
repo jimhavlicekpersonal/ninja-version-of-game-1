@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Demolare!" },
   "chain.tier3": { "en": "Rampage!", "text": "Dezlănțuire!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Praf și pulbere!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Cel mai bun lanț: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Lanț ×{n}: cu {pct} mai multă pradă dusă acasă." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Au rezistat. Revino cu mai multă forță." },

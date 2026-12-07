@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "તોડફોડ ટોળી!" },
   "chain.tier3": { "en": "Rampage!", "text": "તરખાટ!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "સંપૂર્ણ સફાયો!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "શ્રેષ્ઠ સાંકળ: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "સાંકળ ×{n}: {pct} વધુ લૂંટ ઘરે આવી." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "તેઓ ટકી ગયા. વધુ ધારદાર તૈયારી સાથે પાછા આવો." },

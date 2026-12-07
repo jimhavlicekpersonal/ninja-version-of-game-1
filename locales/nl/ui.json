@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Sloopploeg!" },
   "chain.tier3": { "en": "Rampage!", "text": "Razernij!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Alles plat!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Beste keten: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Keten ×{n}: {pct} meer buit meegenomen." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Ze hielden stand. Kom scherper terug." },

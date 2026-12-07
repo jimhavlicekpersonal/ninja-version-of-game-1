@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Demolizione!" },
   "chain.tier3": { "en": "Rampage!", "text": "Furia cieca!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Tabula rasa!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Catena migliore: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Catena ×{n}: {pct} di bottino in più." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Hanno retto. Torna con più grinta." },

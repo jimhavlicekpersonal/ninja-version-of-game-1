@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "தகர்ப்புப் படை!" },
   "chain.tier3": { "en": "Rampage!", "text": "அதிரடி!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "முழு முடக்கம்!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "சிறந்த தொடர்: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "தொடர் ×{n}: {pct} கூடுதல் கொள்ளை." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "அவர்கள் தாக்குப்பிடித்தனர். இன்னும் கூர்மையாகத் திரும்பி வாருங்கள்." },

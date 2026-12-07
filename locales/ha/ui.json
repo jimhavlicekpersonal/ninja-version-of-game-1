@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Ƴan rushe-rushe!" },
   "chain.tier3": { "en": "Rampage!", "text": "Guguwa!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "An gama da su!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Jere mafi tsawo: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Jere ×{n}: an kawo ƙarin ganima {pct}." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Sun tsaya daram. Ku dawo da ƙarin shiri." },

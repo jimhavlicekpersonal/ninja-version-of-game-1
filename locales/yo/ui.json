@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Ẹgbẹ́ apanirun!" },
   "chain.tier3": { "en": "Rampage!", "text": "Ìjì líle!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Ó parí pátápátá!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Ìtẹ̀léra tó dára jù: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Ìtẹ̀léra ×{n}: ìkógun {pct} sí i ni a kó wálé." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Wọ́n dúró gbọn-in. Padà wá pẹ̀lú ọgbọ́n tó mú sí i." },

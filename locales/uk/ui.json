@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Трощимо все!" },
   "chain.tier3": { "en": "Rampage!", "text": "Нестримно!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Повний розгром!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Найкраща серія: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Серія ×{n}: здобичі винесено на {pct} більше." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Вони встояли. Повертайся з кращим планом." },

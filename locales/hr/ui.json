@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Rušilačka ekipa!" },
   "chain.tier3": { "en": "Rampage!", "text": "Razaranje!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Potpuni slom!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Najbolji niz: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Niz ×{n}: odneseno {pct} više plijena." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Izdržali su. Vrati se s boljim planom." },

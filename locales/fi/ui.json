@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Purkuporukka!" },
   "chain.tier3": { "en": "Rampage!", "text": "Myllytys!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Täystyrmäys!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Paras ketju: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Ketju ×{n}: saalista mukaan {pct} enemmän." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "He kestivät. Palaa terävämpänä." },

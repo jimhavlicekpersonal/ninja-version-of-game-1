@@ -382,6 +382,7 @@
   "chain.tier2": { "en": "Wrecking crew!", "text": "Ekipa burząca!" },
   "chain.tier3": { "en": "Rampage!", "text": "Demolka!" },
   "chain.tier4": { "en": "Total shutdown!", "text": "Totalny pogrom!" },
+  "chain.stamp": { "en": "×{n}", "text": "×{n}" },
   "result.bestChain": { "en": "Best chain: ×{n}", "text": "Najlepsza seria: ×{n}" },
   "result.chainBonus": { "en": "Chain ×{n}: {pct} more loot carried.", "text": "Seria ×{n}: wyniesiono o {pct} więcej łupów." },
   "result.verdict0": { "en": "They held. Come back sharper.", "text": "Utrzymali się. Wróć z lepszym planem." },
