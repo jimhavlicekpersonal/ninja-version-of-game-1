@@ -26,7 +26,8 @@ describe('docs/OPEN.md', () => {
 
   it('lists the release audit 2026-12-06 ledger without its carried rows (INT-09)', () => {
     const release = openItems().filter((i) => i.source === 'docs/audit/release-2026-12-06/PROGRESS.md');
-    expect(release.some((i) => i.id === 'INT-04' && i.who === 'code (rules bump)')).toBe(true);
+    expect(release.some((i) => i.id === 'RT-L2' && i.who === 'code')).toBe(true);
+    expect(release.some((i) => i.id === 'INT-04')).toBe(false); // done (rules 12)
     expect(release.some((i) => i.id === 'INT-10' && i.who === 'owner')).toBe(true);
     expect(release.some((i) => i.id === 'R10-3')).toBe(false); // done
     expect(release.some((i) => i.status === 'carried')).toBe(false);
