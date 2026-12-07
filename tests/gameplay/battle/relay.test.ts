@@ -31,9 +31,11 @@ describe('relay assaults (SIM_RULES 3)', () => {
     // (Tempering) a battle against an untempered base exactly as rules 5; rules 7 changed Watch, so 6 retires.
     // Rules 8 (2026-11-18, Phase 4) changes how live warriors fight in every battle: nothing older replays.
     // Rules 11 puts new counters into generated bases and moves late research levels: 10 (wreck chains) retires to its archive.
-    expect(SIM_RULES).toBe(11);
+    // Rules 12 (2026-12-07, INT-04): warriors break walls touching a building; 11 retires to its archive.
+    expect(SIM_RULES).toBe(12);
     expect(SIM_RULES_COMPATIBLE).toEqual([]);
-    expect(replayable({ rules: 11 })).toBe(true);
+    expect(replayable({ rules: 12 })).toBe(true);
+    expect(replayable({ rules: 11 })).toBe(false);
     expect(replayable({ rules: 10 })).toBe(false);
     expect(replayable({ rules: 9 })).toBe(false);
     expect(replayable({ rules: 8 })).toBe(false);

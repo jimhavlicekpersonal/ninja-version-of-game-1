@@ -61,10 +61,14 @@ import { heroShield } from './heroAbilities';
  * older rules stay compatible; rules 9 is archived in server/rules/v9.
  * 11 (written 2026-11-25 as a second "rules 11" on a branch that was never merged; merged and renumbered 2026-12-06, GT-07/GT-04 and the first live content of the 2026-11-14 batch): Watch-tempered Kunai and Shuriken
  * Towers read varied armies (`TemperAxisDef.kindsFree`/`perKind`, `BattleSim.fieldKinds`), so a focused army answers a
- * Watch base; tier-order factors; the released counters and heroes. No older rules stay compatible; rules 11 is archived
+ * Watch base; tier-order factors; the released counters and heroes. No older rules stay compatible; rules 10 is archived
  * in server/rules/v10.
+ * 12 (2026-12-07, release audit INT-04, the rule half of blueprint FUZ-2): a warrior with no free tile in reach of its
+ * target takes a wall tile in reach as its path goal (`findPath`), so walls touching a building must be broken first
+ * (they protected nothing). Every other battle plays as rules 11, but none is listed compatible (a touching wall can
+ * stand in any base); rules 11 is archived in server/rules/v11.
  */
-export const SIM_RULES = 11;
+export const SIM_RULES = 12;
 
 /**
  * Older rules this code plays out identically (their battles never use the
