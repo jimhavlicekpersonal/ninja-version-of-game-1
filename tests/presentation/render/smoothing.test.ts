@@ -19,15 +19,19 @@ class FakeGL2 {
   TEXTURE_BINDING_2D = 3;
   TEXTURE_MIN_FILTER = 4;
   LINEAR_MIPMAP_LINEAR = 5;
+  ACTIVE_TEXTURE = 6;
   calls: string[] = [];
   bound: unknown = 'previous';
+  unit = 1 + 3; // TEXTURE0 + 3: Phaser's batch left unit 3 active
   lost = false;
   isContextLost() {
     return this.lost;
   }
-  activeTexture() {}
-  getParameter() {
-    return this.bound;
+  activeTexture(u: number) {
+    this.unit = u;
+  }
+  getParameter(p: number) {
+    return p === this.ACTIVE_TEXTURE ? this.unit : this.bound;
   }
   bindTexture(_t: number, tex: unknown) {
     this.bound = tex;
@@ -85,7 +89,7 @@ describe('smoothArtTextures (art polish: mipmaps on WebGL2)', () => {
     expect(mipFactor()).toBe(1);
   });
 
-  it('mipmaps painted and loaded images, restores the binding, and counts the extra third', () => {
+  it('mipmaps painted and loaded images, restores the binding and the active unit, and counts the extra third', () => {
     const f = fakeGame(new FakeGL2());
     smoothArtTextures(f.game);
     const painted = source('painted', new FakeCanvas(), 300, 150);
@@ -93,6 +97,8 @@ describe('smoothArtTextures (art polish: mipmaps on WebGL2)', () => {
     f.textures.emit('addtexture', 'troop.ninja', { key: 'troop.ninja', source: [source('loaded', new FakeImage())] });
     expect(f.gl.calls).toEqual(['mip:painted', 'param:4=5', 'mip:loaded', 'param:4=5']);
     expect(f.gl.bound).toBe('previous');
+    // Phaser 4 caches the active unit: it must be the one Phaser left, not TEXTURE0.
+    expect(f.gl.unit).toBe(4);
     expect(mipFactor()).toBeCloseTo(4 / 3);
     expect(gpuBytes(painted as never)).toBe(Math.round(300 * 150 * 4 * (4 / 3)));
   });

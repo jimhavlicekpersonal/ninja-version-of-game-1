@@ -6,6 +6,7 @@ import type { Plugin } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { SLOW_TESTS } from './tests/slow';
 import { buildLanguageAssets, languageBootScript } from './tools/i18n/build.mjs';
+import { trimPhaser } from './tools/perf/phaser-trim.mjs';
 import { cspContent } from './tools/release/csp.mjs';
 
 buildLanguageAssets();
@@ -164,8 +165,9 @@ function phaserFlags(): Plugin {
     name: 'tk-phaser-flags',
     apply: 'build',
     transform(code, id) {
-      if (!/[\\/]node_modules[\\/]phaser[\\/]src[\\/]/.test(id) || !code.includes('typeof ')) return null;
-      const out = code.replace(pattern, (_m, flag: string) => String(PHASER_FLAGS[flag]));
+      if (!/[\\/]node_modules[\\/]phaser[\\/]src[\\/]/.test(id)) return null;
+      let out = code.includes('typeof ') ? code.replace(pattern, (_m, flag: string) => String(PHASER_FLAGS[flag])) : code;
+      out = trimPhaser(out, id);
       return out === code ? null : { code: out, map: null };
     },
   };
@@ -213,7 +215,16 @@ export default defineConfig(({ command, mode }) => ({
     },
   },
   // Production ships a smaller Phaser (no physics, sound, tilemaps: phaserBuild.js); dev and tests use the full package.
-  resolve: command === 'build' && !process.env.VITEST ? { alias: [{ find: /^phaser$/, replacement: fileURLToPath(new URL('./src/presentation/render/phaserBuild.js', import.meta.url)) }] } : {},
+  resolve:
+    command === 'build' && !process.env.VITEST
+      ? {
+          alias: [
+            { find: /^phaser$/, replacement: fileURLToPath(new URL('./src/presentation/render/phaserBuild.js', import.meta.url)) },
+            // Phaser 4's package exports only its dist bundles; phaserBuild.js reads the sources it ships.
+            { find: /^phaser\/src\//, replacement: fileURLToPath(new URL('./node_modules/phaser/src/', import.meta.url)) },
+          ],
+        }
+      : {},
   plugins: [bootGuard(), nonBlockingStyles(), serviceWorker(), phaserFlags(), absoluteLinkPreview(process.env.VITE_PUBLIC_URL), cspMeta()],
   // `npm test` leaves out the slow model-player and timing tests (tests/slow.ts); `npm run test:slow`
   // (`vitest run --mode slow`) runs only those. CI runs both.

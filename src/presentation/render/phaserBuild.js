@@ -1,5 +1,5 @@
 /**
- * The Phaser 3.90 the production build ships (first-load size, client re-audit item 5).
+ * The Phaser 4 the production build ships (first-load size, client re-audit item 5).
  *
  * `vite.config.ts` points `import Phaser from 'phaser'` here for `vite build` only (dev and tests
  * use the full package). It is close to `phaser/src/phaser-core.js`: the namespaces the game
@@ -28,7 +28,6 @@ import Class from 'phaser/src/utils/Class';
 import Data from 'phaser/src/data';
 import DOM from 'phaser/src/dom';
 import Events from 'phaser/src/events';
-import FX from 'phaser/src/fx';
 import Game from 'phaser/src/core/Game';
 import InputConst from 'phaser/src/input/const';
 import InputEvents from 'phaser/src/input/events';
@@ -50,9 +49,12 @@ import DegToRad from 'phaser/src/math/DegToRad';
 import RadToDeg from 'phaser/src/math/RadToDeg';
 import FloatBetween from 'phaser/src/math/FloatBetween';
 import Plugins from 'phaser/src/plugins';
-import Renderer from 'phaser/src/renderer';
+// Phaser 4: the `renderer` namespace pulls every shader and render node; the game reads only its events at run time
+// (`Phaser.Renderer.WebGL.WebGLRenderer` is a type), and Phaser creates its renderer from core/CreateRenderer.
+import RendererEvents from 'phaser/src/renderer/events';
 import Scale from 'phaser/src/scale';
 import ScaleModes from 'phaser/src/renderer/ScaleModes';
+import TintModes from 'phaser/src/renderer/TintModes'; // Phaser 4: setTint(...).setTintMode(FILL) replaced setTintFill
 import Scene from 'phaser/src/scene/Scene';
 import Scenes from 'phaser/src/scene';
 import Structs from 'phaser/src/structs';
@@ -102,7 +104,6 @@ const Phaser = Extend(
     Data,
     DOM,
     Events,
-    FX,
     Game,
     GameObjects: {
       DisplayList,
@@ -124,7 +125,7 @@ const Phaser = Extend(
     Loader: Extend(false, { Events: LoaderEvents, LoaderPlugin, File: LoaderFile, FileTypesManager, FileTypes: { ImageFile } }, LoaderConst),
     Math: { Clamp, Distance, Vector2, Between, DegToRad, RadToDeg, FloatBetween },
     Plugins,
-    Renderer,
+    Renderer: { Events: RendererEvents },
     Scale,
     ScaleModes,
     Scene,
@@ -132,6 +133,7 @@ const Phaser = Extend(
     Structs,
     Textures,
     Time,
+    TintModes,
     Tweens,
   },
   CONST,
