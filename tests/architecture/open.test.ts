@@ -30,7 +30,7 @@ describe('docs/OPEN.md', () => {
     expect(release.some((i) => i.id === 'INT-10' && i.who === 'owner')).toBe(true);
     expect(release.some((i) => i.id === 'R10-3')).toBe(false); // done
     expect(release.some((i) => i.status === 'carried')).toBe(false);
-    expect(release.some((i) => i.id === 'SEC-06')).toBe(false); // carried: listed from the bulletproof ledger
-    expect(openItems().some((i) => i.id === 'SEC-06' && i.source.includes('bulletproof'))).toBe(true);
+    expect(release.some((i) => i.id === 'ECO-03')).toBe(false); // carried: listed from the bulletproof ledger
+    expect(openItems().some((i) => i.id === 'ECO-03' && i.source.includes('bulletproof'))).toBe(true);
   });
 });

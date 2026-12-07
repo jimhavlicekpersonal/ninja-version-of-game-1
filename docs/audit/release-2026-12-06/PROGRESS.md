@@ -27,9 +27,9 @@ closed from code.
 | INT-03 | BLOCKER | A | CODE-RULES | done | 17593a08, 11781280 | rules-version.test.ts, rules-versions.test.ts (v10 and v11 fixtures), aura-cache.test.ts, relay.test.ts | Rules 10 archived before the merge; branch merged as rules 11; campaign re-run on 8 seeds (0f782860, 3d54d974) |
 | INT-04 | HIGH | A | CODE-RULES | open | | | FUZ-2 rule half (touching walls). Needs a battle-rules bump (12) with `npm run rules:snapshot` first and the full balance suite after; not done in this pass. Rules bump |
 | INT-05 | LOW | A | CODE | done | 034a1d80 | tests/presentation/dom/army-jade-strategies.dom.test.ts | Merged in pull request 4. Jade cost only on the buttons; Playwright at 320x568 not re-run here |
-| INT-06 | LOW | A | CODE | partial | 9b3eb0a0, 09d010d8 | tests/architecture/bundle-budget.test.ts | Merged, but the budget did not hold: CRITICAL_BUDGET raised 660,000 -> 672,000 bytes with the reason. Owner: accept the larger first download (D10) or have the music engine loaded lazily (about 5 KB) |
+| INT-06 | LOW | A | CODE | done | 9b3eb0a0, 09d010d8, f40ba9b6 | tests/architecture/bundle-budget.test.ts (no value import of ./music or ./score in sound.ts; budget <= 666,000), tests/presentation/audio/music.test.ts | 2026-12-07 (f40ba9b6): the music engine (4.99 KB gzip) loads with a dynamic import on the first tap that starts music; first-visit bytes measured 663,814, CRITICAL_BUDGET lowered 672,000 -> 666,000. Still 6,000 above the 660,000 of before the merge (the other merged branches' code). Music start on a phone not checked (DEVICE) |
 | INT-07 | MEDIUM | A | DESIGN | done | 6cd5dc0a | tests/presentation/render/rampage.test.ts, tests/presentation/dom/rampage.dom.test.ts | One counter (the chain's); fires, bursts and glow kept. Low-profile frame time not measured |
-| INT-08 | MEDIUM | A | CODE | partial | | npm run i18n:status (50 of 50 complete) | Every language complete for the existing keys. The three texts the blueprint pass left unwritten (API-3 "your message was hidden", RUN-2 "Courtyard ready in N", NAT-2 by design English) are not written: see BP-partial |
+| INT-08 | MEDIUM | A | CODE | done | a232f8fa | npm run i18n:check (49 of 49 languages at 100%), groveSource.test.ts "API-3", hidden-own-message.test.ts, tutorial-timer.dom.test.ts "RUN-2", courtyard-building.test.ts | 2026-12-07: the API-3 notice (`chat.hiddenOwn`) and the RUN-2 Courtyard line (`tutorial.train.courtyard`) and refusal written in English and machine-translated into the other 49 languages (native review: OWN-26). NAT-2 stays English by design. API-3 and RUN-2 keep their other remainders in the blueprint ledger |
 | INT-09 | MEDIUM | A | DOCS | done | 94042867 | tests/architecture/open.test.ts | `docs/OPEN.md` parses this table; carried rows are listed from their own ledger |
 | INT-10 | HIGH | A | OWNER | blocked-owner | | | Blueprint REPO-1: a ruleset on `main` (required checks, pull requests). GitHub settings, owner only |
 | INT-11 | HIGH | A | OWNER | blocked-owner | | | Blueprint REPO-2 and REPO-12, decision D12 (repository public or private; licence) |
@@ -51,13 +51,13 @@ closed from code.
 | BP-partial | MEDIUM | B | CODE | carried | | | API-1, API-3, API-6, RUN-2, A11Y-2 remainders: blueprint ledger |
 | P2-12 | HIGH | C | CODE | carried | | | bulletproof ledger |
 | OPS-01 | HIGH | C | CODE | carried | | | bulletproof ledger (needs the first tag, OWN-32) |
-| SEC-06 | MEDIUM | C | CODE | carried | | | bulletproof ledger |
+| SEC-06 | MEDIUM | C | CODE | carried | b22f50d7 | name-skeleton.test.ts | bulletproof ledger (closed there 2026-12-07; the machine-written words need native review, OWN-26) |
 | SAV-05 | MEDIUM | C | CODE | carried | d65d81b7 | tests/app/scout-guard.test.ts | bulletproof ledger (closed there 2026-12-07) |
-| SAV-06 | MEDIUM | C | CODE | carried | | | bulletproof ledger |
+| SAV-06 | MEDIUM | C | CODE | carried | (this commit) | tools/perf/slow-import.ts | bulletproof ledger (closed there 2026-12-07: Keep 15 import at 10 KB/s in 3.8 s gzip, 22.0 s plain; a plain body at 4 KB/s times out) |
 | ECO-03 | MEDIUM | C | DESIGN | carried | | | bulletproof ledger |
-| GT-11a | MEDIUM | C | CODE | carried | 418381bd | searched-attacker.test.ts (slow) | GT-11 in the bulletproof ledger: every formation searched each slow run; the Keep 8 wipe is gone on rules 11 (52%). Telemetry half open |
+| GT-11a | MEDIUM | C | CODE | carried | 418381bd, 44eb97b3 | searched-attacker.test.ts (slow), stats-gt11.test.ts | GT-11 in the bulletproof ledger: every formation searched each slow run; the Keep 8 wipe is gone on rules 11 (52%). Telemetry events built 2026-12-07 (44eb97b3); staff report rows and real-player numbers still open |
 | STB-06 | MEDIUM | C | CODE | carried | 1216b32a | npm run ui:context | bulletproof ledger (closed there 2026-12-07; SwiftShader, not a phone) |
-| STB-07 | MEDIUM | C | CODE | carried | | | bulletproof ledger |
+| STB-07 | MEDIUM | C | CODE | carried | 0adadf96 | thumbnail-blob.dom.test.ts | bulletproof ledger (closed there 2026-12-07; not measured on a phone) |
 | STB-08 | LOW | C | CODE | carried | | | bulletproof ledger |
 | N24-UX-3 | LOW | A | CODE | carried | | | arrived with INT-03 (e688dbf); bulletproof ledger |
 | N24-UX-4 | LOW | C | CODE | carried | | | bulletproof ledger |
