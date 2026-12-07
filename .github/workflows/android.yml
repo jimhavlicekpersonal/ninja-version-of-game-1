@@ -20,6 +20,16 @@ name: Android app (debug APK and signed release AAB)
 on:
   push:
     branches: [main]
+  # 2026-12-07: a pull request that can change the native build gets the debug APK too (Dependabot #9 merged a
+  # Gradle that broke assembleDebug, and only main built the app). The signed AAB stays on main and manual runs.
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - '.node-version'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
     inputs:
       target:
@@ -54,6 +64,8 @@ jobs:
           java-version: 21
       - run: npm ci
       - name: Server first (roadmap step 74)
+        # A pull request builds before its server change is deployed; the release builds keep the check.
+        if: github.event_name != 'pull_request'
         run: node tools/release/check-server-rules.mjs
         env:
           SERVER_URL: ${{ vars.VITE_SERVER_URL }}
@@ -102,6 +114,7 @@ jobs:
           retention-days: 30
 
   aab:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Beast Mode OPS-04: vars.* read from this environment first (pushes to main build production).
     environment: ${{ github.event.inputs.target || 'production' }}
