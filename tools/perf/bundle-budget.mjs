@@ -10,9 +10,11 @@ import { gzipSync } from 'node:zlib';
  * Critical-path gzip budget in bytes (measured 2026-11-21 at ~642,000 plus ~18 KB: 20 KB more fails).
  * 2026-12-06: 660,000 -> 672,000. The session branches merged that day each fitted alone; together (the music
  * engine and its score ~7 KB, ruin fires ~2.5 KB, the rules-11 data and lessons) the path measured ~667,600.
- * The music (`audio/music.ts`, `score.ts`, ~5 KB) only plays after a first touch and is the next thing to make lazy.
+ * 2026-12-07 (release audit INT-06): the music engine and score (`audio/music.ts`, `score.ts`, 5.0 KB gzip) load on
+ * the first tap (`sound.loadMusic`); the path measured 663,814, and the budget came down to 666,000. The 660,000 of
+ * 2026-11-21 is not reached: the ruin fires and the rules-11 data stay on the path.
  */
-export const CRITICAL_BUDGET = 672_000;
+export const CRITICAL_BUDGET = 666_000;
 /** index.html gzip budget (STB-08 brought it to ~12 KB). */
 export const INDEX_BUDGET = 25_000;
 

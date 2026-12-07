@@ -59,10 +59,12 @@ afterAll(() => {
 });
 
 describe('music scheduler', () => {
-  it('runs while music plays, stops when muted or hidden, and comes back', () => {
+  it('runs while music plays, stops when muted or hidden, and comes back', async () => {
     sound.setMusic(true);
     sound.unlock();
     sound.music('village');
+    // Release audit INT-06: the engine loads on the first tap; until then nothing is scheduled.
+    expect(await sound.musicReady()).toBe(true);
     expect(sound.musicRunning).toBe(true);
     sound.setMusic(false);
     expect(sound.musicRunning).toBe(false);
@@ -95,6 +97,7 @@ describe('audio context (device F9/F18)', () => {
     fresh.setMusic(true);
     expect(fresh.started).toBe(true);
     expect(contexts).toBe(before + 1);
+    await fresh.musicReady();
     expect(fresh.musicRunning).toBe(true);
     // Both off again: the context is suspended, and a return from the background does not wake it.
     const s0 = suspends;
@@ -128,11 +131,12 @@ describe('music engine (score.ts played by music.ts)', () => {
   const player = () => (sound as unknown as { player: Player }).player;
   const ctxOf = () => (sound as unknown as { ctx: FakeAudioContext }).ctx;
 
-  it('plays notes, moves intensity on the next bar line, and ends a battle with a coda', () => {
+  it('plays notes, moves intensity on the next bar line, and ends a battle with a coda', async () => {
     sound.setMusic(true);
     sound.suspend(false);
     sound.unlock();
     sound.music('battle');
+    await sound.musicReady();
     const ctx = ctxOf();
     const p = player();
     expect(p.playing).toBe('battle');
