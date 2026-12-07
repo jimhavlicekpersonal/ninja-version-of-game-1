@@ -135,3 +135,69 @@ export const PLAYER_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['ty
 
 /** Commands that re-run a whole battle on the server (CPU): a batch may carry only a few. */
 export const BATTLE_COMMANDS: ReadonlySet<Command['type']> = new Set<Command['type']>(['trialEnd', 'abandonBattle', 'bountyEnd', 'rematchEnd', 'drillEnd']);
+
+/**
+ * Release audit 2026-12-06 RT-2: the fields each player command has (the `Command` union in village.ts;
+ * `tests/backend/server/command-log-size.test.ts` holds this table to the type). The server keeps only these before
+ * it replays a command and logs it, so a junk field (an accepted no-op carried ~8 KB of it, about 10 GB a day per
+ * account at the commands rule) never reaches `command_log`, and the log still replays to the same economy.
+ */
+export const COMMAND_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  place: ['buildingType', 'pay', 'x', 'y'],
+  move: ['id', 'x', 'y'],
+  upgrade: ['id', 'pay'],
+  temper: ['buildingType', 'temper'],
+  cancel: ['id'],
+  collect: ['id'],
+  clear: ['id'],
+  train: ['count', 'troop'],
+  trainArmy: ['army'],
+  dismiss: ['count', 'troop'],
+  cancelTraining: ['count', 'index', 'troop'],
+  skipTraining: [],
+  research: ['troop'],
+  cancelResearch: ['troop'],
+  skipResearch: ['troop'],
+  skip: ['id'],
+  topUp: ['then'],
+  openDailyChest: ['entropy'],
+  scout: ['paid'],
+  trialEnd: ['record', 'tier'],
+  trialAlternate: [],
+  abandonBattle: ['record'],
+  setProfile: ['ageBand', 'under18'],
+  buySkin: ['skin'],
+  claimTask: ['id', 'kind'],
+  claimTier: ['tier', 'track'],
+  claimAchievement: ['id'],
+  claimStipend: [],
+  setLocalTime: ['minutes'],
+  claimCalendar: [],
+  bountyEnd: ['eventKey', 'record'],
+  rematchEnd: ['defenseId', 'record'],
+  drillEnd: ['record'],
+  claimKeepSeal: [],
+  chooseHero: ['hero'],
+};
+
+/** The fields of a battle record (`BattleRecord`); a record a battle command carries keeps only these. */
+export const RECORD_FIELDS: readonly string[] = ['id', 'at', 'kind', 'opponentName', 'setup', 'deployments', 'endTick', 'result', 'trophies', 'leagueBonus', 'eventBonus', 'masteryXp', 'contract', 'chainGain', 'simulated', 'banked', 'overflow', 'stake', 'carry', 'rules', 'ticket', 'settlement', 'rejected', 'war', 'raider', 'rematch', 'drill', 'goalEvent', 'trial'];
+
+const pick = (o: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> => {
+  const out: Record<string, unknown> = {};
+  for (const k of keys) if (Object.hasOwn(o, k) && o[k] !== undefined) out[k] = o[k];
+  return out;
+};
+
+/**
+ * RT-2: a player command with only the fields its type has (its `record` with only a record's fields, a top-up's
+ * action with only that action's). Unknown types and non-objects are returned as they are: the shape check refuses them.
+ */
+export function strippedCommand(cmd: Command): Command {
+  const c = cmd as unknown as Record<string, unknown>;
+  if (typeof c !== 'object' || c === null || typeof c.type !== 'string' || !Object.hasOwn(COMMAND_FIELDS, c.type)) return cmd;
+  const out: Record<string, unknown> = { type: c.type, ...pick(c, COMMAND_FIELDS[c.type]) };
+  if (typeof out.record === 'object' && out.record !== null && !Array.isArray(out.record)) out.record = pick(out.record as Record<string, unknown>, RECORD_FIELDS);
+  if (typeof out.then === 'object' && out.then !== null && !Array.isArray(out.then)) out.then = strippedCommand(out.then as Command);
+  return out as unknown as Command;
+}
