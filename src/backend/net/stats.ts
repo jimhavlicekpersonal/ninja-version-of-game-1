@@ -32,6 +32,11 @@ export const STATS_EVENTS: Readonly<Record<string, Readonly<Record<string, Kind>
   tutorial_step: { step: 'number', done: 'boolean' },
   // Beast Mode OPS-06: how a battle ended ('time', 'destroyed', 'no_troops', 'surrender'), its length and the Keep.
   raid_end: { kind: 'id', stars: 'number', destruction: 'number', endReason: 'id', ticks: 'number', keep: 'number' },
+  // Beast Mode GT-11 step 4 (release audit 2026-12-06, schema 3): Coins + Provisions a raid banked, rounded to 100.
+  loot_banked: { keep: 'number', loot: 'number' },
+  // GT-11 step 4: a raid against the village, as the game shows it: stars lost and Coins + Provisions taken (rounded
+  // to 100), whether it was simulated. No attacker id or name.
+  defense_seen: { keep: 'number', stars: 'number', taken: 'number', simulated: 'boolean' },
   trial_end: { tier: 'number', cleared: 'boolean', stars: 'number', destruction: 'number', endReason: 'id' },
   // OPS-06: a scouted base left without a deployment, after this many Next presses.
   scout_leave: { keep: 'number', nexts: 'number' },
@@ -66,13 +71,13 @@ export interface StatsBatch {
    * counted on the player's own calendar. Absent: days count in UTC.
    */
   tz?: number;
-  /** Beast Mode OPS-06: the event list's version (2 adds raid_end endReason/ticks/keep and trial_end; absent: 1). */
+  /** Beast Mode OPS-06: the event list's version (2 adds raid_end endReason/ticks/keep and trial_end; 3 loot_banked and defense_seen; absent: 1). */
   schema?: number;
   events: StatsEvent[];
 }
 
 /** OPS-06: the statistics schema this build sends. */
-export const STATS_SCHEMA = 2;
+export const STATS_SCHEMA = 3;
 
 /** A UTC offset as shared: whole minutes rounded to 15, −12 h to +14 h; anything else is dropped. */
 export function cleanTz(v: unknown): number | undefined {
