@@ -52,16 +52,16 @@ closed from code.
 | P2-12 | HIGH | C | CODE | carried | | | bulletproof ledger |
 | OPS-01 | HIGH | C | CODE | carried | | | bulletproof ledger (needs the first tag, OWN-32) |
 | SEC-06 | MEDIUM | C | CODE | carried | | | bulletproof ledger |
-| SAV-05 | MEDIUM | C | CODE | carried | | | bulletproof ledger |
+| SAV-05 | MEDIUM | C | CODE | carried | d65d81b7 | tests/app/scout-guard.test.ts | bulletproof ledger (closed there 2026-12-07) |
 | SAV-06 | MEDIUM | C | CODE | carried | | | bulletproof ledger |
 | ECO-03 | MEDIUM | C | DESIGN | carried | | | bulletproof ledger |
-| GT-11a | MEDIUM | C | CODE | carried | | | GT-11 in the bulletproof ledger |
-| STB-06 | MEDIUM | C | CODE | carried | | | bulletproof ledger |
+| GT-11a | MEDIUM | C | CODE | carried | 418381bd | searched-attacker.test.ts (slow) | GT-11 in the bulletproof ledger: every formation searched each slow run; the Keep 8 wipe is gone on rules 11 (52%). Telemetry half open |
+| STB-06 | MEDIUM | C | CODE | carried | 1216b32a | npm run ui:context | bulletproof ledger (closed there 2026-12-07; SwiftShader, not a phone) |
 | STB-07 | MEDIUM | C | CODE | carried | | | bulletproof ledger |
 | STB-08 | LOW | C | CODE | carried | | | bulletproof ledger |
 | N24-UX-3 | LOW | A | CODE | carried | | | arrived with INT-03 (e688dbf); bulletproof ledger |
 | N24-UX-4 | LOW | C | CODE | carried | | | bulletproof ledger |
-| RT-L2 | LOW | C | CODE | open | | | Referral Jade from alt accounts is only delayed 14 days (`server/core/referrals.ts`); pay only for a server-held, progressed village. Not in a parsed ledger before this one |
+| RT-L2 | LOW | C | CODE | open | | | Referral Jade from alt accounts is only delayed 14 days (`server/core/referrals.ts`); pay only for a server-held, progressed village. Not in a parsed ledger before this one. 2026-12-07: not done. The recruit's village is already server-held at Keep 3; adding a raid count would make the shown rule (`growth.invite.rule`, `growth.invite.mine.waiting`: "reaches Keep {keep}") untrue in 50 languages, so it needs new translated text, or a higher `REFERRAL_KEEP` (a growth number: decision) |
 | LEDGER-16 | MEDIUM | C | CODE | open | | | 17 rows of `docs/audit/understand-2026-11-16/PROGRESS.md` and 5 review rows (R3-12, R3-15, SCR-02, SCR-05, SCR-09); that ledger is not parsed by `docs/OPEN.md` |
 | REQ-B | MEDIUM | C | CODE | open | | | Gauntlet board (P5-02); offline dependent-timer queue drop (`docs/backend/REQUESTS.md`) |
 | REQ-G | LOW | C | DESIGN | open | | | Alliance perks; Ember/Jade league naming; Rally once per battle (`docs/game-theory/REQUESTS.md`) |
