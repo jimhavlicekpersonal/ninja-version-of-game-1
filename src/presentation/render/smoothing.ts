@@ -7,9 +7,9 @@
  * screen pixel: outlines step and break up, thin marks flicker while panning. Mipmaps (pre-shrunk
  * copies the GPU blends between) fix that.
  *
- * WebGL1 mipmaps only power-of-two textures and Phaser 3 only asks for them there, so none of the
+ * WebGL1 mipmaps only power-of-two textures and Phaser only asks for them there, so none of the
  * art had any. WebGL2 mipmaps any size: `webgl2Context` makes the game's context WebGL2 where the
- * browser offers it (Phaser 3 runs on it unchanged, its GLSL 1.00 shaders included), and
+ * browser offers it (Phaser runs on it unchanged, its GLSL 1.00 shaders included; checked again on Phaser 4), and
  * `smoothArtTextures` builds mipmaps for every image texture as it is added. Without WebGL2, or
  * with `?gl=1`, nothing changes (the old look).
  *
@@ -92,7 +92,9 @@ function mipmap(gl: WebGL2RenderingContext, texture: Phaser.Textures.Texture): v
     const image = src.image as unknown;
     if (!wrapper?.webGLTexture || src.isRenderTexture || src.width < 2 || src.height < 2) continue;
     if (!(image instanceof HTMLImageElement || image instanceof HTMLCanvasElement || (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap))) continue;
-    // As Phaser's own uploads do: unit 0, then the previous binding back.
+    // Unit 0, then the previous binding and the previous unit back: Phaser 4 caches both
+    // (WebGLGlobalWrapper), so a unit left switched would send its next bind to the wrong unit.
+    const unit = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
     gl.activeTexture(gl.TEXTURE0);
     const previous = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null;
     gl.bindTexture(gl.TEXTURE_2D, wrapper.webGLTexture);
@@ -101,6 +103,7 @@ function mipmap(gl: WebGL2RenderingContext, texture: Phaser.Textures.Texture): v
     // stored filter stays LINEAR, which is what a re-created (restored) texture gets.
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.bindTexture(gl.TEXTURE_2D, previous);
+    gl.activeTexture(unit);
     mipmapped.add(src);
   }
 }

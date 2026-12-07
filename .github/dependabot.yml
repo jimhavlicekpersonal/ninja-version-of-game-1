@@ -12,6 +12,14 @@ updates:
         dependency-type: development
       runtime:
         dependency-type: production
+    ignore:
+      # typescript-eslint 8 supports TypeScript below 6.1 only (peer range, 2026-12-07), so TypeScript 7 fails the install.
+      # Lift this when typescript-eslint's peer range takes the next TypeScript.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
+      # The types follow the Node the game and server run on (.node-version, the Dockerfile): Node 24.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

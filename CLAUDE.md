@@ -52,7 +52,7 @@ merely by adding this inventory.
 
 ## Stack
 
-Phaser 3.90 (the production build bundles `render/phaserBuild.js`, not all of Phaser), Vite 8, Vitest 5, TypeScript 5.9, plain DOM + CSS HUD. Server: Fastify, `pg`, optional Redis through a small hand-written client, Sentry envelopes without the SDK. Owner-only steps (store accounts, products, secrets, hosting) are in `docs/SHIPPING.md`.
+Phaser 4.2 (the production build bundles `render/phaserBuild.js`, not all of Phaser, trimmed by `tools/perf/phaser-trim.mjs`), Vite 8, Vitest 5, TypeScript 6.0, plain DOM + CSS HUD. Server: Fastify, `pg`, optional Redis through a small hand-written client, Sentry envelopes without the SDK. Owner-only steps (store accounts, products, secrets, hosting) are in `docs/SHIPPING.md`.
 
 <!-- factory:start -->
 ## Game factory (not part of the game)

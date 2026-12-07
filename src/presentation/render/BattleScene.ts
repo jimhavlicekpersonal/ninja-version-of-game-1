@@ -987,8 +987,8 @@ export class BattleScene extends Phaser.Scene {
   private tintTroop(v: TView, color: number | null, fill = false): void {
     if (!this.canvasMode) {
       if (color === null) v.image.clearTint();
-      else if (fill) v.image.setTintFill(color);
-      else v.image.setTint(color);
+      else if (fill) v.image.setTint(color).setTintMode(Phaser.TintModes.FILL);
+      else v.image.setTint(color).setTintMode(Phaser.TintModes.MULTIPLY);
       return;
     }
     const key = color === null ? v.key : tintedTexture(this, v.key, color, fill);
@@ -1416,7 +1416,7 @@ export class BattleScene extends Phaser.Scene {
           // up without turning into a flat silhouette (its ground plate included).
           v.flashAt = this.time.now;
           const im = v.image;
-          const glow = this.add.image(im.x, im.y, im.texture.key).setOrigin(im.originX, im.originY).setScale(im.scaleX, im.scaleY).setDepth(im.depth + 0.5).setTintFill(0xffffff).setAlpha(0.32).setBlendMode(Phaser.BlendModes.ADD);
+          const glow = this.add.image(im.x, im.y, im.texture.key).setOrigin(im.originX, im.originY).setScale(im.scaleX, im.scaleY).setDepth(im.depth + 0.5).setTint(0xffffff).setTintMode(Phaser.TintModes.FILL).setAlpha(0.32).setBlendMode(Phaser.BlendModes.ADD);
           this.time.delayedCall(60, () => glow.destroy());
         }
         if (v && !v.destroyed && !this.tweens.isTweening(v.image)) {

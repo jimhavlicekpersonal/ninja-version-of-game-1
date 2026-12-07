@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { LEFT_OUT_RENDER_NODES, leaveOutRenderNodes, narrowMathRequires, narrowRendererRequires, trimPhaser } from '../../../tools/perf/phaser-trim.mjs';
 
 const ROOT = new URL('../../../', import.meta.url).pathname;
 const BUILD = readFileSync(join(ROOT, 'src/presentation/render/phaserBuild.js'), 'utf8');
@@ -58,5 +59,34 @@ describe('custom Phaser build', () => {
     const config = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8');
     expect(config).toMatch(/command === 'build' && !process\.env\.VITEST/);
     expect(config).toContain("WEBGL_DEBUG: false"); // keeps spector.js out
+  });
+
+  it('the game uses none of the render nodes the build leaves out (tools/perf/phaser-trim.mjs, 2026-12-07)', () => {
+    // Filters, masks (a filter in Phaser 4), lights, meshes, tile sprites drawn through tilemaps, and stamps.
+    expect(sources).not.toMatch(/\.(enableFilters|setLighting|setMask|createBitmapMask|createGeometryMask|stamp)\(|\.filters\.(internal|external)|\.lights\.|\.add\.(tileSprite|pointlight|nineslice)\(/);
+    expect(LEFT_OUT_RENDER_NODES.test('BatchHandlerQuad')).toBe(false);
+    expect(LEFT_OUT_RENDER_NODES.test('BatchHandlerTileSprite')).toBe(false);
+    expect(LEFT_OUT_RENDER_NODES.test('FilterMask')).toBe(true);
+  });
+
+  it("applies its trims to this Phaser version's sources", () => {
+    const src = (f: string) => readFileSync(join(ROOT, 'node_modules/phaser/src', f), 'utf8');
+    const id = (f: string) => join(ROOT, 'node_modules/phaser/src', f);
+    const batch = narrowRendererRequires(src('renderer/webgl/renderNodes/BatchHandler.js'));
+    expect(batch).toContain("= { Events: require('../../../renderer/events') };");
+    expect(batch).not.toMatch(/require\('(\.\.\/)+renderer'\)/);
+    expect(narrowMathRequires(src('core/Config.js'), id('core/Config.js'))).toContain("require('../math/const').RND = rnd");
+    expect(narrowMathRequires(src('utils/object/GetAdvancedValue.js'), id('utils/object/GetAdvancedValue.js'))).toContain("require('../../math/const')");
+    const nodes = leaveOutRenderNodes(src('renderer/webgl/renderNodes/RenderNodeManager.js'), id('renderer/webgl/renderNodes/RenderNodeManager.js'));
+    expect(nodes).toContain("var FilterBlur = function () { throw new Error(");
+    expect(nodes).toContain("var BatchHandlerQuad = require('./BatchHandlerQuad');");
+    // A file the trims do not name is left alone.
+    const other = src('gameobjects/image/Image.js');
+    expect(trimPhaser(other, id('gameobjects/image/Image.js'))).toBe(other);
+  });
+
+  it('a Phaser update that moves a trimmed line fails the build instead of shipping the whole namespace', () => {
+    expect(() => narrowMathRequires('var M = require("../math");', '/x/node_modules/phaser/src/core/Config.js')).toThrow(/review narrowMathRequires/);
+    expect(() => leaveOutRenderNodes('', '/x/node_modules/phaser/src/renderer/webgl/renderNodes/RenderNodeManager.js')).toThrow(/review leaveOutRenderNodes/);
   });
 });
