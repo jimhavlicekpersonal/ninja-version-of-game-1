@@ -1700,3 +1700,19 @@ Source: `docs/prompts/RELEASE_AUDIT_2026-12-06.md`; ledger `docs/audit/release-2
 | RT-1, RT-3 | Planted records; command fuzz on deep villages | held on `main`, reproducers promoted | `50b5acea` | `planted-records.test.ts`, `command-fuzz.test.ts` (Keep 1, 8 and 15 fixtures: zero problems) | The Keep 15 fixture's buildings are level 1 |
 | INT-09, INT-12 | No ledger for this audit; stale branches unreviewed | done | `94042867` (ledger, `tools/status/open.ts` parses it, `carried` rows listed once), `f187aba4` (branch table in `docs/DECISIONS.md`) | `tests/architecture/open.test.ts` | Deleting branches and deciding `claude/festive-hopper-hlr27f` (new Jade feature, unaudited) are the owner's |
 | Not done | INT-04 (FUZ-2 rule half, needs rules 12 and a balance run), INT-06 budget (raised, not held), INT-08 texts (API-3, RUN-2), phases C to F | open | | | Listed in `docs/OPEN.md`; owner, device and player items cannot be closed from code |
+
+### 2026-12-07 release audit 2026-12-06, phase A remainder and phase C code items (integration session; branch `claude/pensive-bell-lj5la6`)
+
+Continues the record above. Ledger: `docs/audit/release-2026-12-06/PROGRESS.md`; carried rows are closed in the bulletproof and blueprint ledgers.
+
+| Item | What | Status | Change | Verification | Limits |
+|---|---|---|---|---|---|
+| INT-04 (FUZ-2) | Walls touching a building on every side protected it from melee warriors | fixed, SIM_RULES 12 | `80ffe8fd` (rules 11 archived first), `f268eb06` (`findPath` takes a wall tile in reach as the goal), `67af568f` (campaign, 8 seeds) | `walls-touching.test.ts`, `rules-version.test.ts`, v12 fixture, `aura-cache.test.ts` (hash unchanged), balance suite (141 passed, 6 expected fails as before) | Deploy the server before the game. Combat fingerprint unchanged. `balance:armies` and `test:slow` not re-run here |
+| INT-06 | First-visit budget had been raised to 672,000 bytes | fixed | `f40ba9b6`: music engine loaded on the first tap; budget 666,000 | `bundle-budget.test.ts`; build measured 664,071 | Still above the 660,000 of 2026-11-21 (other merged code) |
+| INT-08 (API-3, RUN-2) | Texts left unwritten: hidden-message notice, "Courtyard ready in" | fixed | `a232f8fa`, `8ee605a6` | `i18n:check` (50 languages), `groveSource.test.ts`, `hidden-own-message.test.ts`, `tutorial-timer.dom.test.ts`, `courtyard-building.test.ts`, `japanese.test.ts` | Machine translations: native review is OWN-26 |
+| GT-11a | Balance telemetry missing | built | `44eb97b3`: `loot_banked`, `defense_seen` (adults who opted in, rounded, STATS_SCHEMA 3) | `stats-gt11.test.ts` | Staff report rows and real-player numbers (PLAYERS) open |
+| SEC-06 | Reserved staff words in 8 languages only | fixed | `b22f50d7`, `e6e211bb` (lists built on first use, off the client's first download) | `name-skeleton.test.ts`; checked against every translated string | Machine-written words need native review (OWN-26); Postgres path untested here |
+| STB-07 | Thumbnails encoded with `toDataURL` on the main thread | fixed | `0adadf96`: made ahead with `toBlob` in idle time, `toDataURL` only as a fallback | `thumbnail-blob.dom.test.ts` | Not measured on a phone |
+| SAV-06 | 10 KB/s import never run | measured | `79951480`: `tools/perf/slow-import.ts` | Keep 15 village (206,539 bytes, 19,619 gzip) at 10 KB/s, 400 ms: 3.8 s gzip, 22.0 s plain | Plain body at 4 KB/s times out twice; Chromium emulation, not a 3G phone |
+| STB-08 | FCP on 240 kbps not measured | measured | `99431ce2` | `lowend.mjs` on the production build: 1,396 ms (2G/EDGE, CPU x6) | Under 5 s, so no budget test; emulation, measured under load |
+| Not done | ECO-03 (paying-player Jade model: how a payer spends is a design decision), RT-L2 (needs new translated text or a higher `REFERRAL_KEEP`: decision), phases D to F owner, device, store and player items | open | | | Listed in `docs/OPEN.md` |
