@@ -18,7 +18,8 @@ import { openGameDb, reconnected } from './backend/persist/idb';
 import { IdbSaveStore, MemorySaveStore, SANDBOX_SAVE_KEY, SaveConflictError, type SaveStore } from './backend/persist/saveStore';
 import { registerServiceWorker, updateWebApp } from './backend/pwa/register';
 import { listenForAppLinks, parseGameLink } from './backend/platform/links';
-import { Keys, buildingTexture, buildingThumbKey, paintedBuildingBytes, prepareTextures, textureBytes, thumbnailDataUrl, trimTextureCaches, villageTexture } from './presentation/render/assets';
+import { loadedKeys, thumbnailBlobUrl, thumbnailDataUrl } from './presentation/render/thumbnail';
+import { Keys, buildingTexture, buildingThumbKey, paintedBuildingBytes, prepareTextures, textureBytes, trimTextureCaches, villageTexture } from './presentation/render/assets';
 import { loadInterfaceFonts } from './presentation/render/fonts';
 import { loadArtManifest, queueArt } from './presentation/render/artManifest';
 import { smoothArtTextures, webgl2Context } from './presentation/render/smoothing';
@@ -653,6 +654,22 @@ async function boot(): Promise<void> {
     if (url) thumbs.set(key, url);
     return url || null;
   };
+  // Release audit 2026-12-06 STB-07: after the first frame, the thumbnails of loaded art are made ahead, one per idle
+  // moment, with `toBlob` (the PNG encode leaves the main thread); a menu opened sooner falls back to `toDataURL`.
+  const warmThumbs = (keys: string[]) => {
+    const next = () => {
+      const key = keys.shift();
+      if (!key) return;
+      if (thumbs.has(key)) return idle(next);
+      void thumbnailBlobUrl(game.textures, key).then((url) => {
+        if (url && !thumbs.has(key)) thumbs.set(key, url);
+        else if (url) URL.revokeObjectURL(url);
+        idle(next);
+      });
+    };
+    const idle = (fn: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 50));
+    idle(next);
+  };
   let app: App | null = null;
   let tutorial: Tutorial | null = null;
   // Beast Mode STB-03: one throw in a scene's update or render no longer freezes the map for good: it is reported
@@ -969,6 +986,7 @@ async function boot(): Promise<void> {
   document.getElementById('boot')?.classList.add('done');
   bootGuard?.done();
   shown = true;
+  warmThumbs(loadedKeys(game.textures, [...Object.keys(controller.data.buildings).map(Keys.buildingBase), ...Object.keys(controller.data.troops).map(Keys.troop)]));
   earlyToasts.forEach(([text, kind, opts], i) => setTimeout(() => showToast(text, kind, opts), i * 1200));
   // P6-09 (PLY-09): the storage banners wait until the tutorial is done (one covered the Keep on the first screen).
   const afterTutorial = (fn: () => void) => {
