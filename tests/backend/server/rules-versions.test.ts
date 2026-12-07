@@ -90,6 +90,8 @@ describe('the rules registry (step 73)', () => {
       if (!engine) continue; // retired: its snapshot was removed on purpose
       const { result } = engine.runBattle(fx.setup, fx.deployments, engine.data, fx.endTick);
       expect({ file: f, hash: result.hash }).toEqual({ file: f, hash: fx.hash });
+      // R10-4: from rules 10 the chain the server pays for is pinned too (it is outside the state hash).
+      if (fx.rules >= 10) expect({ file: f, bestChain: (result as { bestChain?: number }).bestChain }).toEqual({ file: f, bestChain: fx.bestChain });
     }
   });
 });

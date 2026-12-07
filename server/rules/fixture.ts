@@ -32,6 +32,8 @@ export interface RulesFixture {
   hash: string;
   stars: number;
   destruction: number;
+  /** Rules 10 on (release audit R10-4): the longest wreck chain, which the server pays a share of loot for. */
+  bestChain?: number;
 }
 
 /** A mixed attack on a generated Keep 5 base, from three sides, with a Smoke Bomb. */
@@ -70,5 +72,5 @@ export function recordFixture(engine: RulesEngine): RulesFixture {
     setup.startDamage = battleDamageOf(first.sim);
   }
   const { result } = engine.runBattle(setup, deployments, engine.data);
-  return { rules: engine.rules, dataVersion: engine.dataVersion, setup, deployments, hash: result.hash, stars: result.stars, destruction: result.destruction };
+  return { rules: engine.rules, dataVersion: engine.dataVersion, setup, deployments, hash: result.hash, stars: result.stars, destruction: result.destruction, ...((result as { bestChain?: number }).bestChain !== undefined ? { bestChain: (result as { bestChain?: number }).bestChain } : {}) };
 }
