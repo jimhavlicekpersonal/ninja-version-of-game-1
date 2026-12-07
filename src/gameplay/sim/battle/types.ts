@@ -117,6 +117,11 @@ export interface BattleRecord {
   masteryXp?: number;
   /** P5-03: the daily contract this raid met (its id), when it carried more for it. */
   contract?: string;
+  /**
+   * Release audit R10-3: what the wreck chain really added to storage (banked with the chain minus banked without
+   * it, after the carry cap and storage). Absent when it added nothing; older records never have it. Display only.
+   */
+  chainGain?: Cost;
   /** A raid made up by the offline raid simulation (not a real player). */
   simulated?: boolean;
   /**

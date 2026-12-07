@@ -560,9 +560,9 @@ export class App {
         // P5-03: the daily contract the raid met (its multiplier is taken out of the diversity share shown).
         const met = contractById(out.record.contract, c.data);
         const metMult = met ? contractMultiplier(met, out.record.result, out.record.setup, out.record.stake, c.data, trainableRoles(c.state, c.data)) : 1;
-        // Rules 10: the wreck chain's share, said only when the carry cap left it whole.
+        // Rules 10: the wreck chain's multiplier is taken out of the diversity share; what it really added (R10-3) is the record's own.
         const chainMult = chainMultiplier(out.record.result.bestChain, c.data);
-        return { result: out.record.result, banked: out.banked, overflow: out.record.overflow, trophies: out.record.trophies ?? 0, bonus: out.record.leagueBonus, eventBonus: out.record.eventBonus, stake: out.record.stake, diversity: diversityPartOf(out.record.carry, out.record.stake, out.record.result.stars, c.data, metMult * chainMult), ...(chainMult > 1 && (out.record.carry ?? 1) <= (c.data.raids.carryCap ?? Infinity) ? { chainBonus: chainMult - 1 } : {}), contract: met ? localizedData(c.data).raids.contracts!.list.find((x) => x.id === met.id)!.name : undefined, ...(out.record.masteryXp ? { note: i18nText('mastery.gained', { xp: out.record.masteryXp }) } : {}) };
+        return { result: out.record.result, banked: out.banked, overflow: out.record.overflow, trophies: out.record.trophies ?? 0, bonus: out.record.leagueBonus, eventBonus: out.record.eventBonus, stake: out.record.stake, diversity: diversityPartOf(out.record.carry, out.record.stake, out.record.result.stars, c.data, metMult * chainMult), ...(out.record.chainGain ? { chainGain: out.record.chainGain } : {}), contract: met ? localizedData(c.data).raids.contracts!.list.find((x) => x.id === met.id)!.name : undefined, ...(out.record.masteryXp ? { note: i18nText('mastery.gained', { xp: out.record.masteryXp }) } : {}) };
       }
     };
     this.d.hudRoot.hidden = true;
