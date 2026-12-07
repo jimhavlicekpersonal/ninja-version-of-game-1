@@ -352,7 +352,7 @@
   "seal.count": { "en": "Keeps sealed: {list}", "text": "封印した天守閣：{list}" },
   "mastery.gained": { "en": "Warrior Mastery: +{xp} experience.", "text": "戦士の熟練：経験値+{xp}。" },
   "chat.presetOnly": { "en": "Only ready-made phrases are shown.", "text": "定型文だけが表示されます。" },
-  "chat.hiddenOwn": { "en": "Your message was hidden after reports from other players. A moderator will look at it.", "text": "ほかのプレイヤーからの通報により、あなたのメッセージは非表示になりました。モデレーターが確認します。" },
+  "chat.hiddenOwn": { "en": "Your message was hidden after reports from other players. A moderator will look at it.", "text": "ほかのプレイヤーからの通報により、このメッセージは非表示になりました。モデレーターが確認します。" },
   "terms.title": { "en": "Terms of service", "text": "利用規約" },
   "terms.body": { "en": "The terms of service for Kagemura came into force on {date}. Please read them and accept them to play online. Your village keeps working on this device either way.", "text": "Kagemuraの利用規約は{date}に発効しました。オンラインで遊ぶには、利用規約を読んで同意してください。どちらの場合も、村はこの端末でそのまま遊べます。" },
   "terms.read": { "en": "Read the terms", "text": "利用規約を読む" },

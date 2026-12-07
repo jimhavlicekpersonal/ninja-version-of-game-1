@@ -337,10 +337,10 @@
     "ja": {
       "ready": true,
       "strings": 3385,
-      "installedUtf8": 311751,
-      "gzip": 95312,
-      "brotli": 74622,
-      "zipDeflatePayload": 95294,
+      "installedUtf8": 311745,
+      "gzip": 95308,
+      "brotli": 74625,
+      "zipDeflatePayload": 95290,
       "namespaces": {
         "boot": {
           "total": 17,

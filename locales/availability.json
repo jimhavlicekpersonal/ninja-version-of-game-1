@@ -240,9 +240,9 @@
   "ja": {
     "coverage": 1,
     "ready": true,
-    "hash": "db17d37e77e23269",
+    "hash": "48b5975cff25601f",
     "keys": 3385,
-    "path": "lang/ja-db17d37e77e23269.json",
+    "path": "lang/ja-48b5975cff25601f.json",
     "boot": "lang/boot-ja-f0d25f7495d1e643.json",
     "namespaces": {
       "boot": {
