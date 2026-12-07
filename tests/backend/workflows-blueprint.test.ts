@@ -60,4 +60,16 @@ describe('blueprint REPO-6: CI runs the built game', () => {
     expect(pkg.devDependencies.playwright).toMatch(/^\d+\.\d+\.\d+$/);
     expect(pkg.scripts['smoke:built']).toBe('node tools/release/smoke-built.mjs');
   });
+
+  it('a pull request that touches the native build gets the debug APK, never the signed AAB (2026-12-07)', () => {
+    const a = parse(readFileSync(new URL('../../.github/workflows/android.yml', import.meta.url), 'utf8')) as Workflow & {
+      on: { pull_request?: { paths?: string[] } };
+      jobs: Record<string, Job & { if?: string; steps?: (Step & { if?: string })[] }>;
+    };
+    const paths = a.on.pull_request?.paths ?? [];
+    for (const p of ['android/**', 'package.json', 'package-lock.json', 'capacitor.config.json']) expect(paths, p).toContain(p);
+    expect(a.jobs.aab.if).toBe("github.event_name != 'pull_request'");
+    expect(a.jobs.apk.if).toBeUndefined();
+    expect(steps(a.jobs.apk).some((s) => s.run?.includes('assembleDebug'))).toBe(true);
+  });
 });
