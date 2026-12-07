@@ -1,6 +1,7 @@
 /** Beast Mode 2026-11-21 SEC-06 (S5 open part): look-alike names in other scripts passed the uniqueness check. */
 import { describe, expect, it } from 'vitest';
-import { nameSkeleton } from '../../../src/backend/net/names';
+import { isReservedName, nameSkeleton, RESERVED_BY_LANGUAGE } from '../../../src/backend/net/names';
+import languages from '../../../locales/languages.json';
 import { world } from './harness';
 
 describe('SEC-06: name skeletons', () => {
@@ -44,5 +45,24 @@ describe('SEC-06: name skeletons', () => {
     const groups = await w.repo.skeletonClashes(10);
     expect(groups).toHaveLength(1);
     expect(groups[0].players.map((p) => p.id).sort()).toEqual([a.id, b.id].sort());
+  });
+});
+
+/** Release audit 2026-12-06 SEC-06: staff and brand words in every shipped language. */
+describe('SEC-06: reserved words per language', () => {
+  it('every language the game ships has its own reserved words', async () => {
+    const langs = languages.languages.map((l) => l.code);
+    for (const code of langs) expect(RESERVED_BY_LANGUAGE[code]?.length ?? 0, code).toBeGreaterThan(0);
+  });
+
+  it('refuses staff and brand words in scripts that had no cover', () => {
+    const reserved = [
+      'مشرف القرية', 'الدعم', 'एडमिन राज', 'मॉडरेटर', 'แอดมิน', 'ฝ่ายสนับสนุน', 'צוות תמיכה', 'Διαχειριστής', 'Υποστήριξη',
+      'মডারেটর', 'سپورٹ', 'አስተዳዳሪ', 'Modérateur', 'Officiel', 'Assistenza', 'Podpora', 'Podrška', 'Yönetici', 'Quản trị viên',
+      'Ylläpitäjä', 'Hivatalos', 'Wsparcie', 'Підтримка', 'அட்மின்', 'ಅಡ್ಮಿನ್', 'అడ్మిన్', 'Kundendienst',
+    ];
+    for (const n of reserved) expect(isReservedName(n), n).toBe(true);
+    for (const n of ['أحمد', 'राहुल', 'สมชาย', 'דוד', 'Νίκος', 'রাহুল', 'Mehmet', 'Nguyễn Văn An', 'Väinö', 'Erasmus', 'Ìyẹn kò ṣiṣẹ́'])
+      expect(isReservedName(n), n).toBe(false);
   });
 });

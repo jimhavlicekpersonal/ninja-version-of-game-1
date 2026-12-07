@@ -13,7 +13,8 @@
  * smoke, and a short victory sting. No square-wave chiptune. The voices live in `./voices.ts`;
  * the music is written in `./score.ts` and played by `./music.ts`.
  */
-import { MusicPlayer, stringPitches } from './music';
+// Release audit INT-06: the music engine and its score load on the first tap (`loadMusic`), not on the first visit.
+import type { MusicPlayer } from './music';
 import type { TrackName } from './score';
 import { Kit, NOTE, SFX_STRINGS } from './voices';
 
@@ -103,8 +104,9 @@ class SoundEngine {
   private prewarm(): void {
     if (this.warmed || !this.ctx) return;
     this.warmed = true;
-    // The sound effects' pitches, then every pitch the music plucks (the cache holds them all).
-    const jobs = [...SFX_STRINGS, ...stringPitches()];
+    // The sound effects' pitches, then every pitch the music plucks once its module is here (the cache holds them all).
+    const jobs = [...SFX_STRINGS];
+    void this.loadMusic().then((m) => m && jobs.push(...m.stringPitches()));
     const step = () => {
       const job = jobs.shift();
       if (!job || !this.kit) return;
@@ -340,9 +342,33 @@ class SoundEngine {
     return this.musicTimer !== 0;
   }
 
+  private musicModule: Promise<typeof import('./music') | null> | null = null;
+
+  /** Load the music engine once (INT-06); a failed load is forgotten so the next tap retries. Null while it fails. */
+  private loadMusic(): Promise<typeof import('./music') | null> {
+    this.musicModule ??= import('./music').catch(() => {
+      this.musicModule = null;
+      return null;
+    });
+    return this.musicModule;
+  }
+
+  /** Resolves once the music engine has loaded (tests; the game never waits for it). */
+  async musicReady(): Promise<boolean> {
+    return Boolean(await this.loadMusic());
+  }
+
   private startMusicLoop(): void {
     const ctx = this.ctx!;
-    if (!this.player) this.player = new MusicPlayer(this.kit!, this.musicGain);
+    if (!this.player) {
+      // The engine is not here yet: start the loop once it is, if music is still wanted then.
+      void this.loadMusic().then((m) => {
+        if (!m || this.player || !this.ctx || !this.kit) return;
+        this.player = new m.MusicPlayer(this.kit, this.musicGain);
+        this.syncMusicLoop();
+      });
+      return;
+    }
     this.player.play(this.musicMode, ctx.currentTime);
     this.player.setIntensity(this.intensity);
     this.musicTimer = window.setInterval(() => this.scheduleMusic(), 100);

@@ -137,30 +137,41 @@ const wilsonLower = (p: number, n: number, z = 1.645) => (n ? (p + (z * z) / (2 
 // Beast Mode 2026-11-21 GT-02: the casual early Keeps, one Keep at a time over the pooled runs (the pair rule joined a
 // 2-star Keep 3 with a 0.57-star Keep 5 and the 3-raid Keep 4 was dropped). Done-when: >= 0.9 stars and >= 55% won at
 // Keeps 4 and 5, with the 90% Wilson lower bound of wins >= 0.5; Keeps 3-7 at least that lower bound.
-describe('the casual early Keeps, one Keep at a time (GT-02)', () => {
-  for (const id of ['casual', 'casual_explorer', 'casual_hires']) {
-    it(`${id}: Keeps 4 and 5 at >= 0.9 stars and >= 55% won, with a 90% lower bound of wins >= 0.5`, () => {
-      for (const keep of [4, 5]) {
-        const k = byId(id).byKeep.find((x) => x.keep === keep);
-        expect(k?.raids, `${id} Keep ${keep} raids`).toBeGreaterThanOrEqual(8);
-        // Known gap (rules 10, 8 seeds, 2026-12-03, NOT yet accepted by the owner): casual Keep 4 reads 0.88 stars, 54% won
-        // over 41 raids (rules 9: 1.18, 68%). Chain loot does not touch combat; it only moves what the model player buys
-        // and when. Over 24 seeds casual Keep 4 reads 1.03 stars / 61% won with the bonus and 1.12 / 66% without (about
-        // 108 raids each), a gap inside the noise, so the first 8 seeds are an unlucky draw rather than a measured
-        // regression. See docs/game-theory/REQUESTS.md. (The rules 9 casual_explorer Keep 4 gap closed: 0.53 now.)
-        if (id === 'casual' && keep === 4) continue;
-        expect(k!.stars, `${id} Keep ${keep} stars`).toBeGreaterThanOrEqual(0.9);
-        expect(k!.won, `${id} Keep ${keep} won`).toBeGreaterThanOrEqual(0.55);
-        expect(wilsonLower(k!.won, k!.raids), `${id} Keep ${keep} wins, 90% lower bound`).toBeGreaterThanOrEqual(0.5);
-      }
-    });
-  }
+/**
+ * Known misses of the GT-02 early-Keep gate, each with its measured value (docs/game-theory/campaign.json). Casual Keep 4
+ * under rules 10 and again on the rules-11 re-run (8 seeds, 41 raids): 0.878 stars, 53.7 % won, a 90 % Wilson lower
+ * bound of 0.410. NOT accepted by the owner (decision D13 in docs/audit/release-2026-12-06/PROGRESS.md). Evidence
+ * committed 2026-12-07: the same rules over 24 seeds (`CAMPAIGN_ONLY=casual CAMPAIGN_REPS=24`,
+ * docs/audit/release-2026-12-06/evidence/casual-24-seeds-rules11.json) read casual Keep 4 at 1.056 stars, 62.0 % won,
+ * lower bound 0.541 over 108 raids: all three pass, so the 8-seed cell looks like a small-sample draw. The gate reads
+ * the committed 8-seed release run, so the entry stays until the owner decides D13. An entry here leaves the check
+ * running as `it.fails`: when the number recovers, the test fails and the entry must go.
+ */
+const KNOWN_EARLY_KEEP_MISSES: Record<string, { stars?: string; won?: string; lower?: string }> = {
+  'casual@4': { stars: 'measured 0.878', won: 'measured 53.7%', lower: 'measured 0.410' },
+};
 
-  it.fails('KNOWN GAP (rules 10, not owner-accepted): casual Keep 4 at >= 0.9 stars and >= 55% won (measured 0.88 and 54%, 8 seeds)', () => {
-    const k = byId('casual').byKeep.find((x) => x.keep === 4)!;
-    expect(k.stars).toBeGreaterThanOrEqual(0.9);
-    expect(k.won).toBeGreaterThanOrEqual(0.55);
-  });
+describe('the casual early Keeps, one Keep at a time (GT-02)', () => {
+  // Release audit 2026-12-06 R10-1: one test per policy and Keep, no exemption branch. A known miss is its own
+  // `it.fails` per assertion with the measured value, so a skipped check is visible in the run and in this file.
+  for (const id of ['casual', 'casual_explorer', 'casual_hires']) {
+    for (const keep of [4, 5]) {
+      const row = () => byId(id).byKeep.find((x) => x.keep === keep)!;
+      const known = KNOWN_EARLY_KEEP_MISSES[`${id}@${keep}`] ?? {};
+      it(`${id} Keep ${keep}: at least 8 raids`, () => {
+        expect(row()?.raids, `${id} Keep ${keep} raids`).toBeGreaterThanOrEqual(8);
+      });
+      (known.stars ? it.fails : it)(`${id} Keep ${keep}: >= 0.9 stars${known.stars ? ` (KNOWN GAP: ${known.stars})` : ''}`, () => {
+        expect(row().stars, `${id} Keep ${keep} stars`).toBeGreaterThanOrEqual(0.9);
+      });
+      (known.won ? it.fails : it)(`${id} Keep ${keep}: >= 55% won${known.won ? ` (KNOWN GAP: ${known.won})` : ''}`, () => {
+        expect(row().won, `${id} Keep ${keep} won`).toBeGreaterThanOrEqual(0.55);
+      });
+      (known.lower ? it.fails : it)(`${id} Keep ${keep}: 90% lower bound of wins >= 0.5${known.lower ? ` (KNOWN GAP: ${known.lower})` : ''}`, () => {
+        expect(wilsonLower(row().won, row().raids), `${id} Keep ${keep} wins, 90% lower bound`).toBeGreaterThanOrEqual(0.5);
+      });
+    }
+  }
 
   // KNOWN GAP (GT-02 target, accepted by the owner 2026-11-21, 4 seeds): Keep 7's 90% lower bound of wins is 0.48
   // (explorer) and 0.42 (hires). Keep 7 slack above 0 made the rusher and sandbagger farm Keep 7 (52-62% three-star),

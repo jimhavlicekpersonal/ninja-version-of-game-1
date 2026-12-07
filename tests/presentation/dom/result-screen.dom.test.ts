@@ -77,6 +77,34 @@ describe('the result screen (P6-07)', () => {
   });
 });
 
+describe('the wreck chain line and the verdict (release audit R10-3, R10-5)', () => {
+  const chained = (stars: number) => ({ ...res(stars), bestChain: 8 }) as BattleResult;
+
+  it('says what the chain added, with the amount, only when it added something', () => {
+    const { modal } = build({ result: chained(2), banked: { acorns: 1060 }, trophies: 5, chainGain: { acorns: 60 } });
+    const line = modal().querySelector('[data-id="chain-bonus"]');
+    expect(line).not.toBeNull();
+    expect(line!.textContent).toContain('6%');
+    expect(line!.textContent).toContain('60');
+  });
+
+  it('full storage or the carry cap left the chain nothing: only "Best chain", no loot claim', () => {
+    const { modal } = build({ result: chained(2), banked: { acorns: 1000 }, trophies: 5 });
+    expect(modal().querySelector('[data-id="chain-bonus"]')).toBeNull();
+    expect(modal().querySelector('[data-id="best-chain"]')).not.toBeNull();
+  });
+
+  it('a missed stake gets no praise line', () => {
+    const { modal } = build({ result: res(1), banked: { acorns: 300 }, bonus: { acorns: 300 }, trophies: 5, stake: 2 });
+    expect(modal().querySelector('.result-verdict')).toBeNull();
+  });
+
+  it('a won raid without a goal keeps its verdict', () => {
+    const { modal } = build({ result: res(1), banked: { acorns: 300 }, trophies: 5 });
+    expect(modal().querySelector('.result-verdict')!.textContent).toBe('In and out. Job done.');
+  });
+});
+
 describe('the post-raid review (P6-02)', () => {
   it('is offered after a raid, runs one point on demand, and shows a real battle result', async () => {
     document.body.innerHTML = '<div id="battle-hud"></div>';
@@ -110,5 +138,15 @@ describe('the post-raid review (P6-02)', () => {
     const r = run.outcome().result;
     expect(out).toContain(`${r.stars}★`);
     expect(out).toContain(String(r.destruction));
+  });
+});
+
+describe('verdictLine (R10-5)', () => {
+  it('chooses from the mode\'s own success', async () => {
+    const { verdictLine } = await import('../../../src/presentation/ui/battleHud');
+    expect(verdictLine(1, true)).toBeNull(); // a 1-star Trial short of starsToClear, or a missed stake
+    expect(verdictLine(0, true)).toBe('result.verdict0');
+    expect(verdictLine(3, false)).toBe('result.verdict3');
+    expect(verdictLine(1, false)).toBe('result.verdict1');
   });
 });

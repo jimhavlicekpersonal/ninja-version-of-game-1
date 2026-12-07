@@ -428,8 +428,17 @@ details summary { cursor: pointer; font-weight: 800; margin: 8px 0 4px; }
 .result-pct { text-align: center; font: 400 1.375rem var(--font-display); margin: 4px 0 8px !important; }
 .result-verdict { text-align: center; font-weight: 800; font-size: 1rem; margin: 0 0 10px !important; }
 .rival-taunt { display: block; margin-top: 4px; font-style: italic; font-weight: 700; }
-.rival-taunt::before { content: '\201C'; }
-.rival-taunt::after { content: '\201D'; }
+.rival-taunt::before { content: open-quote; }
+.rival-taunt::after { content: close-quote; }
+/* R10-6: each language's own quotation marks (the page's lang), English curly quotes otherwise. */
+.rival-taunt { quotes: '\201C' '\201D'; }
+html:is([lang|=ja], [lang|=zh]) .rival-taunt { quotes: '\300C' '\300D'; }
+html:is([lang|=fr], [lang|=ar], [lang|=ru], [lang|=uk], [lang|=es], [lang|=ca], [lang|=it], [lang|=pt], [lang|=el], [lang|=nb], [lang|=fa], [lang|=ur]) .rival-taunt { quotes: '\00AB' '\00BB'; }
+html:is([lang|=de], [lang|=cs], [lang|=sk], [lang|=sl], [lang|=hr], [lang|=ro], [lang|=bg], [lang|=da]) .rival-taunt { quotes: '\201E' '\201C'; }
+html:is([lang|=pl], [lang|=hu]) .rival-taunt { quotes: '\201E' '\201D'; }
+html:is([lang|=sv], [lang|=fi]) .rival-taunt { quotes: '\201D' '\201D'; }
+html:is([lang|=he]) .rival-taunt { quotes: '\201D' '\201D'; }
+html:is([lang|=ko]) .rival-taunt { quotes: '\201C' '\201D'; }
 .b-troops {
   position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(76px + var(--safe-b));
   display: flex; gap: 8px; max-width: calc(100% - 16px); overflow-x: auto; padding: 6px; pointer-events: auto; touch-action: pan-x;

@@ -33,4 +33,11 @@ describe('bundle budget', () => {
     expect(INDEX_BUDGET).toBeLessThanOrEqual(25_000);
     expect(CRITICAL_BUDGET).toBeLessThanOrEqual(740_000);
   });
+
+  it('release audit INT-06: the music engine stays off the first-visit path (only a type import in sound.ts)', () => {
+    const src = readFileSync('src/presentation/audio/sound.ts', 'utf8');
+    expect(src).not.toMatch(/^import\s+(?!type\b)[^;]*from '\.\/(music|score)'/m);
+    expect(src).toContain("import('./music')");
+    expect(CRITICAL_BUDGET).toBeLessThanOrEqual(666_000);
+  });
 });

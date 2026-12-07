@@ -10,6 +10,8 @@ export type AnalyticsEventName =
   | 'collect'
   | 'skip_used'
   | 'raid_end'
+  | 'loot_banked'
+  | 'defense_seen'
   | 'trial_end'
   | 'offer_shown'
   | 'purchase'

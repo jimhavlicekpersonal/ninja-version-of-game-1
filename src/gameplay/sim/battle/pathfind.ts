@@ -96,7 +96,7 @@ const DIRS: [number, number, number][] = [
 let searches = 0;
 
 /** Is any tile the search would accept as its goal on the map (the same test as in `findPath`)? */
-function hasGoalTile(grid: PathGrid, target: Rect, goalDist: number, ignoreHedges: boolean): boolean {
+function hasGoalTile(grid: PathGrid, target: Rect, goalDist: number, ignoreHedges: boolean, hedgeGoal = false): boolean {
   const n = grid.size;
   // A tile centre (x + 0.5) within goalDist of the rect lies in this box; the box is clamped to the map.
   const x0 = Math.max(0, Math.floor(target.x - goalDist - 1));
@@ -106,7 +106,7 @@ function hasGoalTile(grid: PathGrid, target: Rect, goalDist: number, ignoreHedge
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       const cell = grid.cells[y * n + x];
-      const standable = cell === 0 || (ignoreHedges && cell === HEDGE);
+      const standable = cell === 0 || ((ignoreHedges || hedgeGoal) && cell === HEDGE);
       if (standable && distToRect(x + 0.5, y + 0.5, target) <= goalDist) return true;
     }
   }
@@ -124,8 +124,14 @@ export function findPath(grid: PathGrid, sx: number, sy: number, target: Rect, r
   // FUZ-2 (blueprint 2026-11-27): the search can only end on a standable tile within reach of the target. When no
   // such tile exists at all (walls touching the building all round), the answer is null from every start, so it is
   // given without searching. The whole-map search used to run every tick for every warrior on that target, up to
-  // ~870x the battle's CPU. Exactly the same answer, so no battle plays differently (no SIM_RULES change).
-  if (!hasGoalTile(grid, target, goalDist, ignoreHedges)) return null;
+  // ~870x the battle's CPU (the search itself is unchanged: rules 11 played exactly the same with it).
+  // Battle rules 12 (release audit INT-04, the rule half of FUZ-2): with no standable tile in reach, a wall tile in
+  // reach is the goal, so the warrior breaks the wall touching the building instead of walking through it.
+  let hedgeGoal = false;
+  if (!hasGoalTile(grid, target, goalDist, ignoreHedges)) {
+    if (ignoreHedges || !hasGoalTile(grid, target, goalDist, false, true)) return null;
+    hedgeGoal = true;
+  }
   searches++;
   const start = Math.floor(sy) * n + Math.floor(sx);
   const total = n * n;
@@ -147,7 +153,7 @@ export function findPath(grid: PathGrid, sx: number, sy: number, target: Rect, r
     const cx = cur % n;
     const cy = (cur - cx) / n;
     const cell = grid.cells[cur];
-    const standable = cell === 0 || (ignoreHedges && cell === HEDGE);
+    const standable = cell === 0 || ((ignoreHedges || hedgeGoal) && cell === HEDGE);
     if (standable && distToRect(cx + 0.5, cy + 0.5, target) <= goalDist) {
       const path: number[] = [];
       let p = cur;

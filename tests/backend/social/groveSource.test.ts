@@ -145,3 +145,36 @@ describe('Report and block in the Alliance screen (roadmap step 15)', () => {
   });
 });
 
+
+describe('RemoteGroveSource: own message hidden by moderation (blueprint API-3, release audit INT-08)', () => {
+  it('the author sees a notice in its place; other members no longer see it', async () => {
+    const w = world();
+    const c = await game(w, false);
+    const port = new InProcessServerAdapter(w.core);
+    const conn = new Connection({ game: c, builtInUrl: 'test.server', kv: kv(), makePort: () => port, log: () => undefined, rulesAccepted: () => COMMUNITY_RULES_VERSION });
+    const src = new RemoteGroveSource(c, conn);
+    const ben = await w.player('Ben', baseAt(3));
+    const g = await ben.createGrove('Hidden Leaf');
+    await src.refresh();
+    expect((await src.join(g.id)).ok).toBe(true);
+    const old = [await w.player('Old1'), await w.player('Old2'), await w.player('Old3')];
+    for (const p of old) await p.joinGrove(g.id);
+    w.advance(25 * 3600_000);
+    expect((await src.send('my words')).ok).toBe(true);
+    await src.refresh();
+    const mine = src.snapshot().chat.find((m) => m.mine && m.text === 'my words')!;
+    expect(mine.moderated).toBeUndefined();
+    for (const p of old) await p.report({ kind: 'chat', messageId: mine.id, reason: 'spam' });
+    await src.refresh();
+    const after = src.snapshot().chat.find((m) => m.id === mine.id);
+    expect(after?.moderated).toBe(true);
+    expect((await ben.chat()).messages.some((m) => m.id === mine.id)).toBe(false);
+    // Another player's hidden message is simply gone for this player (nothing to tell them).
+    const other = await ben.postChat('their words');
+    await src.refresh();
+    expect(src.snapshot().chat.some((m) => m.id === other.id)).toBe(true);
+    for (const p of old) await p.report({ kind: 'chat', messageId: other.id, reason: 'spam' });
+    await src.refresh();
+    expect(src.snapshot().chat.some((m) => m.id === other.id)).toBe(false);
+  });
+});

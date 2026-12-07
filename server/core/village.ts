@@ -16,7 +16,7 @@ import { randomBytes } from 'node:crypto';
 import { contentHash } from '../contentHash';
 import { villageToBase } from '../../src/gameplay/sim/defense';
 import { deserialize, serialize, type SaveFile } from '../../src/gameplay/sim/save';
-import { BATTLE_COMMANDS, economyHash, PLAYER_COMMANDS } from '../../src/gameplay/sim/serverEconomy';
+import { BATTLE_COMMANDS, economyHash, PLAYER_COMMANDS, strippedCommand } from '../../src/gameplay/sim/serverEconomy';
 import type { Resources, VillageState } from '../../src/gameplay/sim/types';
 import { applyCommand, createNewVillage, type Command } from '../../src/gameplay/sim/village';
 import type { CommandBatch, CommandBatchResponse, CommandOutcome, LedgerResponse, VillageResponse } from '../../src/backend/net/protocol';
@@ -244,7 +244,8 @@ export async function applyCommands(ctx: ServerContext, me: Player, body: Partia
         }
         decided.set(c.seq, error);
       }
-      let command = error ? c.command as Command : await realTicketsOnly(repo, c.command as Command);
+      // RT-2 (release audit 2026-12-06): an accepted command is replayed and logged with only its type's fields.
+      let command = error ? c.command as Command : await realTicketsOnly(repo, strippedCommand(c.command as Command));
       // XPL-06 (P1-16): the server draws the chest entropy; the log keeps the command as it was replayed.
       if (!error && command.type === 'openDailyChest') command = { ...command, entropy: randomBytes(4).readUInt32LE(0) };
       replayed.set(c.seq, command);
@@ -340,7 +341,12 @@ export async function applyCommands(ctx: ServerContext, me: Player, body: Partia
         // Type and reason only: a refused command's body is never stored (it can be anything up to the body limit).
         const shortType = type.slice(0, MAX_LOGGED_TYPE);
         log.push({ playerId: me.id, seq, at: o.when, clientAt: Number(c.t), type: shortType, command: { type: shortType }, ok: false, error: o.error });
-      } else log.push({ playerId: me.id, seq, at: o.when, clientAt: Number(c.t), type, command: replayed.get(o.seq) ?? c.command, ok: true, error: null });
+      } else {
+        const command = replayed.get(o.seq) ?? c.command;
+        // RT-2: what the command log grows by (an alert can watch it; junk fields no longer reach it).
+        ctx.metrics.count('tk_command_log_bytes_total', { type: type.slice(0, MAX_LOGGED_TYPE) }, commandBytes(command));
+        log.push({ playerId: me.id, seq, at: o.when, clientAt: Number(c.t), type, command, ok: true, error: null });
+      }
     }
     const { stateHash, at } = out;
     if (results.length) {

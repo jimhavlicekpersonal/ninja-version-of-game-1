@@ -18,6 +18,7 @@ import { engine as v7 } from './v7/engine';
 import { engine as v8 } from './v8/engine';
 import { engine as v9 } from './v9/engine';
 import { engine as v10 } from './v10/engine';
+import { engine as v11 } from './v11/engine';
 // rules-snapshot: imports (keep this marker)
 
 export const ARCHIVED_ENGINES: (() => RulesEngine)[] = [
@@ -29,5 +30,6 @@ export const ARCHIVED_ENGINES: (() => RulesEngine)[] = [
   v8,
   v9,
   v10,
+  v11,
   // rules-snapshot: engines (keep this marker)
 ];

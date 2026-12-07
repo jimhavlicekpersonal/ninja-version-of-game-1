@@ -1655,7 +1655,9 @@ export function trainQuoteOn(s: VillageState, troop: string, now: number, data: 
   const cap = housingCapacity(s, data);
   // The camps hold one army; the queue may train the next one ahead.
   if (armyHousing(s.army, data) + queueHousing(s.training, data) + def.housing > trainingQueueLimit(s, data)) {
-    return { ...fail('ARMY_FULL', cap ? 'Your Squad Courtyards and the next-army queue are full.' : 'Build a Squad Courtyard to house warriors.'), quote };
+    // Blueprint RUN-2: a Courtyard still under construction is not "build one" (the tutorial's train step said both).
+    const building = !cap && s.buildings.some((b) => b.level < 1 && (levelDef(data, b.type, 1)?.housing ?? 0) > 0);
+    return { ...fail('ARMY_FULL', cap ? 'Your Squad Courtyards and the next-army queue are full.' : building ? 'Your Squad Courtyard is still being built.' : 'Build a Squad Courtyard to house warriors.'), quote };
   }
   if (!canAfford(s.resources, cost)) return { ...fail('NOT_ENOUGH_RESOURCES', `Not enough resources (needs ${costText(cost, data)}).`, { cost, missing: missingFor(s.resources, cost) }), quote };
   return { ok: true, quote };
@@ -2211,8 +2213,9 @@ function battleEnd(s: VillageState, rec0: Omit<BattleRecord, 'result' | 'id' | '
   const contract = contractFor(battleBegan(rec, now, data) ?? now, data); // review L3: bounded like any record time
   const roles = trainableRoles(s, data);
   const carry = raidCarry(result, rec.setup, stake, data, roles, contract);
+  const carryWithoutChain = raidCarry({ ...result, bestChain: undefined }, rec.setup, stake, data, roles, contract);
   const metContract = contractMultiplier(contract, result, rec.setup, stake, data, roles) > 1 ? contract!.id : undefined;
-  const { banked, overflow, bonus, eventBonus } = bankRaidLoot(s, result, now, data, carry);
+  const { banked, overflow, bonus, eventBonus, chainGain } = bankRaidLoot(s, result, now, data, carry, carryWithoutChain);
   const masteryXp = sumXp(awardMastery(s, result, rec.setup, data));
   const opp = rec.setup.base.trophies ?? s.trophies;
   const trophies = result.stars >= 1 ? winTrophies(s.trophies, opp, data) : -lossTrophies(s.trophies, opp, data);
@@ -2229,6 +2232,8 @@ function battleEnd(s: VillageState, rec0: Omit<BattleRecord, 'result' | 'id' | '
   if (hasAny(overflow)) record.overflow = overflow;
   if (hasAny(bonus)) record.leagueBonus = bonus;
   if (hasAny(eventBonus)) record.eventBonus = eventBonus;
+  delete record.chainGain;
+  if (hasAny(chainGain)) record.chainGain = chainGain;
   s.battleLog.push(record);
   trimLog(s.battleLog, data.battle.maxReplays);
   return { ok: true, state: s, events: [{ kind: 'raid_end', record }] };
@@ -2254,8 +2259,19 @@ export function foughtWithWarriors(result: Pick<BattleResult, 'used'>, setup: Pi
  * Bank a won attack's loot plus the league and event bonuses. `carry` (sim/carry.ts) is the share of the battle's
  * loot the attacker carries home. Returns banked, overflow and the bonuses. Mutates.
  */
-function bankRaidLoot(s: VillageState, result: BattleResult, at: number, data: GameData, carry = 1): { banked: Cost; overflow: Cost; bonus: Cost; eventBonus: Cost } {
+function bankRaidLoot(s: VillageState, result: BattleResult, at: number, data: GameData, carry = 1, carryWithoutChain = carry): { banked: Cost; overflow: Cost; bonus: Cost; eventBonus: Cost; chainGain: Cost } {
   const cap = capacity(s, data);
+  // Release audit R10-3: what the chain really added is what this raid banks minus what it would have banked without
+  // the chain, from the same storage, after the same caps (the carry cap can take all of it, and so can full storage).
+  const without = carryWithoutChain !== carry ? bankInto({ ...s.resources }, cap, s, result, at, data, carryWithoutChain).banked : null;
+  const out = bankInto(s.resources, cap, s, result, at, data, carry);
+  const chainGain: Cost = {};
+  if (without) for (const [k, v] of Object.entries(out.banked) as [ResourceKind, number][]) if (v - (without[k] ?? 0) > 0) chainGain[k] = v - (without[k] ?? 0);
+  return { ...out, chainGain };
+}
+
+/** The banking of `bankRaidLoot` into `res` (mutated); `s` is read for honor, the Keep and nothing else. */
+function bankInto(res: VillageState['resources'], cap: VillageState['resources'], s: VillageState, result: BattleResult, at: number, data: GameData, carry: number): { banked: Cost; overflow: Cost; bonus: Cost; eventBonus: Cost } {
   // Rules 10 (lab): `raids.attackCarryByStars` — the same rule as on defence: you carry home a share of what you
   // broke open, by the stars you won.
   const byStars = data.raids.attackCarryByStars;
@@ -2264,13 +2280,13 @@ function bankRaidLoot(s: VillageState, result: BattleResult, at: number, data: G
   const capped = cappedCarry(carry, result.stars >= 1 ? eventEffect(at, data).raidLootBonus : 0, data);
   carry = capped.carry;
   const loot = carriedLoot(result.loot, carry);
-  const fromBattle = addCapped(s.resources, loot, cap);
+  const fromBattle = addCapped(res, loot, cap);
   const bonusWanted = leagueWinBonus(s.trophies, result.stars, hallLevel(s, data), data);
-  const bonus = positive(addCapped(s.resources, bonusWanted, cap));
+  const bonus = positive(addCapped(res, bonusWanted, cap));
   const lootBonus = capped.eventBonus;
   const eventWanted: Cost = {};
   if (lootBonus > 0) for (const [k, v] of Object.entries(loot) as [ResourceKind, number][]) if (v > 0) eventWanted[k] = Math.floor(v * lootBonus);
-  const eventBonus = positive(addCapped(s.resources, eventWanted, cap));
+  const eventBonus = positive(addCapped(res, eventWanted, cap));
   const banked = positive(sumCost(fromBattle, bonus, eventBonus));
   return { banked, overflow: shortfall(sumCost(loot, bonusWanted, eventWanted), banked), bonus, eventBonus };
 }
@@ -2299,9 +2315,10 @@ function settleOnlineAttack(s: VillageState, cmd: Extract<Command, { type: 'sett
   const contract = Number.isFinite(cmd.contractAt) ? contractFor(cmd.contractAt!, data) : null;
   const roles = trainableRoles(s, data);
   const carry = raidCarry(result, rec.setup, stake, data, roles, contract);
+  const carryWithoutChain = raidCarry({ ...result, bestChain: undefined }, rec.setup, stake, data, roles, contract);
   if (contractMultiplier(contract, result, rec.setup, stake, data, roles) > 1) rec.contract = contract!.id;
   else delete rec.contract;
-  const { banked, overflow, bonus, eventBonus } = bankRaidLoot(s, result, Math.min(rec.at, now), data, carry);
+  const { banked, overflow, bonus, eventBonus, chainGain } = bankRaidLoot(s, result, Math.min(rec.at, now), data, carry, carryWithoutChain);
   const masteryXp = sumXp(awardMastery(s, result, rec.setup, data));
   if (masteryXp) rec.masteryXp = masteryXp;
   rec.result = { ...result, loot: { ...result.loot } };
@@ -2312,6 +2329,8 @@ function settleOnlineAttack(s: VillageState, cmd: Extract<Command, { type: 'sett
   if (hasAny(overflow)) rec.overflow = overflow;
   if (hasAny(bonus)) rec.leagueBonus = bonus;
   if (hasAny(eventBonus)) rec.eventBonus = eventBonus;
+  delete rec.chainGain;
+  if (hasAny(chainGain)) rec.chainGain = chainGain;
   rec.trophies = cmd.trophies ?? 0;
   rec.settlement = 'confirmed';
   if (cmd.playerTrophies !== undefined) s.trophies = Math.max(0, cmd.playerTrophies);

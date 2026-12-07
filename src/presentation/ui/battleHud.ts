@@ -60,7 +60,7 @@ interface BattleHudDeps {
   onAttack(): boolean | Promise<boolean>;
   /** Called once when a live battle ends; returns the loot actually banked. */
   /** `banked` is what reached storage (bonuses included); `overflow` is what was won but did not fit. */
-  onFinished(): { result: BattleResult; banked: Cost; trophies: number; bonus?: Cost; eventBonus?: Cost; overflow?: Cost; note?: string; pending?: boolean; stake?: number; /** The diversity share the raid carried (sim/carry.ts; absent = 1). */ diversity?: number; /** P5-03: the daily contract it met (its name). */ contract?: string; /** P6-07: what the battle moved. */ progress?: ProgressLine[]; /** Rules 10: the extra share the raid's wreck chain carried (absent: none, or the carry cap took it). */ chainBonus?: number } | null;
+  onFinished(): { result: BattleResult; banked: Cost; trophies: number; bonus?: Cost; eventBonus?: Cost; overflow?: Cost; note?: string; pending?: boolean; stake?: number; /** The diversity share the raid carried (sim/carry.ts; absent = 1). */ diversity?: number; /** P5-03: the daily contract it met (its name). */ contract?: string; /** P6-07: what the battle moved. */ progress?: ProgressLine[]; /** Release audit R10-3: what the raid's wreck chain really added to storage (absent: nothing). */ chainGain?: Cost } | null;
   /** A raid that may declare a stake (sim/carry.ts): offline, or on a server with the `stakes` feature. */
   stakes?: boolean;
   /** Beast Mode GT-10: the attacker's Keep (stakes open from `raids.stakes.minKeep`). */
@@ -799,7 +799,7 @@ export class BattleHud {
       this.finished = true;
       if (this.s.mode === 'live') {
         const out = this.deps.onFinished();
-        if (out) this.showResults(out.result, out.banked, out.trophies, out.bonus, out.eventBonus, out.note, out.overflow, out.pending, out.stake, out.diversity, out.contract, out.progress, out.chainBonus);
+        if (out) this.showResults(out.result, out.banked, out.trophies, out.bonus, out.eventBonus, out.note, out.overflow, out.pending, out.stake, out.diversity, out.contract, out.progress, out.chainGain);
       } else {
         this.toast(i18nText("ui.replay_finished_c807fbe581"));
       }
@@ -842,10 +842,12 @@ export class BattleHud {
     );
   }
 
-  private showResults(r: BattleResult, banked: Cost, trophies: number, bonus?: Cost, eventBonus?: Cost, note?: string, overflow?: Cost, pending = false, stake?: number, diversity?: number, contract?: string, progress: ProgressLine[] = [], chainBonus?: number): void {
+  private showResults(r: BattleResult, banked: Cost, trophies: number, bonus?: Cost, eventBonus?: Cost, note?: string, overflow?: Cost, pending = false, stake?: number, diversity?: number, contract?: string, progress: ProgressLine[] = [], chainGain?: Cost): void {
     // P6-07: a missed stake brings home only the league bonus; the line says that, never "Loot".
     const stakeMissed = stake !== undefined && !pending && r.stars < stake;
     const carried = Object.values(banked).some((v) => (v ?? 0) > 0);
+    // Release audit R10-5: the mode's own goal decides the verdict, not raw stars (a 1-star Trial is "Not cleared").
+    const missedGoal = stakeMissed || (!!this.deps.trial && r.stars < this.deps.trial.starsToClear);
     // Result feel (re-audit design item 11): stars slam in one by one with a sound and haptic each, a banner for a
     // flawless raid, and the loot counts up. Reduced motion shows the end state at once.
     celebrate(r.stars > 0 ? 'victory' : 'defeat');
@@ -866,7 +868,7 @@ export class BattleHud {
       r.destruction >= 100 ? h('div', { class: 'result-banner', role: 'status' }, h('b', {}, '100%'), h('span', {}, i18nText("ui.every_building_down_10af907f34"))) : null,
       starsRow,
       h('p', { class: 'result-pct' }, i18nText("ui.destroyed_788f690ec9", { arg1: r.destruction })),
-      h('p', { class: 'result-verdict' }, t(`result.verdict${Math.max(0, Math.min(3, r.stars))}`)),
+      verdictLine(r.stars, missedGoal) ? h('p', { class: 'result-verdict' }, t(verdictLine(r.stars, missedGoal)!)) : null,
       note ? h('p', { class: 'note' }, i18nMessage(note)) : null,
       this.deps.grove
         ? h('p', { class: 'muted' }, i18nText("ui.your_stars_count_toward_the_alliance_w_5c35bacca4"))
@@ -880,10 +882,11 @@ export class BattleHud {
       this.deps.grove || this.deps.trial || this.deps.practice || this.deps.special || pending ? '' : h('p', {}, i18nLabel('Honor: '), h('span', { class: `chip ${trophies >= 0 ? 'good' : 'short'}` }, icon(icons.leaf), `${trophies >= 0 ? '+' : ''}${trophies}`)),
       ...this.carryNotes(r, stake, pending, diversity, carried),
       contract ? h('p', { class: 'note good' }, t('contract.met', { name: contract })) : null,
-      // Rules 10: the longest wreck chain, and what it carried only when it really did (a settled raid that banked loot).
+      // Rules 10: the longest wreck chain, and what it carried only when it really added something (release audit R10-3:
+      // the amount banked with the chain minus without it, after the carry cap and storage; the share is of that amount).
       (r.bestChain ?? 0) >= 2
-        ? chainBonus && chainBonus > 0 && carried && !pending && !stakeMissed
-          ? h('p', { class: 'note good', 'data-id': 'chain-bonus' }, t('result.chainBonus', { n: formatNumber(r.bestChain!), pct: fmtPercent(chainBonus * 100) }))
+        ? chainShare(chainGain, banked) > 0 && carried && !pending && !stakeMissed
+          ? h('p', { class: 'note good', 'data-id': 'chain-bonus' }, t('result.chainBonus', { n: formatNumber(r.bestChain!), pct: fmtPercent(chainShare(chainGain, banked) * 100) }), lootChips(chainGain!))
           : h('p', { class: 'muted small', 'data-id': 'best-chain' }, t('result.bestChain', { n: formatNumber(r.bestChain!) }))
         : null,
       bonus && Object.keys(bonus).length && !stakeMissed ? h('p', { class: 'muted small' }, i18nText("ui.includes_your_league_bonus_b40d9ae1a0"), lootChips(bonus)) : null,
@@ -1148,4 +1151,23 @@ export function clampOnScreen(el: HTMLElement, vw: number, vh: number, margin = 
   const dy = r.top < margin ? margin - r.top : r.bottom > vh - margin ? vh - margin - r.bottom : 0;
   if (dx) el.style.left = `${Math.round(parseFloat(el.style.left) + dx)}px`;
   if (dy) el.style.top = `${Math.round(parseFloat(el.style.top) + dy)}px`;
+}
+
+/**
+ * Release audit R10-3: the share more that a wreck chain really carried, from amounts: what it added over what the raid
+ * banked without it. 0 when it added nothing (the carry cap or full storage took it).
+ */
+export function chainShare(gain: Cost | undefined, banked: Cost): number {
+  const added = Object.values(gain ?? {}).reduce((a, v) => a + Math.max(0, v ?? 0), 0);
+  const total = Object.values(banked).reduce((a, v) => a + Math.max(0, v ?? 0), 0);
+  return added > 0 && total > added ? added / (total - added) : 0;
+}
+
+/**
+ * Release audit R10-5: the verdict key for a result, or null. A raid that missed its own goal (a Trial short of
+ * `starsToClear`, a missed stake) gets no praise: with no stars it is told that they held, with some it gets no line.
+ */
+export function verdictLine(stars: number, missedGoal: boolean): string | null {
+  if (missedGoal) return stars <= 0 ? 'result.verdict0' : null;
+  return `result.verdict${Math.max(0, Math.min(3, stars))}`;
 }

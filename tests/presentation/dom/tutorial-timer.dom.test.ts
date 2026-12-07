@@ -82,3 +82,28 @@ describe('Skip tutorial asks once however fast it is tapped (RUN-4)', () => {
     expect(pending).toHaveLength(2);
   });
 });
+
+describe('step 6 says when the Courtyard is ready (RUN-2, release audit INT-08)', () => {
+  it('while the first Courtyard is being built the bubble gives the time left; once built, the usual line', async () => {
+    const { controller, analytics } = await buildHud();
+    const now = controller.now();
+    const s = structuredClone(controller.state);
+    s.buildings = s.buildings.filter((b) => b.type !== 'army_camp');
+    s.buildings.push({ id: 'cy', type: 'army_camp', level: 0, x: 30, y: 30, upgrade: { toLevel: 1, startedAt: now, endsAt: now + 5 * 60_000, cost: {} }, collector: null } as never);
+    s.tutorial = { ...s.tutorial, step: 5, done: false };
+    await controller.replace(s);
+    tut = new Tutorial(controller, analytics, document.body);
+    tut.start();
+    (tut as unknown as { tick(): void }).tick();
+    const bubble = () => (document.querySelector('.tut-bubble') as HTMLElement).textContent ?? '';
+    expect(bubble()).toContain('Your Squad Courtyard is still being built');
+    expect(bubble()).toMatch(/5m|4m/);
+    const built = structuredClone(controller.state);
+    built.buildings.find((b) => b.id === 'cy')!.level = 1;
+    built.buildings.find((b) => b.id === 'cy')!.upgrade = null;
+    await controller.replace(built);
+    (tut as unknown as { tick(): void }).tick();
+    expect(bubble()).not.toContain('still being built');
+    expect(bubble()).toContain('Open the Army panel and train some Shinobi');
+  });
+});

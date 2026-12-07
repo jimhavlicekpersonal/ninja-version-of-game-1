@@ -170,6 +170,7 @@ export class GameController {
     }
     const { state: caughtUp, summary } = computeOfflineProgress(state, now, deps.data, { botRaids: deps.botRaids });
     const controller = new GameController(session, GameController.marked(caughtUp, deps));
+    for (const raid of summary.raids) controller.logDefense(raid);
     await controller.save();
     if (loadError) {
       return { controller, offline: null, isNew: false, loadError, restoredFrom: restoredFrom ?? 0, ...(overwrite ? {} : { kept: false }) };
@@ -196,6 +197,7 @@ export class GameController {
     if (!result.ok) return result;
     const scrollBefore = this.state.pass.lastSeason;
     this.state = result.state;
+    if (cmd.type === 'applyDefense') this.logDefense(cmd.record, cmd.lost);
     this.tellScrollEnd(scrollBefore);
     for (const e of result.events) {
       if (e.kind === 'upgrade_start') {
@@ -220,6 +222,10 @@ export class GameController {
       } else if (e.kind === 'raid_end') {
         const r = e.record.result;
         this.deps.analytics.log('raid_end', { kind: e.record.kind, stars: r.stars, destruction: r.destruction, loot: r.loot, used: r.used, ticks: r.ticks, endReason: r.endReason, keep: hallLevel(this.state, this.deps.data) });
+        // GT-11 step 4: what the raid really banked (a pending online raid logs it when the server settles it).
+        if (e.record.kind === 'attack' && e.record.settlement !== 'pending') this.deps.analytics.log('loot_banked', { keep: hallLevel(this.state, this.deps.data), loot: roundedLoot(e.record.banked ?? r.loot) });
+      } else if (e.kind === 'raid_settled' && e.outcome === 'confirmed' && e.record.kind === 'attack') {
+        this.deps.analytics.log('loot_banked', { keep: hallLevel(this.state, this.deps.data), loot: roundedLoot(e.record.banked ?? e.record.result.loot) });
       } else if (e.kind === 'trial_end') {
         // Beast Mode OPS-06: Shadow Trials left no trace in the statistics.
         const r = e.record.result;
@@ -770,9 +776,19 @@ export class GameController {
     return () => this.listeners.delete(fn);
   }
 
+  /** GT-11 step 4: one `defense_seen` per raid against the village the game shows (numbers only, rounded to 100). */
+  logDefense(record: BattleRecord, taken: Cost = record.result.loot): void {
+    this.deps.analytics.log('defense_seen', { keep: hallLevel(this.state, this.deps.data), stars: record.result.stars, taken: roundedLoot(taken), simulated: Boolean(record.simulated) });
+  }
+
   private emit(finished: FinishedUpgrade[]): void {
     for (const fn of this.listeners) fn(finished);
   }
+}
+
+/** Coins + Provisions rounded to the nearest 100 (statistics never carry exact amounts; GT-11 step 4). */
+function roundedLoot(c: Cost): number {
+  return Math.round(((c.acorns ?? 0) + (c.dew ?? 0)) / 100) * 100;
 }
 
 /** A random 32-bit number from the platform's secure generator (Math.random where there is none). */

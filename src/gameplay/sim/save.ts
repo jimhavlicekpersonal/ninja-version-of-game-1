@@ -53,6 +53,8 @@ export function migrate(raw: unknown, data?: GD): SaveFile {
   const file = raw as Partial<SaveFile>;
   if (typeof file.version !== 'number') throw new Error('Save data has no version');
   if (file.version > SAVE_VERSION) throw new NewerSaveError();
+  // RT-4 (release audit 2026-12-06): a version is a whole number from 1 (`-1` and `0.5` used to be read as very old).
+  if (!Number.isInteger(file.version) || file.version < 1) throw new Error('Save data is damaged: bad version');
   const out = structuredClone(file) as SaveFile;
   const v = out.village as unknown as Record<string, unknown>;
   if (out.version < 2 && v && typeof v === 'object') {
@@ -323,8 +325,18 @@ function repairFields(v: Record<string, unknown> | undefined, data: GameData): v
       if (!Number.isFinite(res[k])) {
         res[k] = 0;
         fixed.push(`resource ${k}`);
+      } else if (Math.abs(res[k] as number) > LOAD_AMOUNT_MAX) {
+        // RT-4 (release audit 2026-12-06): an amount no storage, debt or purchase can reach (an edited save) is
+        // brought to the bound, keeping its sign: a debt stays a debt.
+        res[k] = (res[k] as number) > 0 ? LOAD_AMOUNT_MAX : -LOAD_AMOUNT_MAX;
+        fixed.push(`resource ${k} out of range`);
       }
     }
+  }
+  // RT-4: honor beyond any league's reach is brought to the same kind of bound.
+  if (typeof v.trophies === 'number' && Number.isFinite(v.trophies) && Math.abs(v.trophies) > LOAD_HONOR_MAX) {
+    v.trophies = v.trophies > 0 ? LOAD_HONOR_MAX : 0;
+    fixed.push('honor out of range');
   }
   if (Array.isArray(v.buildings)) {
     const kept = (v.buildings as { type?: string; level?: number; upgrade?: { toLevel?: number } }[]).filter((b) => {
@@ -430,6 +442,15 @@ const OVERLAPS_REPORTED = 20;
 
 /** The highest best Trial tier a save may hold (TIME-2). */
 const TRIALS_BEST_MAX = 100_000;
+/**
+ * RT-4 (release audit 2026-12-06): bounds an edited device save cannot pass. Far above anything play reaches (the
+ * largest storage in the data is a few million; honor tops out in the thousands; a training queue holds at most the
+ * camps plus the next army, a few hundred warriors), far below where arithmetic loses whole numbers or a loop over the
+ * queue (quadratic per command) hangs the tab. `tests/gameplay/sim/save-hostile.test.ts` holds the margins to the data.
+ */
+export const LOAD_AMOUNT_MAX = 1e12;
+export const LOAD_HONOR_MAX = 1e7;
+export const TRAINING_QUEUE_MAX = 2_000;
 
 export function validateVillage(v: VillageState, data: GameData): string[] {
   const problems: string[] = [];
@@ -481,7 +502,8 @@ export function validateVillage(v: VillageState, data: GameData): string[] {
   if (!v.army || typeof v.army !== 'object') problems.push('army missing');
   else for (const [t, n] of Object.entries(v.army)) if (!isTroopId(data, t) || !Number.isInteger(n) || n < 0) problems.push(`bad army entry ${t}`);
   if (!Array.isArray(v.training)) problems.push('training missing');
-  else for (const q of v.training) if (!isTroopId(data, q.troop) || !(q.endsAt >= q.startedAt)) problems.push('bad training item');
+  else if (v.training.length > TRAINING_QUEUE_MAX) problems.push('training queue too long'); // RT-4
+  else for (const q of v.training) if (!q || typeof q !== 'object' || !isTroopId(data, q.troop) || !(q.endsAt >= q.startedAt)) problems.push('bad training item');
   if (!Array.isArray(v.battleLog)) problems.push('battle log missing');
   if (!Number.isFinite(v.seed) || !Number.isFinite(v.nextSeed)) problems.push('bad seed');
   if (!Number.isFinite(v.trophies) || v.trophies < 0) problems.push('bad trophies');
@@ -566,8 +588,16 @@ function shapeProblems(v: VillageState): string[] {
 }
 
 export function deserialize(raw: unknown, data: GameData): VillageState {
-  const file = migrate(raw, data);
-  const problems = validateVillage(file.village, data);
+  let file: SaveFile;
+  let problems: string[];
+  try {
+    file = migrate(raw, data);
+    problems = validateVillage(file.village, data);
+  } catch (e) {
+    // RT-4: any shape the steps above cannot read is a damaged save (kept and offered back), never a raw TypeError.
+    if (e instanceof NewerSaveError || (e instanceof Error && e.message.startsWith('Save data'))) throw e;
+    throw new Error(`Save data is damaged: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300), { cause: e });
+  }
   if (problems.length) throw new Error(`Save data is damaged: ${problems.slice(0, 3).join('; ')}`);
   return structuredClone(file.village);
 }
