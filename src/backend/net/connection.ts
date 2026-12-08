@@ -301,10 +301,21 @@ export class Connection {
     // store (and keep a held receipt over the under-18 cap unfinished), so nothing is trusted: the receipt waits.
     const features = this.server?.features ?? this.lastHelloFeatures();
     if (features && !features.includes(`purchases-${store}`) && !this.serverVillage) return null;
-    const ready = async () => {
+    const ready = async (buying = false) => {
       const now = this.server?.features ?? this.lastHelloFeatures();
       if (now && !now.includes(`purchases-${store}`)) throw new ServerError(403, 'purchase_refused', 'Purchases are not set up on this server yet. Nothing was charged.');
-      if (!this.port || !this.online) throw new ServerError(0, 'network', 'Connect to the internet to buy.');
+      // Money audit M-28 (C-11): a purchase the player just started tries to get online first: a consent put off
+      // (the terms of service, the age) is asked again right here, and an outage gets one more try. Delivering a
+      // paid receipt (`redeem`) never asks: it waits for the next connection instead.
+      if (buying && this.port && !this.online && (this.status === 'offline' || this.status === 'connecting')) {
+        if (this.status === 'offline') {
+          this.termsDeclined = false;
+          this.ageDeclined = false;
+        }
+        await this.sync().catch(() => undefined);
+      }
+      // Retryable on purpose: a paid receipt is kept and delivered later, never treated as refused.
+      if (!this.port || !this.online) throw new ServerError(0, 'network', this.whyCannotBuy());
       // The server reads the age group from a village it keeps: send what is queued first.
       await this.village?.flush().catch(() => undefined);
       return this.port;
@@ -312,7 +323,7 @@ export class Connection {
     return {
       intent: async (s, productId, under18) => {
         const install = this.installId;
-        return (await ready()).purchaseIntent({ store: s, productId, under18, ...(this.village?.device ? { device: this.village.device } : {}), ...(install ? { install } : {}) });
+        return (await ready(true)).purchaseIntent({ store: s, productId, under18, ...(this.village?.device ? { device: this.village.device } : {}), ...(install ? { install } : {}) });
       },
       redeem: async (r) => (await ready()).redeem({ store: r.store, storeProductId: r.storeProductId, receipt: r.receipt }),
       history: async () => (this.checksNow(store) && this.port && this.online ? (await this.port.purchaseHistory()).purchases : []),
@@ -320,6 +331,14 @@ export class Connection {
         if (this.checksNow(store) && this.port && this.online) await this.port.releaseIntent({ accountToken, outcome });
       },
     };
+  }
+
+  /** Money audit M-28 (C-11): why a purchase cannot reach the server now, and what the player can do. */
+  private whyCannotBuy(): string {
+    // The reason the connection already gives (an update needed, a suspension, the terms or the age not given yet,
+    // under 13 on this server, the network error), each with what to do; already in every language.
+    if (this.status !== 'off' && this.status !== 'connecting' && this.lastError) return this.lastError;
+    return 'Connect to the internet to buy.';
   }
 
   /** The server checks receipts from `store`, by the hello of this start (false before it). */
