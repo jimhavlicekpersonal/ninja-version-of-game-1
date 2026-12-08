@@ -1,0 +1,20 @@
+// adult flow on a given query; args: query outPrefix
+const { chromium, devices } = require('playwright');
+(async()=>{
+const [query,out]=process.argv.slice(2);
+const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const p = await ctx.newPage();
+const logs=[]; p.on('pageerror',e=>logs.push('PAGEERR '+e.message.slice(0,300)));
+await p.goto('http://localhost:4173/'+query); await p.waitForTimeout(6000);
+const dump=async(n)=>{ const t=await p.evaluate(()=>{const vis=e=>e.offsetParent!==null; return {text:document.body.innerText.replace(/\n+/g,' | ').replace(/(\| \d{4} ){5,}/g,'|years|').slice(0,2200), btns:[...document.querySelectorAll('button,[role=button],a')].filter(vis).map(b=>(b.innerText||b.getAttribute('aria-label')||b.id||'?').replace(/\s+/g,' ').slice(0,50))};}); console.log('--',n,'\nTEXT:',t.text,'\nBTNS:',JSON.stringify(t.btns)); await p.screenshot({path:`${out}_${n}.png`}); };
+const click=async(v,which='first')=>{ try{ const l=p.locator('button:visible,[role=button]:visible,a:visible').filter({hasText:v}); await (which==='last'?l.last():l.first()).click({timeout:4000}); await p.waitForTimeout(1000);}catch(e){console.log('FAIL',v,e.message.split('\n')[0]);} };
+await click('Skip tutorial'); await p.touchscreen.tap(319,490); await p.waitForTimeout(1200);
+await dump('age');
+await p.selectOption('select:visible','1990').catch(e=>console.log('sel fail',e.message.split('\n')[0]));
+await click('Continue'); await dump('afterage');
+await click('Not now'); await p.waitForTimeout(500);
+await p.locator('[aria-label="Store"]:visible, button:visible:has-text("Store")').first().click({timeout:4000}).catch(e=>console.log('store fail',e.message.split('\n')[0])); await p.waitForTimeout(1200);
+await dump('store');
+global.__p=p;
+for (const tab of ['Offers','Jade','Pass','Looks','Stipend']) { const l=p.locator('button:visible,[role=tab]:visible').filter({hasText:tab}); if(await l.count()){ await l.first().click().catch(()=>{}); await p.waitForTimeout(800); await dump('tab_'+tab);} }
+console.log(logs.join('\n')); await b.close();
+})();
