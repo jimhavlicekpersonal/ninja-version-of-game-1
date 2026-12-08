@@ -85,3 +85,7 @@ An account deletion rolled back (`tk_account_deletions_total{result="error"}`). 
 ## accountdeletionslow
 
 Account deletions are getting slow (p95 of `tk_account_deletion_ms` above 2.5 s for an hour; each statement has 30 s before the statement timeout). Check that retention runs (finished wars, pairings and their rows are pruned, blueprint DB-9), that migration 0050's indexes are valid (`select indexrelid::regclass from pg_index where not indisvalid`), and EXPLAIN the `deletePlayer` statements.
+
+## moderationbacklog
+
+Player reports are piling up (more than 300 open) or one has waited over 48 hours (`tk_reports_open`, `tk_reports_oldest_open_seconds`, read once a minute). Open `GET /admin/v1/reports` (the first 200, reports with several established reporters first). A wave from one reporter (report spam) can be closed at once with `POST /admin/v1/reports/bulk` `{ "reporterId": "…", "action": "dismiss", "note": "…" }`; a list of reports with `{ "ids": [...] }` (at most 100 per call). Every report still gets its own outcome notice, and the bulk action is in the staff log (`bulk-reports`). Dismissed reports also stop counting toward auto-hiding for that reporter (API-3). If the backlog is real volume, more moderators are an owner decision.

@@ -328,6 +328,15 @@ describe('server HTTP adapter', () => {
       expect(muted.status).toBe(403);
       expect(muted.body).toMatchObject({ error: 'muted' });
       expect(muted.body.message).toMatch(/1 more hour/);
+      // Blueprint API-6: the bulk route (staff only; the static path is not taken as a report id).
+      const benId = (await s.call('GET', Routes.me, b.token)).body.id;
+      await s.call('POST', Routes.reports, a.token, { kind: 'player', playerId: benId, reason: 'spam' });
+      expect((await s.call('POST', '/admin/v1/reports/bulk', b.token, { reporterId: annId, action: 'dismiss' })).status).toBe(401);
+      expect((await s.call('POST', '/admin/v1/reports/bulk', ADMIN, { ids: 'x', action: 'dismiss' })).status).toBe(400);
+      const bulk = await s.call('POST', '/admin/v1/reports/bulk', ADMIN, { reporterId: annId, action: 'dismiss', note: 'spam wave' });
+      expect(bulk.status).toBe(200);
+      expect(bulk.body).toMatchObject({ resolved: [expect.any(String)], skipped: [] });
+      expect((await s.call('GET', '/admin/v1/reports', ADMIN)).body.reports).toEqual([]);
     });
 
     it('limits how many reports and blocks one player sends', async () => {

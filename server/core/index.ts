@@ -193,6 +193,8 @@ export function createCore(ctx: ServerContext) {
       resolveDeletion: account.resolveDeletion.bind(null, ctx),
       reportQueue: moderation.reportQueue.bind(null, ctx),
       resolveReport: moderation.resolveReport.bind(null, ctx),
+      bulkResolveReports: moderation.bulkResolveReports.bind(null, ctx),
+      reportBacklog: () => ctx.repo.openReportBacklog(),
       search: admin.search.bind(null, ctx),
       player: admin.detail.bind(null, ctx),
       sessions: admin.sessions.bind(null, ctx),

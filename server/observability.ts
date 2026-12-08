@@ -38,6 +38,8 @@ export const METRIC_HELP: Record<string, string> = {
   tk_resim_wait_ms: 'Time a reported battle waited for a free re-simulation worker (roadmap step 57).',
   tk_resim_busy_total: 'Battle reports refused with 503 busy because the re-simulation queue was full or a worker failed.',
   tk_resim_queue: 'Battles waiting for a re-simulation worker right now.',
+  tk_reports_open: 'Player reports waiting for staff (blueprint API-6; read once a minute).',
+  tk_reports_oldest_open_seconds: 'Age of the oldest open player report in seconds, 0 when none (blueprint API-6).',
   tk_refused_total: 'Requests refused because of the game version, by reason (rules_unsupported, rules_changed, rules_retired, build_too_old, protocol_too_old) and battle rules version.',
   tk_village_commands_total: 'Village commands replayed, by result (ok, refused).',
   tk_village_corrections_total: 'Command batches answered with a correction (client and server disagreed).',

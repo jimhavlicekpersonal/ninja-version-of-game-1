@@ -83,6 +83,13 @@ export class MemoryAlliances extends MemoryBase {
     const r = this.reportRows.find((x) => x.id === id);
     return r ? clone(r) : null;
   }
+  async openReportsBy(reporterId: string, limit: number): Promise<Report[]> {
+    return this.reportRows.filter((r) => r.status === 'open' && r.reporterId === reporterId).sort((a, b) => a.at - b.at).slice(0, limit).map(clone);
+  }
+  async openReportBacklog(): Promise<{ open: number; oldestAt: number | null }> {
+    const open = this.reportRows.filter((r) => r.status === 'open');
+    return { open: open.length, oldestAt: open.length ? Math.min(...open.map((r) => r.at)) : null };
+  }
   async openReportCountBy(reporterId: string): Promise<number> {
     return this.reportRows.filter((r) => r.status === 'open' && r.reporterId === reporterId).length;
   }

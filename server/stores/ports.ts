@@ -460,6 +460,10 @@ export interface SocialStore {
   /** API-3: how staff resolved one player's message reports resolved since `since` (dismissed vs actioned). */
   messageReportOutcomesBy(reporterId: string, since: number): Promise<{ dismissed: number; actioned: number }>;
   getReport(id: string): Promise<Report | null>;
+  /** API-6: open reports one player filed, oldest first (staff bulk actions). */
+  openReportsBy(reporterId: string, limit: number): Promise<Report[]>;
+  /** API-6: how many reports are open and when the oldest was filed (the backlog gauge). */
+  openReportBacklog(): Promise<{ open: number; oldestAt: number | null }>;
   /** Open reports on one message (to count distinct reporters, and to resolve them together). */
   openReportsOn(messageId: string): Promise<Report[]>;
   /** False if it was already resolved. */

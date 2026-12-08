@@ -265,3 +265,40 @@ export async function resolveReport(ctx: ServerContext, id: string, body: { acti
   for (const reporter of new Set(same.map((x) => x.reporterId))) await notify(ctx, reporter, 'report_outcome', [about, outcome]);
   return (await ctx.repo.getReport(r.id))!;
 }
+
+/** API-6: at most this many reports in one bulk action. */
+export const BULK_REPORTS_MAX = 100;
+
+/**
+ * API-6: staff resolve many open reports with one action: the listed `ids`, or every open report one
+ * player filed (`reporterId`, e.g. a report spammer's). Each goes through `resolveReport` (same notices,
+ * same statement of reasons); one already closed by an earlier one in the batch (same message) is skipped.
+ */
+export async function bulkResolveReports(
+  ctx: ServerContext,
+  actor: string,
+  body: { ids?: unknown; reporterId?: unknown; action?: unknown; hours?: unknown; note?: unknown } | undefined,
+): Promise<{ resolved: string[]; skipped: { id: string; why: string }[] }> {
+  const ids = Array.isArray(body?.ids) ? [...new Set(body.ids.filter((x): x is string => typeof x === 'string' && x.length > 0))] : null;
+  const reporterId = typeof body?.reporterId === 'string' && body.reporterId ? body.reporterId : null;
+  if (Boolean(ids) === Boolean(reporterId)) throw staffError(400, 'bad_request', 'Give either ids or reporterId.');
+  if (ids && (ids.length === 0 || ids.length > BULK_REPORTS_MAX)) throw staffError(400, 'bad_request', `ids must list 1 to ${BULK_REPORTS_MAX} reports.`);
+  const action = body?.action;
+  if (action !== 'dismiss' && action !== 'remove_message' && action !== 'mute') throw staffError(400, 'bad_request', "action must be 'dismiss', 'remove_message' or 'mute'");
+  const list = ids ?? (await ctx.repo.openReportsBy(reporterId!, BULK_REPORTS_MAX)).map((r) => r.id);
+  const resolved: string[] = [];
+  const skipped: { id: string; why: string }[] = [];
+  for (const id of list) {
+    try {
+      await resolveReport(ctx, id, { action, hours: body?.hours, note: body?.note });
+      resolved.push(id);
+    } catch (e) {
+      const why = (e as { code?: string }).code;
+      if (why !== 'not_found' && why !== 'conflict' && why !== 'bad_request') throw e;
+      skipped.push({ id, why });
+    }
+  }
+  await ctx.repo.addStaffAction({ id: ctx.uuid(), at: ctx.now(), actor: actor || 'staff', action: 'bulk-reports', playerId: reporterId, detail: { action, resolved: resolved.length, skipped: skipped.length } });
+  ctx.log('info', 'staff action', { actor, action: 'bulk-reports', resolved: resolved.length });
+  return { resolved, skipped };
+}

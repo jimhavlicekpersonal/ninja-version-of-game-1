@@ -109,6 +109,16 @@ export class PgAlliances extends PgBase {
     return (await this.rows(`select * from reports where ($1 = 'all' or status = 'open') order by at limit $2`, [status, limit])).map(toReport);
   }
 
+  async openReportsBy(reporterId: string, limit: number): Promise<Report[]> {
+    return (await this.rows("select * from reports where reporter_id = $1 and status = 'open' order by at limit $2", [reporterId, limit])).map(toReport);
+  }
+
+  async openReportBacklog(): Promise<{ open: number; oldestAt: number | null }> {
+    // reports_open_idx (migration 0005) is partial on status = 'open'.
+    const r = await this.rows("select count(*)::int as n, min(at) as oldest from reports where status = 'open'");
+    return { open: Number(r[0]?.n ?? 0), oldestAt: r[0]?.oldest == null ? null : Number(r[0].oldest) };
+  }
+
   async openReportCountBy(reporterId: string): Promise<number> {
     const r = await this.rows("select count(*)::int as n from reports where reporter_id = $1 and status = 'open'", [reporterId]);
     return Number(r[0]?.n ?? 0);

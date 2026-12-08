@@ -1,7 +1,7 @@
 /** Routes: the staff API (/admin/v1/…). Only registered with staff tokens; `staff` checks the token first (server/app.ts). */
 import type { RouteInput, RouteSpec } from './kit';
 import type { ServerCore } from '../core';
-import { body, fields, number, object, params, query, string } from './schema';
+import { array, body, fields, number, object, params, query, string } from './schema';
 
 type Method = 'GET' | 'POST';
 type Empty = Record<never, never>;
@@ -17,6 +17,8 @@ export function staffRoutes(staff: StaffRoute, core: ServerCore, ip: (input: Rou
   staff('GET', '/admin/v1/deletion-requests', { query: status }, async (_a, { query }) => core.admin.deletionQueue(queue(query)));
   staff('POST', '/admin/v1/deletion-requests/:id', { params: id, body: body(fields<{ action: string; note: string }>()({ action: string(), note: string() })) }, async (_a, { params, body }) => core.admin.resolveDeletion(params.id, body?.action, body?.note));
   staff('GET', '/admin/v1/reports', { query: status }, async (_a, { query }) => core.admin.reportQueue(queue(query)));
+  // Blueprint API-6: one action on many reports (listed ids, or every open report one player filed).
+  staff('POST', '/admin/v1/reports/bulk', { body: body(fields<{ ids: string[]; reporterId: string; action: string; hours: number; note: string }>()({ ids: array(string()), reporterId: string(), action: string(), hours: number(), note: string() })) }, async (actor, { body }) => core.admin.bulkResolveReports(actor, body));
   staff('POST', '/admin/v1/reports/:id', { params: id, body: body(fields<{ action: string; hours: number; note: string }>()({ action: string(), hours: number(), note: string() })) }, async (_a, { params, body }) => core.admin.resolveReport(params.id, body));
   // The admin tool (roadmap step 48): player lookup, give/take, suspend, rating reset, staff log.
   staff('GET', '/admin/v1/players', { query: query('q') }, async (_a, { query }) => core.admin.search(query.q));

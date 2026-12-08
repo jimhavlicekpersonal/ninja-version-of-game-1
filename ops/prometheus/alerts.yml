@@ -173,3 +173,12 @@ groups:
         annotations:
           runbook_url: 'https://github.com/jimhavlicekpersonal/ninja-version-of-game-1/blob/main/docs/ops/RUNBOOK.md#accountdeletionslow'
           summary: '95% of account deletions take longer than 2.5 s: the deletion is heading for the 30 s statement timeout (EXPLAIN the deletePlayer statements).'
+
+      # Blueprint API-6: player reports waiting too long for staff (the queue shows the first 200; bulk actions at /admin/v1/reports/bulk).
+      - alert: ModerationBacklog
+        expr: max(tk_reports_open) > 300 or max(tk_reports_oldest_open_seconds) > 172800
+        for: 1h
+        labels: { severity: warn, team: server }
+        annotations:
+          runbook_url: 'https://github.com/jimhavlicekpersonal/ninja-version-of-game-1/blob/main/docs/ops/RUNBOOK.md#moderationbacklog'
+          summary: 'Over 300 player reports are open, or the oldest has waited more than 48 hours: reported players and reporters are waiting for a decision.'

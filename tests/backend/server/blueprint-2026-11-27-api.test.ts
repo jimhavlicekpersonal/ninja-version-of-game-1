@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { world, HOUR } from './harness';
 import { repoFactories } from './pg';
-import { HIDE_REPORTER_MAX_DISMISSED, MAX_OPEN_REPORTS_PER_REPORTER } from '../../../server/core/moderation';
+import { BULK_REPORTS_MAX, HIDE_REPORTER_MAX_DISMISSED, MAX_OPEN_REPORTS_PER_REPORTER } from '../../../server/core/moderation';
 import { ALLIANCE_REMOVED_DAYS } from '../../../src/backend/net/protocol';
 
 const refusal = async (p: Promise<unknown>) => p.then(() => null, (e: { status: number; code: string }) => e);
@@ -219,6 +219,32 @@ describe.each(repoFactories)('%s', (_store, make) => {
       for (const h of honest) await h.report({ kind: 'player', playerId: bully.id, reason: 'harassment' });
       const queue = (await w.core.admin.reportQueue('open')).reports;
       expect(queue[0].targetId).toBe(bully.id);
+    });
+
+    it('staff close one reporter\'s wave, or a list, in one bulk action; the backlog is counted', async () => {
+      const w = world({ repo: await make() });
+      const targets = [];
+      for (let i = 0; i < 5; i++) targets.push(await w.player(`Target${i}`));
+      const junk = await w.player('Junk');
+      for (const t of targets) await junk.report({ kind: 'player', playerId: t.id, reason: 'spam' });
+      const bully = await w.player('Bully');
+      const honest = await w.player('Honest');
+      await honest.report({ kind: 'player', playerId: bully.id, reason: 'harassment' });
+      expect(await w.repo.openReportBacklog()).toMatchObject({ open: 6 });
+      const done = await w.core.admin.bulkResolveReports('mod', { reporterId: junk.id, action: 'dismiss', note: 'report spam' });
+      expect(done.resolved).toHaveLength(5);
+      expect(done.skipped).toEqual([]);
+      const left = (await w.core.admin.reportQueue('open')).reports;
+      expect(left.map((r) => r.targetId)).toEqual([bully.id]);
+      // A list: the open one is resolved, a closed one and an unknown one are skipped, not failed.
+      const again = await w.core.admin.bulkResolveReports('mod', { ids: [left[0].id, done.resolved[0], 'nope'], action: 'dismiss' });
+      expect(again.resolved).toEqual([left[0].id]);
+      expect(again.skipped.map((x) => x.why).sort()).toEqual(['conflict', 'not_found']);
+      expect(await w.repo.openReportBacklog()).toEqual({ open: 0, oldestAt: null });
+      for (const bad of [{ action: 'dismiss' }, { ids: ['a'], reporterId: junk.id, action: 'dismiss' }, { ids: Array.from({ length: BULK_REPORTS_MAX + 1 }, (_, i) => `r${i}`), action: 'dismiss' }, { ids: ['a'], action: 'ban' }]) {
+        expect(await w.core.admin.bulkResolveReports('mod', bad).then(() => 0, (e: { status: number }) => e.status), JSON.stringify(bad).slice(0, 60)).toBe(400);
+      }
+      expect((await w.repo.staffActions(junk.id, 10)).some((a) => a.action === 'bulk-reports' && a.actor === 'mod')).toBe(true);
     });
 
     it('verified deletion requests come first', async () => {

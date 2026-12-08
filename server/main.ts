@@ -344,6 +344,13 @@ async function main(): Promise<void> {
   // Gang War pushes (step 68): battle day begins, 2 hours left. Every 5 minutes; each sent once per war.
   const reminders = job('gang-war-reminders', GANG_WAR_REMINDERS_EVERY_MS, (held) => app.core.gangWarReminders(held));
   timers.push(setInterval(reminders, GANG_WAR_REMINDERS_EVERY_MS));
+  // Blueprint API-6: the open report backlog, read once a minute (every instance; one indexed count).
+  let backlog: { open: number; oldestAt: number | null } = { open: 0, oldestAt: null };
+  const sampleBacklog = () => void repo.openReportBacklog().then((b) => (backlog = b), (e) => app.log.warn(e, 'report backlog read failed'));
+  metrics.gauge('tk_reports_open', () => [{ labels: {}, value: backlog.open }]);
+  metrics.gauge('tk_reports_oldest_open_seconds', () => [{ labels: {}, value: backlog.oldestAt === null ? 0 : Math.max(0, Math.round((Date.now() - backlog.oldestAt) / 1000)) }]);
+  sampleBacklog();
+  timers.push(setInterval(sampleBacklog, 60_000));
   // Google's Voided Purchases API (refunds that a notification missed): the last 3 days, hourly.
   const voided = job('voided-purchases', HOUR_MS, () => app.core.pollVoided(Date.now() - VOIDED_LOOKBACK_MS).then((n) => n && app.log.info({ revoked: n }, 'voided purchases')));
   // Shared play statistics (report section 5 step 5): the D1/D7/D30 and funnel table for the last 40 install days.
