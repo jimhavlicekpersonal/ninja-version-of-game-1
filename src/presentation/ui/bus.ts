@@ -13,6 +13,8 @@ export interface UiEvents {
   toast: { text: string; kind?: 'info' | 'error' | 'success' };
   collected: { id: string; resource: ResourceKind; amount: number };
   'camera:focus': { id: string };
+  /** Blueprint A11Y-2: Enter on a building chosen with the keyboard moves focus into its sheet's actions. */
+  'sheet:focus': void;
 }
 
 type Handler<T> = (payload: T) => void;

@@ -24,6 +24,7 @@ import { DAMAGE_TINT, calmEffects, damageStage, reducedMotion, turnToward, warri
 import { chainFeel, chainNote, chainTier } from './chain';
 import { fireBudget, heat } from './rampage';
 import { RuinFires } from './ruinFires';
+import { cycleIndex, type ArrowDir } from './keyNav';
 import { fmtNumber } from '../ui/i18n';
 import { BARREL_ORIGIN_X, BARREL_REACH, barrelTexture, crackTexture } from './battleMarks';
 
@@ -85,7 +86,17 @@ export interface BattleView {
   highlightPath(index: number | null): void;
   /** Fit every open point in the free area again. */
   fit(): void;
+  /**
+   * Blueprint A11Y-2: move the keyboard target one step (open Infiltration Points for warriors, standing defenses
+   * for an ability), mark it on the map and bring it into view. Null when there is nothing to aim at.
+   */
+  keyAim(dir: ArrowDir, ability: boolean): KeyTarget | null;
+  /** Send the selected card to the keyboard target, as a tap there would (false: no target yet). */
+  keyDeploy(): boolean;
 }
+
+/** What the keyboard aims at: an Infiltration Point by index, or a defense by its building type. */
+export type KeyTarget = { kind: 'point'; index: number } | { kind: 'defense'; type: string };
 
 export interface BattleSceneInit {
   session: BattleSession;
@@ -309,7 +320,133 @@ export class BattleScene extends Phaser.Scene {
       showPoint: (i) => this.showPoint(i),
       highlightPath: (i) => this.highlightPath(i),
       fit: () => this.fitEntry(),
+      keyAim: (dir, ability) => this.keyAim(dir, ability),
+      keyDeploy: () => this.keyDeploy(),
     });
+  }
+
+  // ------------------------------------------------------------ keyboard target (blueprint A11Y-2)
+
+  private keyGfx: Phaser.GameObjects.Graphics | null = null;
+  /** The aimed target: a point index or a building index into `sim.buildings`. */
+  private keyTarget: { kind: 'point' | 'defense'; index: number } | null = null;
+
+  /** Open points (warriors) or standing, visible defenses (abilities), in a fixed order. */
+  private keyCandidates(ability: boolean): number[] {
+    const sim = this.session.sim;
+    if (!ability) {
+      const entry = sim.entry;
+      if (!entry) return [];
+      return entry.points.map((_, i) => i).filter((i) => coverLeft(entry, i) > 0);
+    }
+    return sim.buildings.map((b, i) => ({ b, i })).filter(({ b }) => b.kind === 'defense' && !b.destroyed && !b.hidden).map(({ i }) => i);
+  }
+
+  private keyWorld(t: { kind: 'point' | 'defense'; index: number }): { x: number; y: number } | null {
+    const sim = this.session.sim;
+    if (t.kind === 'point') {
+      const p = sim.entry?.points[t.index];
+      return p ? tileToWorld(p.x, p.y) : null;
+    }
+    const b = sim.buildings[t.index];
+    return b ? footprintCenter(b.x, b.y, b.size) : null;
+  }
+
+  private keyAim(dir: ArrowDir, ability: boolean): KeyTarget | null {
+    const s = this.session;
+    if (s.mode !== 'live' || s.sim.ended) return null;
+    const kind = ability ? 'defense' : 'point';
+    const list = this.keyCandidates(ability);
+    const at = this.keyTarget && this.keyTarget.kind === kind ? list.indexOf(this.keyTarget.index) : -1;
+    const next = cycleIndex(at, list.length, dir);
+    if (next < 0) {
+      this.clearKeyTarget();
+      return null;
+    }
+    this.keyTarget = { kind, index: list[next] };
+    this.drawKeyTarget();
+    this.lastTouchAt = this.time.now;
+    this.glide?.stop();
+    this.glide = null;
+    if (kind === 'point') this.showPoint(list[next]);
+    else {
+      const w = this.keyWorld(this.keyTarget)!;
+      if (!this.cameras.main.worldView.contains(w.x, w.y)) this.cameras.main.pan(w.x, w.y, 250, 'Sine.easeInOut');
+    }
+    return kind === 'point' ? { kind, index: list[next] } : { kind, type: s.sim.buildings[list[next]].type };
+  }
+
+  private drawKeyTarget(): void {
+    const t = this.keyTarget;
+    if (!t) return;
+    const w = this.keyWorld(t);
+    if (!w) return;
+    const g = (this.keyGfx ??= this.add.graphics().setDepth(OVER - 40));
+    g.clear();
+    const z = this.cam.userZoom;
+    let rx: number;
+    let ry: number;
+    if (t.kind === 'point') {
+      const r = this.session.sim.entry!.radius;
+      rx = (r * TILE_W) / Math.SQRT2 + 10 / z;
+      ry = (r * TILE_H) / Math.SQRT2 + 5 / z;
+    } else {
+      const size = this.session.sim.buildings[t.index].size;
+      rx = ((size + 1) * TILE_W) / 2;
+      ry = ((size + 1) * TILE_H) / 2;
+    }
+    // A white-and-ink double ring: visible on grass, on rings and on smoke.
+    g.lineStyle(7 / z, 0x26303d, 0.85);
+    g.strokeEllipse(w.x, w.y, rx * 2, ry * 2);
+    g.lineStyle(3.5 / z, 0xffffff, 1);
+    g.strokeEllipse(w.x, w.y, rx * 2, ry * 2);
+  }
+
+  private clearKeyTarget(): void {
+    this.keyTarget = null;
+    this.keyGfx?.clear();
+  }
+
+  /** A deployable tile inside point `i`, the nearest to its centre (null when the point is full or covered). */
+  private pointTile(i: number): { tx: number; ty: number } | null {
+    const sim = this.session.sim;
+    const entry = sim.entry;
+    if (!entry) return null;
+    const p = entry.points[i];
+    const n = sim.grid.size;
+    const r = Math.ceil(entry.radius);
+    let best: { tx: number; ty: number } | null = null;
+    let bestD = Infinity;
+    for (let ty = Math.floor(p.y) - r; ty <= Math.floor(p.y) + r; ty++) {
+      for (let tx = Math.floor(p.x) - r; tx <= Math.floor(p.x) + r; tx++) {
+        if (tx < 0 || ty < 0 || tx >= n || ty >= n || !sim.deployable[ty * n + tx] || pointAt(entry, tx, ty) !== i) continue;
+        const d = Math.hypot(tx + 0.5 - p.x, ty + 0.5 - p.y);
+        if (d < bestD) {
+          bestD = d;
+          best = { tx: tx + 0.5, ty: ty + 0.5 };
+        }
+      }
+    }
+    return best;
+  }
+
+  private keyDeploy(): boolean {
+    const t = this.keyTarget;
+    if (!t) return false;
+    if (t.kind === 'point') {
+      const tile = this.pointTile(t.index);
+      const w = tile ? tileToWorld(tile.tx, tile.ty) : this.keyWorld(t);
+      if (!w) return false;
+      this.tryDeployAt(w.x, w.y, true);
+    } else {
+      const w = this.keyWorld(t);
+      if (!w) return false;
+      this.tryDeployAt(w.x, w.y, true);
+    }
+    // A destroyed defense or a filled point is no longer a target.
+    if (t.kind === 'defense' && this.session.sim.buildings[t.index]?.destroyed) this.clearKeyTarget();
+    else this.drawKeyTarget();
+    return true;
   }
 
   // ------------------------------------------------------------ start camera, chevrons, path highlight
@@ -1130,6 +1267,7 @@ export class BattleScene extends Phaser.Scene {
     // Bars are redrawn every frame using the current zoom; point labels keep a constant size on screen.
     for (const l of this.entryLabels) l.setScale(1 / this.cam.userZoom);
     this.drawPath();
+    this.drawKeyTarget();
   }
 
   /** What each bar graphic last drew (review M7): unchanged bars only move. */

@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "Titik penyusupan {label}, baki ruang {left}, berada di luar skrin: tunjukkannya" },
   "battle.used": { "en": "Warriors used: {list}", "text": "Pahlawan digunakan: {list}" },
   "battle.pointFull": { "en": "full", "text": "penuh" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "Pilih sasaran dahulu dengan kekunci anak panah." },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "Dengan papan kekunci: kekunci anak panah memilih bangunan dan Enter membukanya; + dan − untuk zum. Dalam pertempuran, 1 hingga 9 memilih kad, kekunci anak panah memilih sasaran dan Enter menghantar kad ke situ." },
   "daily.open": { "en": " Open today's chest (free)", "text": " Buka peti hari ini (percuma)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "Peti seterusnya dalam {time}." },
   "calendar.title": { "en": "28-day calendar", "text": "Kalendar 28 hari" },

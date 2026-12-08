@@ -601,7 +601,9 @@ async function boot(): Promise<void> {
   smoothArtTextures(game);
   // The map is drawn on a canvas: name it for screen readers (client re-audit item 15).
   game.canvas?.setAttribute('role', 'img');
-  game.canvas?.setAttribute('aria-label', i18nText("ui.village_map_drag_to_look_around_pinch__2599974c91"));
+  game.canvas?.setAttribute('aria-label', `${i18nText("ui.village_map_drag_to_look_around_pinch__2599974c91")} ${i18nText('map.keysHelp')}`);
+  // Blueprint A11Y-2: the map takes keyboard focus (Tab), so its arrow keys work without a mouse.
+  game.canvas?.setAttribute('tabindex', '0');
   const init: VillageSceneInit = { controller, bus, renderScale };
   // Start-up (client re-audit item 3): a small first scene loads any real art, then paints the
   // generated textures in short slices (the splash shows progress and the page keeps answering),

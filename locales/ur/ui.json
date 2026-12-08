@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "دراندازی کا مقام {label}، {left} جگہ باقی، اسکرین سے باہر ہے: دکھائیں" },
   "battle.used": { "en": "Warriors used: {list}", "text": "استعمال ہونے والے جنگجو: {list}" },
   "battle.pointFull": { "en": "full", "text": "بھرا ہوا" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "پہلے تیر والی کلیدوں سے ہدف چنیں۔" },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "کی بورڈ سے: تیر والی کلیدیں عمارت چنتی ہیں اور Enter اسے کھولتا ہے؛ + اور − زوم کرتے ہیں۔ لڑائی میں 1 سے 9 کارڈ چنتے ہیں، تیر والی کلیدیں ہدف چنتی ہیں اور Enter کارڈ کو وہاں بھیجتا ہے۔" },
   "daily.open": { "en": " Open today's chest (free)", "text": " آج کا صندوق کھولیں (مفت)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "اگلا صندوق {time} میں۔" },
   "calendar.title": { "en": "28-day calendar", "text": "28 دن کا کیلنڈر" },

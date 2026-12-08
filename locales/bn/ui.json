@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "অনুপ্রবেশ বিন্দু {label}, আর {left} জনের জায়গা আছে, স্ক্রিনের বাইরে: দেখান" },
   "battle.used": { "en": "Warriors used: {list}", "text": "ব্যবহৃত যোদ্ধা: {list}" },
   "battle.pointFull": { "en": "full", "text": "পূর্ণ" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "আগে তীরচিহ্ন কী দিয়ে একটি লক্ষ্য বেছে নাও।" },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "কিবোর্ডে: তীরচিহ্ন কী দিয়ে একটি ভবন বেছে নাও, Enter চাপলে সেটি খোলে; + আর − দিয়ে জুম। যুদ্ধে 1 থেকে 9 দিয়ে কার্ড বাছো, তীরচিহ্ন কী দিয়ে লক্ষ্য বাছো, আর Enter কার্ডটি সেখানে পাঠায়।" },
   "daily.open": { "en": " Open today's chest (free)", "text": " আজকের সিন্দুক খুলুন (বিনামূল্যে)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "পরের সিন্দুক {time} পরে।" },
   "calendar.title": { "en": "28-day calendar", "text": "28 দিনের ক্যালেন্ডার" },

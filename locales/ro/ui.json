@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "Punctul de infiltrare {label}, locuri libere: {left}, este în afara ecranului: arată-l" },
   "battle.used": { "en": "Warriors used: {list}", "text": "Războinici folosiți: {list}" },
   "battle.pointFull": { "en": "full", "text": "plin" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "Alege mai întâi o țintă cu săgețile." },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "Cu tastatura: săgețile aleg o clădire și Enter o deschide; + și − măresc sau micșorează. În luptă, 1–9 aleg o carte, săgețile o țintă, iar Enter trimite cartea acolo." },
   "daily.open": { "en": " Open today's chest (free)", "text": " Deschide cufărul de azi (gratuit)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "Următorul cufăr în {time}." },
   "calendar.title": { "en": "28-day calendar", "text": "Calendar de 28 de zile" },

@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "{label} beszivárgási pont (szabad hely: {left}) a képernyőn kívül van: mutasd" },
   "battle.used": { "en": "Warriors used: {list}", "text": "Bevetett harcosok: {list}" },
   "battle.pointFull": { "en": "full", "text": "megtelt" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "Előbb válassz célt a nyílbillentyűkkel." },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "Billentyűzettel: a nyilak épületet választanak, az Enter megnyitja; a + és a − nagyít. Csatában az 1–9 kártyát választ, a nyilak célt, az Enter pedig oda küldi a kártyát." },
   "daily.open": { "en": " Open today's chest (free)", "text": " A mai láda kinyitása (ingyenes)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "Következő láda: {time}." },
   "calendar.title": { "en": "28-day calendar", "text": "28 napos naptár" },

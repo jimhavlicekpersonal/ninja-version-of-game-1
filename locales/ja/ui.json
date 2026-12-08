@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "潜入口{label}（残り{left}）は画面外です：表示する" },
   "battle.used": { "en": "Warriors used: {list}", "text": "使った戦士：{list}" },
   "battle.pointFull": { "en": "full", "text": "満員" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "先に矢印キーで目標を選んでください。" },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "キーボード操作：矢印キーで建物を選び、Enterで開きます。+と−でズーム。戦闘では1〜9でカードを選び、矢印キーで目標を選び、Enterでそこへカードを送ります。" },
   "daily.open": { "en": " Open today's chest (free)", "text": " 今日の宝箱を開ける（無料）" },
   "daily.next": { "en": "Next chest in {time}.", "text": "次の宝箱まで{time}。" },
   "calendar.title": { "en": "28-day calendar", "text": "28日カレンダー" },

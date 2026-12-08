@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "Ojú ìwọlé {label}, àyè {left} ló kù, kò hàn lójú ìbojú: fi hàn" },
   "battle.used": { "en": "Warriors used: {list}", "text": "Jagunjagun tí a lò: {list}" },
   "battle.pointFull": { "en": "full", "text": "ó ti kún" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "Kọ́kọ́ fi àwọn bọ́tìnì ọfà yan àfojúsùn kan." },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "Pẹ̀lú kọ́bọ̀dù: àwọn bọ́tìnì ọfà ń yan ilé kan, Enter sì ń ṣí i; + àti − ń sún mọ́/jìnnà. Nínú ogun, 1 sí 9 ń yan káàdì, àwọn bọ́tìnì ọfà ń yan àfojúsùn, Enter sì ń rán káàdì náà síbẹ̀." },
   "daily.open": { "en": " Open today's chest (free)", "text": " Ṣí àpótí òní (ọ̀fẹ́)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "Àpótí tó kàn ní {time}." },
   "calendar.title": { "en": "28-day calendar", "text": "Kàlẹ́ńdà ọjọ́ 28" },

@@ -115,6 +115,8 @@
   "battle.offscreen": "Infiltration point {label}, {left} space left, is off screen: show it",
   "battle.used": "Warriors used: {list}",
   "battle.pointFull": "full",
+  "battle.keyAimFirst": "Pick a target first with the arrow keys.",
+  "map.keysHelp": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.",
   "daily.open": " Open today's chest (free)",
   "daily.next": "Next chest in {time}.",
   "calendar.title": "28-day calendar",

@@ -17,6 +17,7 @@ import { GROUND_PAD, Keys, TEX_SCALE, addSurroundings, groundScale, buildingOrig
 import { depthFor, footprintCenter, footprintCorners, mapBounds, tileToWorld, worldToTile } from './iso';
 import { VillageLife, addScenery, confetti, resourceBurst } from './fx';
 import { setupTouchInput } from './touchInput';
+import { arrowOf, ghostStep, mapOwnsKey, nextInDirection } from './keyNav';
 import { sound } from '../audio/sound';
 
 export interface VillageSceneInit {
@@ -559,13 +560,68 @@ export class VillageScene extends Phaser.Scene {
     if (kb) {
       kb.on('keydown-ESC', () => {
         if (this.placement) this.bus.emit('placement:cancel');
-        else this.bus.emit('select', null);
+        else {
+          // A11Y-2: Escape from inside the building sheet gives focus back to the map, where the arrows work.
+          const inSheet = document.activeElement?.closest('.sheet') && !document.querySelector('.modal-backdrop:not(.out)');
+          this.bus.emit('select', null);
+          if (inSheet) this.game.canvas?.focus({ preventScroll: true });
+        }
       });
       kb.on('keydown-ENTER', () => {
         if (this.placement) this.bus.emit('placement:confirm');
       });
       kb.on('keydown-PLUS', () => this.zoomAt(this.scale.width / 2, this.scale.height / 2, this.userZoom * zoomStep(1.15)));
       kb.on('keydown-MINUS', () => this.zoomAt(this.scale.width / 2, this.scale.height / 2, this.userZoom / zoomStep(1.15)));
+      kb.on('keydown', (e: KeyboardEvent) => this.onKey(e));
+    }
+  }
+
+  /**
+   * Blueprint A11Y-2: keyboard play. Arrow keys move the selection to the next building that way (its sheet opens
+   * as on a tap) and the camera follows; Enter collects from the selected building or opens its sheet again. While
+   * placing, arrow keys move the building one tile and Enter confirms (above). Keys typed into the HUD, or while a
+   * dialog is open, are left alone (`mapOwnsKey`).
+   */
+  private onKey(e: KeyboardEvent): void {
+    if (e.defaultPrevented || !mapOwnsKey(e, document, this.game.canvas)) return;
+    const dir = arrowOf(e.key);
+    if (dir) {
+      e.preventDefault();
+      if (this.placement) {
+        const step = ghostStep(dir);
+        this.moveGhost(this.placement.x + step.dx, this.placement.y + step.dy);
+        const c = footprintCenter(this.placement.x, this.placement.y, this.placement.size);
+        if (!this.cameras.main.worldView.contains(c.x, c.y)) this.cameras.main.pan(c.x, c.y, 200, 'Sine.easeInOut');
+        return;
+      }
+      const gd = this.controller.data;
+      const items = this.controller.state.buildings
+        .filter((b) => this.views.has(b.id))
+        .map((b) => {
+          const c = footprintCenter(b.x, b.y, buildingDef(gd, b.type).size);
+          return { id: b.id, x: c.x, y: c.y };
+        });
+      const mid = this.cameras.main.midPoint;
+      const id = nextInDirection(items, this.selectedId, dir, { x: mid.x, y: mid.y });
+      if (!id) return;
+      this.selectedId = id;
+      this.bounce(id, 'tap');
+      this.drawSelection();
+      this.focusOn(id);
+      this.bus.emit('select', id);
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && !this.placement && this.selectedId) {
+      e.preventDefault();
+      const id = this.selectedId;
+      const b = this.controller.state.buildings.find((v) => v.id === id);
+      if (b && buildingDef(this.controller.data, b.type).produces && this.views.get(id)?.bubble) {
+        this.collect(id);
+        this.bus.emit('select', id);
+        return;
+      }
+      this.bus.emit('select', id);
+      this.bus.emit('sheet:focus');
     }
   }
 

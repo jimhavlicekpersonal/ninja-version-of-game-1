@@ -242,6 +242,12 @@ export class Hud {
       this.placeOk.disabled = !valid;
       if (active) this.sheet.hidden = true;
     });
+    this.bus.on('sheet:focus', () => {
+      if (this.sheet.hidden) return;
+      // The first action (Upgrade, Collect, Train…), else the close button.
+      const actions = [...this.sheet.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
+      (actions.find((el) => !el.classList.contains('icon-btn')) ?? actions[0])?.focus({ preventScroll: true });
+    });
     this.bus.on('toast', ({ text, kind }) => this.toast(text, kind));
     this.bus.on('placement:buy', (p) => void this.buyAndPlace(p.buildingType, p.x, p.y));
     window.setInterval(() => this.everySecond(), 1000);

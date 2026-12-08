@@ -25,6 +25,7 @@ import { icons } from './icons';
 import { sound } from '../audio/sound';
 import { celebrate, countUp, reducedMotion, removeWithExit, uiArt } from './feedback';
 import { layoutChevrons } from './chevronLayout';
+import { arrowOf } from '../render/keyNav';
 import { cardBadge } from './cardArt';
 import { countBattleResult, maybeAskForReview } from './reviewPrompt';
 
@@ -1104,6 +1105,7 @@ export class BattleHud {
       return;
     }
     if (top || this.s.mode === 'replay') return;
+    if (this.mapKey(e)) return;
     if (e.key === 's' || e.key === 'S') {
       this.troopsEl.querySelector<HTMLButtonElement>('.troop-card.ability')?.click();
       e.preventDefault();
@@ -1115,6 +1117,40 @@ export class BattleHud {
       e.preventDefault();
     }
   };
+
+  /**
+   * Blueprint A11Y-2: deploying from the keyboard. Arrow keys move a target ring through the open Infiltration Points
+   * (or, with an ability selected, the standing defenses) and say which one it is; Enter, Space or D sends the
+   * selected card there, as a tap would. Arrows also work from a focused warrior card; Enter and Space on a focused
+   * button keep doing what the button does.
+   */
+  private mapKey(e: KeyboardEvent): boolean {
+    if (this.s.mode !== 'live' || this.s.sim.ended || !this.view) return false;
+    const active = document.activeElement as HTMLElement | null;
+    const onPage = !active || active === document.body || active === document.documentElement || active.tagName === 'CANVAS';
+    const onCard = Boolean(active?.closest('.troop-card'));
+    const dir = arrowOf(e.key);
+    if (dir) {
+      if (!onPage && !onCard) return false;
+      e.preventDefault();
+      const sel = this.selected;
+      const ability = Boolean(sel && isAbility(localizedData(this.s.data), sel));
+      const aim = this.view.keyAim(dir, ability);
+      if (!aim) return true;
+      if (aim.kind === 'point') {
+        const intel = pointIntel(this.s.sim.entry!.points, this.s.setup.base, localizedData(this.s.data))[aim.index];
+        this.toast(t('battle.pointAria', { label: pointLabel(intel.label), defenses: intel.defenses }));
+      } else {
+        this.toast(localizedData(this.s.data).buildings[aim.type]?.name ?? aim.type);
+      }
+      return true;
+    }
+    const deployKey = e.key === 'd' || e.key === 'D' || ((e.key === 'Enter' || e.key === ' ') && onPage);
+    if (!deployKey) return false;
+    e.preventDefault();
+    if (!this.view.keyDeploy()) this.toast(t('battle.keyAimFirst'));
+    return true;
+  }
 
   /** P6-16: a long press on a card shows its name and line from data (a title never shows on touch). */
   private longPress(el: HTMLElement, text: () => string): void {

@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "ଅନୁପ୍ରବେଶ ବିନ୍ଦୁ {label}, {left} ସ୍ଥାନ ବାକି, ସ୍କ୍ରିନ୍ ବାହାରେ ଅଛି: ଦେଖାନ୍ତୁ" },
   "battle.used": { "en": "Warriors used: {list}", "text": "ବ୍ୟବହୃତ ଯୋଦ୍ଧା: {list}" },
   "battle.pointFull": { "en": "full", "text": "ପୂର୍ଣ୍ଣ" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "ପ୍ରଥମେ ତୀର ଚାବି ଦ୍ୱାରା ଲକ୍ଷ୍ୟ ବାଛନ୍ତୁ।" },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "କୀବୋର୍ଡରେ: ତୀର ଚାବି ଏକ ଅଟ୍ଟାଳିକା ବାଛେ ଏବଂ Enter ତାହାକୁ ଖୋଲେ; + ଓ − ଜୁମ୍ କରେ। ଯୁଦ୍ଧରେ 1 ରୁ 9 କାର୍ଡ ବାଛେ, ତୀର ଚାବି ଲକ୍ଷ୍ୟ ବାଛେ ଏବଂ Enter କାର୍ଡକୁ ସେଠାକୁ ପଠାଏ।" },
   "daily.open": { "en": " Open today's chest (free)", "text": " ଆଜିର ସିନ୍ଦୁକ ଖୋଲନ୍ତୁ (ମାଗଣା)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "ପରବର୍ତ୍ତୀ ସିନ୍ଦୁକ {time} ରେ।" },
   "calendar.title": { "en": "28-day calendar", "text": "28 ଦିନିଆ କ୍ୟାଲେଣ୍ଡର୍" },

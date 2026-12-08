@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "Infiltrationspunkt {label}, {left} plads tilbage, er uden for skærmen: vis det" },
   "battle.used": { "en": "Warriors used: {list}", "text": "Brugte krigere: {list}" },
   "battle.pointFull": { "en": "full", "text": "fuldt" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "Vælg først et mål med piletasterne." },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "Med tastatur: piletasterne vælger en bygning, og Enter åbner den; + og − zoomer. I kamp vælger 1 til 9 et kort, piletasterne et mål, og Enter sender kortet derhen." },
   "daily.open": { "en": " Open today's chest (free)", "text": " Åbn dagens kiste (gratis)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "Næste kiste om {time}." },
   "calendar.title": { "en": "28-day calendar", "text": "28-dageskalender" },

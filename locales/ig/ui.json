@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "Ebe mbanye {label}, ohere {left} fọdụrụ, anọghị n'ihuenyo: gosi ya" },
   "battle.used": { "en": "Warriors used: {list}", "text": "Ndị dike ejiri: {list}" },
   "battle.pointFull": { "en": "full", "text": "ejupụtala" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "Buru ụzọ jiri igodo akụ họrọ ebumnuche." },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "Site na kiibọọdụ: igodo akụ na-ahọrọ ụlọ, Enter na-emepe ya; + na − na-eme zoom. N'agha, 1 ruo 9 na-ahọrọ kaadị, igodo akụ na-ahọrọ ebumnuche, Enter na-ezigakwa kaadị ahụ ebe ahụ." },
   "daily.open": { "en": " Open today's chest (free)", "text": " Mepee igbe nke taa (n'efu)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "Igbe ọzọ n'ime {time}." },
   "calendar.title": { "en": "28-day calendar", "text": "Kalenda ụbọchị 28" },

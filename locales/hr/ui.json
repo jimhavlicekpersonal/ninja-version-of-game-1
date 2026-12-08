@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "Točka infiltracije {label}, slobodnih mjesta: {left}, izvan je zaslona: prikaži je" },
   "battle.used": { "en": "Warriors used: {list}", "text": "Upotrijebljeni ratnici: {list}" },
   "battle.pointFull": { "en": "full", "text": "puno" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "Najprije strelicama odaberi cilj." },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "Tipkovnicom: strelice biraju zgradu, a Enter je otvara; + i − zumiraju. U bitci 1 do 9 biraju kartu, strelice cilj, a Enter šalje kartu onamo." },
   "daily.open": { "en": " Open today's chest (free)", "text": " Otvori današnju škrinju (besplatno)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "Sljedeća škrinja za {time}." },
   "calendar.title": { "en": "28-day calendar", "text": "Kalendar od 28 dana" },

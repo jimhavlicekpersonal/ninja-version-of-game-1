@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "Bod průniku {label} (volné místo: {left}) je mimo obrazovku: zobrazit" },
   "battle.used": { "en": "Warriors used: {list}", "text": "Nasazení bojovníci: {list}" },
   "battle.pointFull": { "en": "full", "text": "plný" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "Nejdřív vyber cíl šipkami." },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "Na klávesnici: šipky vybírají budovu a Enter ji otevře; + a − přibližují. V bitvě 1 až 9 vybírají kartu, šipky cíl a Enter tam kartu pošle." },
   "daily.open": { "en": " Open today's chest (free)", "text": " Otevřít dnešní truhlu (zdarma)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "Další truhla za {time}." },
   "calendar.title": { "en": "28-day calendar", "text": "28denní kalendář" },

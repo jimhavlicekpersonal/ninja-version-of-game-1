@@ -115,6 +115,8 @@
   "battle.offscreen": { "en": "Infiltration point {label}, {left} space left, is off screen: show it", "text": "Punkt infiltracji {label} (wolne miejsca: {left}) jest poza ekranem: pokaż go" },
   "battle.used": { "en": "Warriors used: {list}", "text": "Użyci wojownicy: {list}" },
   "battle.pointFull": { "en": "full", "text": "pełny" },
+  "battle.keyAimFirst": { "en": "Pick a target first with the arrow keys.", "text": "Najpierw wybierz cel strzałkami." },
+  "map.keysHelp": { "en": "With a keyboard: arrow keys pick a building and Enter opens it; + and − zoom. In battle, 1 to 9 pick a card, arrow keys pick a target and Enter sends the card there.", "text": "Z klawiatury: strzałki wybierają budynek, a Enter go otwiera; + i − przybliżają. W bitwie 1–9 wybierają kartę, strzałki cel, a Enter wysyła tam kartę." },
   "daily.open": { "en": " Open today's chest (free)", "text": " Otwórz dzisiejszą skrzynię (za darmo)" },
   "daily.next": { "en": "Next chest in {time}.", "text": "Następna skrzynia za {time}." },
   "calendar.title": { "en": "28-day calendar", "text": "Kalendarz 28 dni" },
