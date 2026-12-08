@@ -1514,6 +1514,18 @@ export class Connection {
 
   private flushing: Promise<void> | null = null;
 
+  /**
+   * The app may be killed from here on (GLOBAL-010, 2026-11-16 ledger P7-19): send what waits for the server with
+   * `keepalive`, so a write already on its way finishes after the page is gone. A flush already running keeps its
+   * own requests; the next ones of it go with keepalive.
+   */
+  flushLeaving(): Promise<void> {
+    const port = this.port;
+    if (!port) return Promise.resolve();
+    port.leaving?.(true);
+    return this.flush().finally(() => port.leaving?.(false));
+  }
+
   /** Send queued battles in order. Rule rejections are dropped; network trouble stops and retries later. */
   flush(): Promise<void> {
     if (!this.port) return Promise.resolve();

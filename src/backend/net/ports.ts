@@ -202,4 +202,9 @@ export interface ServerPort extends IdentityPort, PvpPort, GrovePort, GroveRaidP
   readonly label: string;
   /** Credentials for this device's player, if registered. */
   hasIdentity(): boolean;
+  /**
+   * The app may be killed from now on (GLOBAL-010, 2026-11-16 ledger P7-19): small writes go with `keepalive`, so
+   * the browser finishes them after the page is gone. `false` when it is back.
+   */
+  leaving?(on: boolean): void;
 }

@@ -26,8 +26,8 @@ describe('app lifecycle', () => {
     expect(back).toContain('sound.suspend(false)');
     expect(back).toContain('reminders.cancelAll()');
     expect(back).toContain('controller.save()');
-    // GLOBAL-010: the hide/pagehide/pause flush of waiting actions stays.
+    // GLOBAL-010: the hide/pagehide/pause flush of waiting actions stays, with keepalive (2026-11-16 ledger P7-19).
     expect(main).toContain("window.addEventListener('pagehide', goingAway)");
-    expect(body('goingAway')).toContain('connection.flush()');
+    expect(body('goingAway')).toContain('connection.flushLeaving()');
   });
 });

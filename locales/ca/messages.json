@@ -633,6 +633,7 @@
   "sim.that_request_is_full_634ea7b08e": { "en": "That request is full.", "text": "Aquesta petició ja és plena." },
   "sim.that_request_is_gone_b8dd029ac5": { "en": "That request is gone.", "text": "Aquesta petició ja no existeix." },
   "sim.that_spot_isn_t_free_456ff69506": { "en": "That spot isn't free.", "text": "Aquest lloc no està lliure." },
+  "sim.that_would_block_too_many_ways_into_your_village_try_another_be841f0c1c": { "en": "That would block too many ways into your village. Try another spot.", "text": "Això tancaria massa camins cap al teu poble. Prova un altre lloc." },
   "sim.that_temper_is_not_possible_5655243369": { "en": "That temper is not possible.", "text": "Aquest tremp no és possible." },
   "sim.the_alliance_war_has_started_a622593f07": { "en": "The Alliance War has started!", "text": "Ha començat la Guerra d'Aliances!" },
   "sim.the_alliance_war_is_not_running_6f7b44b22a": { "en": "The Alliance War is not running.", "text": "La Guerra d'Aliances no està en marxa." },

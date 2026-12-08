@@ -2664,7 +2664,7 @@ function place(s: VillageState, type: BuildingType, x: number, y: number, now: n
   const q = placeQuote(s, data, type, now, pay === 'dew' ? 'dew' : 'acorns');
   if (!q.ok) return q;
   if (!canPlace(s, data, type, x, y).ok) return fail('INVALID_PLACEMENT', "That spot isn't free.");
-  if (closesEntry(s, data, { type, x, y })) return fail('INVALID_PLACEMENT', "That spot isn't free.");
+  if (closesEntry(s, data, { type, x, y })) return fail('INVALID_PLACEMENT', ENTRY_CLOSED);
   const def = buildingDef(data, type);
   const { cost, seconds } = q.quote;
   subtractCost(s.resources, cost);
@@ -2721,8 +2721,11 @@ function temper(s: VillageState, type: BuildingType, next: Temper, now: number, 
 /**
  * Whether putting this building here would close the village to attackers (sim/entryRoom.ts). A layout that is
  * already closed (built before the rule) is not frozen: only a change that closes an open village is refused.
- * The refusal reuses the one placement sentence the game has; a sentence of its own needs every language.
+ * The refusal says why (2026-11-17 review, R3-ENTRY: it used to say the spot was not free).
  */
+/** The refusal when a placement or move would close the village to attackers (`closesEntry`). */
+const ENTRY_CLOSED = 'That would block too many ways into your village. Try another spot.';
+
 function closesEntry(s: VillageState, data: GameData, change: { id?: string; type: BuildingType; x: number; y: number }): boolean {
   if (!data.economy.entryRoom) return false;
   const c = buildingDef(data, change.type).category;
@@ -2735,7 +2738,7 @@ function move(s: VillageState, id: string, x: number, y: number, data: GameData)
   const b = s.buildings.find((v) => v.id === id);
   if (!b) return fail('NOT_FOUND', 'Building not found.');
   if (!canPlace(s, data, b.type, x, y, id).ok) return fail('INVALID_PLACEMENT', "That spot isn't free.");
-  if (closesEntry(s, data, { id, type: b.type, x, y })) return fail('INVALID_PLACEMENT', "That spot isn't free.");
+  if (closesEntry(s, data, { id, type: b.type, x, y })) return fail('INVALID_PLACEMENT', ENTRY_CLOSED);
   b.x = x;
   b.y = y;
   return { ok: true, state: s, events: [{ kind: 'move', buildingType: b.type, id }] };

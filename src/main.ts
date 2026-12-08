@@ -1124,7 +1124,7 @@ function installLifecycle({ controller, connection, game, thumbs, reminders, cur
     const now = performance.now();
     if (now - leftAt < 1000) return; // hidden, pagehide and pause arrive together: one send is enough
     leftAt = now;
-    void connection.flush().catch(() => undefined);
+    void connection.flushLeaving().catch(() => undefined);
     lowMemory();
   };
   const lowMemory = () => {

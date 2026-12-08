@@ -142,6 +142,12 @@ interface HttpAdapterOptions {
 
 /** SAV-06: bodies at least this long (JSON characters) go gzip-compressed when the server can read them. */
 const GZIP_MIN_CHARS = 16_000;
+/**
+ * The largest write sent with `keepalive` while the app leaves (P7-19). Browsers allow 64 KiB of keepalive bodies
+ * in flight per page and refuse the request beyond it; a larger write goes without it (and is sent again later if
+ * the page dies first).
+ */
+export const KEEPALIVE_MAX_BYTES = 60_000;
 
 async function gzipText(text: string): Promise<Uint8Array | null> {
   const CS = (globalThis as { CompressionStream?: new (f: 'gzip') => TransformStream<Uint8Array, Uint8Array> }).CompressionStream;
@@ -277,6 +283,20 @@ export class HttpServerAdapter implements ServerPort {
     }
   }
 
+  private away = false;
+
+  leaving(on: boolean): void {
+    this.away = on;
+  }
+
+  /** Whether this write goes with `keepalive`: only while leaving, and only when its body fits the browser's budget. */
+  private keepalive(method: string, body: BodyInit | null | undefined): boolean {
+    if (!this.away || method === 'GET') return false;
+    if (body === undefined || body === null) return true;
+    const bytes = typeof body === 'string' ? new TextEncoder().encode(body).length : body instanceof Uint8Array || body instanceof ArrayBuffer ? body.byteLength : Infinity;
+    return bytes <= KEEPALIVE_MAX_BYTES;
+  }
+
   /** SAV-10: writes whose answer was lost, by method, path and body: the Idempotency-Key to send again. */
   private readonly unanswered = new Map<string, { key: string; at: number }>();
 
@@ -298,6 +318,7 @@ export class HttpServerAdapter implements ServerPort {
           ...(method !== 'GET' ? { [ClientHeaders.idempotencyKey]: key ?? newKey() } : {}),
         },
         body: (zipped as BodyInit | null) ?? sent,
+        ...(this.keepalive(method, (zipped as BodyInit | null) ?? sent) ? { keepalive: true } : {}),
         signal: ctrl?.signal,
       });
     } catch (e) {

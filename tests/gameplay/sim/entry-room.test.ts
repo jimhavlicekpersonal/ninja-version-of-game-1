@@ -115,6 +115,8 @@ describe('a layout must leave attackers a way in', () => {
       if (r.ok) s = r.state;
       else {
         expect(r.code).toBe('INVALID_PLACEMENT');
+        // R3-ENTRY: the refusal says why, not that the spot is taken.
+        expect(r.message).toBe('That would block too many ways into your village. Try another spot.');
         closing = [x, y];
         break;
       }

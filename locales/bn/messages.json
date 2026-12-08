@@ -633,6 +633,7 @@
   "sim.that_request_is_full_634ea7b08e": { "en": "That request is full.", "text": "ওই অনুরোধ পূর্ণ।" },
   "sim.that_request_is_gone_b8dd029ac5": { "en": "That request is gone.", "text": "ওই অনুরোধ আর নেই।" },
   "sim.that_spot_isn_t_free_456ff69506": { "en": "That spot isn't free.", "text": "ওই জায়গা খালি নেই।" },
+  "sim.that_would_block_too_many_ways_into_your_village_try_another_be841f0c1c": { "en": "That would block too many ways into your village. Try another spot.", "text": "এতে আপনার গ্রামে ঢোকার অনেক পথ বন্ধ হয়ে যাবে। অন্য জায়গা চেষ্টা করুন।" },
   "sim.that_temper_is_not_possible_5655243369": { "en": "That temper is not possible.", "text": "এভাবে শান দেওয়া সম্ভব নয়।" },
   "sim.the_alliance_war_has_started_a622593f07": { "en": "The Alliance War has started!", "text": "জোট যুদ্ধ শুরু হয়েছে!" },
   "sim.the_alliance_war_is_not_running_6f7b44b22a": { "en": "The Alliance War is not running.", "text": "জোট যুদ্ধ এখন চলছে না।" },

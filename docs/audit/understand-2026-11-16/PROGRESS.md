@@ -299,17 +299,17 @@ SCR-04, SCR-06, SCR-07, SCR-08, a village no raider can enter (the entry-room ru
 **Open, with the reproduction to start from** (the reviewers' probe files are in the session scratchpad and are
 not kept in the repository, except the defense probes under `scripts/defense-raids/review-2026-11-17/`):
 
-| Id | What | Why it is open | Where to start |
-|---|---|---|---|
-| R3-12 (part) | A forged file with achievement counters one step under a tier pays on the first real action after a move: at most 840 Jade, once per account | Needs a baseline per achievement kept by the server, so only progress made there counts (a field in the village, so a save change, or a server table) | `checkProvenance`, the achievements loop |
-| R3-13 | The free hero with one Shinobi clears low Trial tiers (5 at Keep 7, 8 at Keep 10, 21 at Keep 15), each paid once | A design question: `foughtWithWarriors` asks for one warrior. A share of housing or of damage would be a rule the player must be told | `trialEnd`; P1-15 of the prompt touches the same rule |
-| R3-14 | A rematch counts for up to 144 hours after the raid when its record is backdated inside `battleResumeHours` | Pays once per raid either way; tighten together with P2-09 | `rematchEnd`, `rematchStatus` |
-| R3-15 | A game older than `656d169` counts a hero-only Trial clear the server no longer counts, stays a tier ahead, and has later tiers refused | `trials.best` is not in the economy a correction carries; asked of BACKEND | `docs/backend/REQUESTS.md` 2026-11-18, open ask 2 |
-| SCR-02 | A Scroll refunded before its season ends and reinstated after it never pays its unclaimed premium tiers (180 Jade, 1,080 Coins and 900 Provisions in the reproduction) | Needs the unclaimed tiers stored on the refunded purchase: a save change with a migration | `revokePurchase`, `reinstatePurchase`; do it with the pass's one save bump |
-| SCR-05 | One advance across the Scroll's end and the league's end pays the league chest first, so what a later refund takes back depends on whether the game ticked in between (resources and the economy hash end equal) | Needs both boundaries on `advance`'s timeline in time order | `advance` in `sim/village.ts` |
-| SCR-09 | The server's ledger merges the Scroll payout into whatever command crossed the season's end | Server change in `villageReplay.ts`, asked of BACKEND | `docs/backend/REQUESTS.md` 2026-11-17, correction |
-| — | The place and move refusal for the entry-room rule says "That spot isn't free." | Its own sentence needs every language (Phase 6) | `closesEntry` in `sim/village.ts` |
-| — | The defense reviewer did not finish: the record and replay checks of its brief (points 3 and 6) were not run by anyone | Stopped on a usage limit | its brief is in the session's workflow script; re-run before the next defense change |
+| Id | Status | What | Why it is open | Where to start |
+|---|---|---|---|---|
+| R3-12 (part) | open | A forged file with achievement counters one step under a tier pays on the first real action after a move: at most 840 Jade, once per account | Needs a baseline per achievement kept by the server, so only progress made there counts (a field in the village, so a save change, or a server table) | `checkProvenance`, the achievements loop |
+| R3-13 | open | The free hero with one Shinobi clears low Trial tiers (5 at Keep 7, 8 at Keep 10, 21 at Keep 15), each paid once | A design question: `foughtWithWarriors` asks for one warrior. A share of housing or of damage would be a rule the player must be told | `trialEnd`; P1-15 of the prompt touches the same rule |
+| R3-14 | open | A rematch counts for up to 144 hours after the raid when its record is backdated inside `battleResumeHours` | Pays once per raid either way; tighten together with P2-09 | `rematchEnd`, `rematchStatus` |
+| R3-15 | open | A game older than `656d169` counts a hero-only Trial clear the server no longer counts, stays a tier ahead, and has later tiers refused | `trials.best` is not in the economy a correction carries; asked of BACKEND | `docs/backend/REQUESTS.md` 2026-11-18, open ask 2 |
+| SCR-02 | open | A Scroll refunded before its season ends and reinstated after it never pays its unclaimed premium tiers (180 Jade, 1,080 Coins and 900 Provisions in the reproduction) | Needs the unclaimed tiers stored on the refunded purchase: a save change with a migration | `revokePurchase`, `reinstatePurchase`; do it with the pass's one save bump |
+| SCR-05 | open | One advance across the Scroll's end and the league's end pays the league chest first, so what a later refund takes back depends on whether the game ticked in between (resources and the economy hash end equal) | Needs both boundaries on `advance`'s timeline in time order | `advance` in `sim/village.ts` |
+| SCR-09 | open | The server's ledger merges the Scroll payout into whatever command crossed the season's end | Server change in `villageReplay.ts`, asked of BACKEND | `docs/backend/REQUESTS.md` 2026-11-17, correction |
+| R3-ENTRY | open | The place and move refusal for the entry-room rule says "That spot isn't free." | Its own sentence needs every language (Phase 6) | `closesEntry` in `sim/village.ts` |
+| R3-DEFREVIEW | open | The defense reviewer did not finish: the record and replay checks of its brief (points 3 and 6) were not run by anyone | Stopped on a usage limit | its brief is in the session's workflow script; re-run before the next defense change |
 
 ### Things the next session must know
 

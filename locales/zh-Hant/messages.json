@@ -633,6 +633,7 @@
   "sim.that_request_is_full_634ea7b08e": { "en": "That request is full.", "text": "那個請求已滿。" },
   "sim.that_request_is_gone_b8dd029ac5": { "en": "That request is gone.", "text": "那個請求已經不見了。" },
   "sim.that_spot_isn_t_free_456ff69506": { "en": "That spot isn't free.", "text": "那個位置不是空的。" },
+  "sim.that_would_block_too_many_ways_into_your_village_try_another_be841f0c1c": { "en": "That would block too many ways into your village. Try another spot.", "text": "這樣會擋住太多進入你村莊的路。換個位置試試。" },
   "sim.that_temper_is_not_possible_5655243369": { "en": "That temper is not possible.", "text": "無法那樣淬鍊。" },
   "sim.the_alliance_war_has_started_a622593f07": { "en": "The Alliance War has started!", "text": "同盟戰開始了！" },
   "sim.the_alliance_war_is_not_running_6f7b44b22a": { "en": "The Alliance War is not running.", "text": "同盟戰目前沒有進行。" },
