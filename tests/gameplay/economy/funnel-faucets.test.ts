@@ -78,9 +78,9 @@ describe('E01: the Starter Pack is not lost to a refused first try', () => {
 });
 
 describe('E03: the Clan Stipend is the entry product, not the ceiling', () => {
-  it('pays less than the $9.99 Box in all, and more Jade per dollar than any pack', () => {
+  it('pays less than the Box of Jade in all, and more Jade per dollar than any pack', () => {
     const st = data.store.stipend!;
-    const box = data.store.packs.find((p) => p.usd === 9.99)!;
+    const box = data.store.packs.find((p) => p.id === 'moonstones_3')!;
     expect(st.payments * st.jadePerPayment).toBeLessThan(box.moonstones);
     for (const p of data.store.packs) expect((st.payments * st.jadePerPayment) / st.usd).toBeGreaterThan(p.moonstones / p.usd);
   });

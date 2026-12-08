@@ -55,11 +55,11 @@ describe('purchase integrity on the server', () => {
   it('GLOBAL-005: releasing a hold and paying anyway does not take a minor past the cap', async () => {
     const w = world({ shared: payments() });
     const kid = await w.player('Kid');
-    const big = await kid.purchaseIntent({ store: 'apple', productId: 'moonstones_5', under18: true }); // 49.99
+    const big = await kid.purchaseIntent({ store: 'apple', productId: 'moonstones_5', under18: true }); // 34.99
     await kid.releaseIntent({ accountToken: big.accountToken, outcome: 'cancelled' }); // a modified game frees the hold …
-    const small = await kid.purchaseIntent({ store: 'apple', productId: 'moonstones_1', under18: true }); // … to fit 1.99
-    await kid.redeem({ store: 'apple', storeProductId: 'jade_pouch', receipt: appleTxn('jade_pouch', small.accountToken) });
-    // … then pays the "cancelled" one: refused at redeem (51.98 > 50), nothing credited.
+    const small = await kid.purchaseIntent({ store: 'apple', productId: 'moonstones_5', under18: true }); // … to fit a second one
+    await kid.redeem({ store: 'apple', storeProductId: 'jade_vault', receipt: appleTxn('jade_vault', small.accountToken) });
+    // … then pays the "cancelled" one: refused at redeem (69.98 > 50), nothing credited.
     await expect(kid.redeem({ store: 'apple', storeProductId: 'jade_vault', receipt: appleTxn('jade_vault', big.accountToken) })).rejects.toMatchObject({ code: 'purchase_refused' });
     expect((await kid.purchaseHistory()).purchases).toHaveLength(1);
   });
@@ -85,20 +85,20 @@ describe('purchase integrity on the server', () => {
   });
 
   it('A24: Sandbox credit is capped per device across accounts, and per day for the whole server', async () => {
-    const w = world({ shared: { ...payments({ testCreditCapUsd: 10 }), policy: { sandboxDailyCapUsd: 15 } } });
+    const w = world({ shared: { ...payments({ testCreditCapUsd: 10 }), policy: { sandboxDailyCapUsd: 12 } } });
     const buy = async (p: Awaited<ReturnType<typeof w.player>>, device: string) => {
-      const i = await p.purchaseIntent({ store: 'apple', productId: 'moonstones_2', under18: false, device }); // 4.99, Sandbox
+      const i = await p.purchaseIntent({ store: 'apple', productId: 'moonstones_2', under18: false, device }); // 3.49, Sandbox
       return p.redeem({ store: 'apple', storeProductId: 'jade_bag', receipt: appleTxn('jade_bag', i.accountToken) });
     };
     const ann = await w.player('Ann');
     await buy(ann, DEVICE);
     await buy(ann, DEVICE);
     const again = await w.player('Ann Two');
-    await expect(buy(again, DEVICE)).rejects.toMatchObject({ code: 'purchase_refused' }); // same phone: 14.97 > 10
+    await expect(buy(again, DEVICE)).rejects.toMatchObject({ code: 'purchase_refused' }); // same phone: 10.47 > 10
     const ben = await w.player('Ben');
-    await buy(ben, 'device-bbbbbbbb'); // 14.97 today on the whole server
+    await buy(ben, 'device-bbbbbbbb'); // 10.47 today on the whole server
     const cat = await w.player('Cat');
-    await expect(buy(cat, 'device-cccccccc')).rejects.toMatchObject({ code: 'purchase_refused' }); // 19.96 > 15 a day
+    await expect(buy(cat, 'device-cccccccc')).rejects.toMatchObject({ code: 'purchase_refused' }); // 13.96 > 12 a day
     w.advance(24 * 3_600_000);
     expect((await buy(cat, 'device-cccccccc')).already).toBe(false);
   });
@@ -132,6 +132,6 @@ describe('purchase integrity on the server', () => {
     expect(r1.usd).toBeCloseTo(4.94, 2);
     const i2 = await ann.purchaseIntent({ store: 'apple', productId: 'moonstones_2', under18: false });
     const r2 = await ann.redeem({ store: 'apple', storeProductId: 'jade_bag', receipt: appleTxn('jade_bag', i2.accountToken, { currency: 'JPY', price: 750000 }) });
-    expect(r2.usd).toBe(4.99); // no JPY rate: the catalog price
+    expect(r2.usd).toBe(3.49); // no JPY rate: the catalog price
   });
 });

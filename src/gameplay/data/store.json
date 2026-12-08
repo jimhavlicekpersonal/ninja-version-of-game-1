@@ -10,37 +10,37 @@
     {
       "id": "moonstones_1",
       "name": "Pouch of Jade",
-      "usd": 1.99,
+      "usd": 1.49,
       "moonstones": 100
     },
     {
       "id": "moonstones_2",
       "name": "Bag of Jade",
-      "usd": 4.99,
+      "usd": 3.49,
       "moonstones": 280
     },
     {
       "id": "moonstones_3",
       "name": "Box of Jade",
-      "usd": 9.99,
+      "usd": 6.99,
       "moonstones": 600
     },
     {
       "id": "moonstones_4",
       "name": "Chest of Jade",
-      "usd": 19.99,
+      "usd": 13.99,
       "moonstones": 1300
     },
     {
       "id": "moonstones_5",
       "name": "Vault of Jade",
-      "usd": 49.99,
+      "usd": 34.99,
       "moonstones": 3500
     },
     {
       "id": "moonstones_6",
       "name": "Dragon Hoard of Jade",
-      "usd": 99.99,
+      "usd": 69.99,
       "moonstones": 7500
     }
   ],
@@ -168,7 +168,7 @@
     "$comment": "Clan Stipend: a consumable (not auto-renewing). Buying it adds `payments` daily Jade payments; one can be claimed per UTC day while the game is open. Missed days are not lost: the stipend lasts until every payment is claimed. It can be bought again once no payments are left. Report section 5 step 6 (economy E03): 12 Jade a payment (360 for $2.99, 120 Jade/$), so it is the entry product and not the ceiling: the $9.99 Box (600) used to equal a $2.99 stipend. A stipend bought before keeps the Jade it was sold with (save v18 `stipend.jade`).",
     "id": "clan_stipend",
     "name": "Clan Stipend",
-    "usd": 2.99,
+    "usd": 1.99,
     "payments": 30,
     "jadePerPayment": 12
   }

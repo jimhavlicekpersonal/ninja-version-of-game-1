@@ -47,7 +47,7 @@ describe('Moonstone prices', () => {
   it('bigger packs give more Moonstones per dollar; prices match the spec', () => {
     const packs = data.store.packs;
     // Design re-audit: a $0.99 pack for markets where $1.99 is a lot.
-    expect(packs.map((p) => p.usd)).toEqual([0.99, 1.99, 4.99, 9.99, 19.99, 49.99, 99.99]);
+    expect(packs.map((p) => p.usd)).toEqual([0.99, 1.49, 3.49, 6.99, 13.99, 34.99, 69.99]);
     for (let i = 1; i < packs.length; i++) expect(packs[i].moonstones / packs[i].usd).toBeGreaterThan(packs[i - 1].moonstones / packs[i - 1].usd);
   });
 });
@@ -202,12 +202,12 @@ describe('purchases end to end with the mock provider (all logged in analytics)'
   it('players under 18 have a monthly spending cap', async () => {
     const { c } = await controller();
     c.dispatch({ type: 'setProfile', under18: true });
-    expect((await c.purchase('moonstones_4')).ok).toBe(true); // $19.99
-    expect((await c.purchase('moonstones_4')).ok).toBe(true); // $39.98
-    const r = await c.purchase('moonstones_4'); // would be $59.97
+    expect((await c.purchase('moonstones_5')).ok).toBe(true); // $34.99
+    expect((await c.purchase('moonstones_4')).ok).toBe(true); // $48.98
+    const r = await c.purchase('moonstones_4'); // would be $62.97
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.code).toBe('SPEND_CAP');
-    expect(spentThisMonth(c.state, c.now())).toBeCloseTo(39.98);
+    expect(spentThisMonth(c.state, c.now())).toBeCloseTo(48.98);
   });
 
   it('Moonstone spends (skip, top-up, lodge, skin) are logged too', async () => {

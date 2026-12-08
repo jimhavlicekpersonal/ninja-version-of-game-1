@@ -114,8 +114,8 @@ describe('checked purchases: the game side', () => {
 
   it('is refused before paying when the under-18 cap is reached', async () => {
     const s = await setup({ under18: true });
-    expect((await s.controller.purchase('moonstones_5')).ok).toBe(true); // 49.99
-    const r = await s.controller.purchase('moonstones_1');
+    expect((await s.controller.purchase('moonstones_5')).ok).toBe(true); // 34.99
+    const r = await s.controller.purchase('moonstones_5'); // would be 69.98
     expect(r).toMatchObject({ ok: false });
     expect(s.store.requests).toHaveLength(1); // the store was never asked the second time
   });

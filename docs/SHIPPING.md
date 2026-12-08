@@ -168,18 +168,18 @@ Create these in App Store Connect (In-App Purchases) and the Play Console (In-ap
 | Store id | Game id | Type | USD | What it gives |
 |---|---|---|---|---|
 | `jade_pinch` | `moonstones_0` | Consumable | 0.99 | 45 Jade (Pinch of Jade) |
-| `jade_pouch` | `moonstones_1` | Consumable | 1.99 | 100 Jade (Pouch of Jade) |
-| `jade_bag` | `moonstones_2` | Consumable | 4.99 | 280 Jade (Bag of Jade) |
-| `jade_box` | `moonstones_3` | Consumable | 9.99 | 600 Jade (Box of Jade) |
-| `jade_chest` | `moonstones_4` | Consumable | 19.99 | 1,300 Jade (Chest of Jade) |
-| `jade_vault` | `moonstones_5` | Consumable | 49.99 | 3,500 Jade (Vault of Jade) |
-| `jade_hoard` | `moonstones_6` | Consumable | 99.99 | 7,500 Jade (Dragon Hoard of Jade) |
-| `season_scroll` | `lantern_pass` | **Consumable in both stores** (decided 2026-11-05; see below) | 4.99 | Season Scroll premium track |
-| `offer_starter` | `offer_starter` | Consumable (the game allows it once per account) | 1.99 | Starter offer |
-| `offer_builder` | `offer_builder` | Consumable | 4.99 | Builder offer |
-| `offer_war_prep` | `offer_war_prep` | Consumable | 2.99 | War prep offer |
-| `offer_keep` | `offer_keep` | Consumable | 4.99 | Keep Celebration offer: 300 Jade plus supplies sized for the buyer's Keep, offered when a Keep level is reached (report section 5 step 6) |
-| `clan_stipend` | `clan_stipend` | Consumable (describe it as "30 daily Jade payments", never "monthly": nothing renews) | 2.99 | Clan Stipend: 30 payments of 12 Jade (was 20 until report section 5 step 6; stipends bought before keep 20), one claimable per UTC day, none lost; buyable again once all are claimed |
+| `jade_pouch` | `moonstones_1` | Consumable | 1.49 | 100 Jade (Pouch of Jade) |
+| `jade_bag` | `moonstones_2` | Consumable | 3.49 | 280 Jade (Bag of Jade) |
+| `jade_box` | `moonstones_3` | Consumable | 6.99 | 600 Jade (Box of Jade) |
+| `jade_chest` | `moonstones_4` | Consumable | 13.99 | 1,300 Jade (Chest of Jade) |
+| `jade_vault` | `moonstones_5` | Consumable | 34.99 | 3,500 Jade (Vault of Jade) |
+| `jade_hoard` | `moonstones_6` | Consumable | 69.99 | 7,500 Jade (Dragon Hoard of Jade) |
+| `season_scroll` | `lantern_pass` | **Consumable in both stores** (decided 2026-11-05; see below) | 3.49 | Season Scroll premium track |
+| `offer_starter` | `offer_starter` | Consumable (the game allows it once per account) | 0.99 | Starter offer |
+| `offer_builder` | `offer_builder` | Consumable | 3.49 | Builder offer |
+| `offer_war_prep` | `offer_war_prep` | Consumable | 1.99 | War prep offer |
+| `offer_keep` | `offer_keep` | Consumable | 3.49 | Keep Celebration offer: 300 Jade plus supplies sized for the buyer's Keep, offered when a Keep level is reached (report section 5 step 6) |
+| `clan_stipend` | `clan_stipend` | Consumable (describe it as "30 daily Jade payments", never "monthly": nothing renews) | 1.99 | Clan Stipend: 30 payments of 12 Jade (was 20 until report section 5 step 6; stipends bought before keep 20), one claimable per UTC day, none lost; buyable again once all are claimed |
 
 These two were missing from this table before 2026-11-06 (state-of-the-game report, section 5 step 4, economy E08): a store set up from it would have shown "Not sold here" on the two cheapest products. `tests/backend/release-config.test.ts` now checks that every product in `store.json` `storeProductIds` is listed here.
 

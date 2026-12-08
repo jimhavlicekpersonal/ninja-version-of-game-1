@@ -9,7 +9,7 @@
       "title": "Starter Pack",
       "description": "A one-time boost for new clan leaders: Jade and resources to speed things up.",
       "productId": "offer_starter",
-      "usd": 1.99,
+      "usd": 0.99,
       "contents": {
         "moonstones": 300,
         "acorns": 15000,
@@ -27,7 +27,7 @@
       "title": "Artisan's Bundle",
       "description": "Jade to hire another Village Artisan, plus a little extra.",
       "productId": "offer_builder",
-      "usd": 4.99,
+      "usd": 3.49,
       "contents": {
         "moonstones": 650
       },
@@ -43,7 +43,7 @@
       "title": "War Supplies",
       "description": "Get ready for the Alliance War: Provisions for your warriors, and Jade.",
       "productId": "offer_war_prep",
-      "usd": 2.99,
+      "usd": 1.99,
       "contents": {
         "moonstones": 150,
         "dew": 25000
@@ -59,7 +59,7 @@
       "title": "Keep Celebration",
       "description": "Your Keep grew. Supplies sized for your new Keep level, and Jade.",
       "productId": "offer_keep",
-      "usd": 4.99,
+      "usd": 3.49,
       "contents": {
         "moonstones": 300,
         "acorns": 40000,

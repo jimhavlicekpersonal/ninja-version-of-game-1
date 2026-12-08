@@ -12,7 +12,7 @@
   "estimate": { "defaultPace": 0.6, "minDaysForPace": 3, "guardPackMultiple": 6 },
   "bonus": { "everyPoints": 300, "reward": { "acorns": 3000, "dew": 3000 }, "maxPerSeason": 17 },
   "productId": "lantern_pass",
-  "usd": 4.99,
+  "usd": 3.49,
   "premiumBuildSpeedBonus": 0.2,
   "noSaleLastDays": 4,
   "noSaleUnlessTiers": 15,

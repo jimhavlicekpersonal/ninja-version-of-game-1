@@ -149,7 +149,7 @@ for (const [label, makeRepo] of repoFactories) {
       expect(intent.storeProductId).toBe('jade_bag');
       const receipt = appleTxn('jade_bag', intent.accountToken);
       const r = await ann.redeem({ store: 'apple', storeProductId: 'jade_bag', receipt });
-      expect(r).toMatchObject({ productId: 'moonstones_2', usd: 4.99, heldOnServer: true, already: false });
+      expect(r).toMatchObject({ productId: 'moonstones_2', usd: 3.49, heldOnServer: true, already: false });
       const after = deserialize((await ann.getVillage())!.file, data);
       expect(after.resources.moonstones - before).toBe(280);
       expect(after.purchases.map((p) => p.id)).toContain(r.transactionId);
@@ -180,12 +180,12 @@ for (const [label, makeRepo] of repoFactories) {
       const { w } = await setup();
       const kid = await w.player('Kid');
       const cap = data.store.minorMonthlyCapUsd; // 50
-      // 49.99 goes through …
+      // 34.99 goes through …
       const big = await kid.purchaseIntent({ store: 'apple', productId: 'moonstones_5', under18: true });
-      // … while that intent is open, another 1.99 would pass the cap.
-      await expect(kid.purchaseIntent({ store: 'apple', productId: 'moonstones_1', under18: true })).rejects.toMatchObject({ code: 'purchase_refused' });
+      // … while that intent is open, a second one would pass the cap.
+      await expect(kid.purchaseIntent({ store: 'apple', productId: 'moonstones_5', under18: true })).rejects.toMatchObject({ code: 'purchase_refused' });
       await kid.redeem({ store: 'apple', storeProductId: 'jade_vault', receipt: appleTxn('jade_vault', big.accountToken) });
-      await expect(kid.purchaseIntent({ store: 'apple', productId: 'moonstones_1', under18: true })).rejects.toMatchObject({ code: 'purchase_refused' });
+      await expect(kid.purchaseIntent({ store: 'apple', productId: 'moonstones_5', under18: true })).rejects.toMatchObject({ code: 'purchase_refused' });
       expect(cap).toBe(50);
       // Next month the cap starts over.
       w.setTime(Date.UTC(2026, 4, 1, 1));
@@ -199,7 +199,7 @@ for (const [label, makeRepo] of repoFactories) {
     it('reserves the cap atomically: simultaneous intents cannot both pass it (GLOBAL-004)', async () => {
       const { w } = await setup();
       const kid = await w.player('Kid');
-      // Two $49.99 intents at once (two taps, two devices): only one fits the $50 cap.
+      // Two $34.99 intents at once (two taps, two devices): only one fits the $50 cap.
       const both = await Promise.allSettled([1, 2, 3].map(() => kid.purchaseIntent({ store: 'apple', productId: 'moonstones_5', under18: true })));
       expect(both.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
       expect(both.filter((r) => r.status === 'rejected').map((r) => (r as PromiseRejectedResult).reason.code)).toEqual(['purchase_refused', 'purchase_refused']);
@@ -216,14 +216,14 @@ for (const [label, makeRepo] of repoFactories) {
       // Ask to Buy: still held well past the normal 30 minutes, so a late approval cannot pass the cap.
       await kid.releaseIntent({ accountToken: second.accountToken, outcome: 'pending' });
       w.advance(3 * 24 * 3_600_000);
-      await expect(kid.purchaseIntent({ store: 'apple', productId: 'moonstones_1', under18: true })).rejects.toMatchObject({ code: 'purchase_refused' });
+      await expect(kid.purchaseIntent({ store: 'apple', productId: 'moonstones_5', under18: true })).rejects.toMatchObject({ code: 'purchase_refused' });
       // A "cancelled" for an intent already used, or someone else's, changes nothing.
       const other = await w.player('Other');
       expect(await other.releaseIntent({ accountToken: second.accountToken, outcome: 'cancelled' })).toEqual({ changed: false });
       await kid.redeem({ store: 'apple', storeProductId: 'jade_vault', receipt: appleTxn('jade_vault', second.accountToken) });
       expect(await kid.releaseIntent({ accountToken: second.accountToken, outcome: 'cancelled' })).toEqual({ changed: false });
       // The approved purchase counts this month.
-      await expect(kid.purchaseIntent({ store: 'apple', productId: 'moonstones_1', under18: true })).rejects.toMatchObject({ code: 'purchase_refused' });
+      await expect(kid.purchaseIntent({ store: 'apple', productId: 'moonstones_5', under18: true })).rejects.toMatchObject({ code: 'purchase_refused' });
     });
 
     it('keeps under 18 once said: no device or village can switch it back; staff can (GLOBAL-006)', async () => {
@@ -236,7 +236,7 @@ for (const [label, makeRepo] of repoFactories) {
       expect(deserialize((await kid.getVillage())!.file, data).profile.under18).not.toBe(false);
       w.advance(31 * 24 * 3_600_000);
       await kid.purchaseIntent({ store: 'apple', productId: 'moonstones_5', under18: false });
-      await expect(kid.purchaseIntent({ store: 'apple', productId: 'moonstones_1', under18: false })).rejects.toMatchObject({ code: 'purchase_refused' });
+      await expect(kid.purchaseIntent({ store: 'apple', productId: 'moonstones_5', under18: false })).rejects.toMatchObject({ code: 'purchase_refused' });
       // Support checked: staff clear it, and the player is asked again.
       await w.core.admin.resetAge('staff', kid.id, { note: 'parent confirmed adult account holder' });
       expect(deserialize((await kid.getVillage())!.file, data).profile.under18).toBeNull();
@@ -288,7 +288,7 @@ for (const [label, makeRepo] of repoFactories) {
       g.tokens.set('token-promo-eco06', { purchaseState: 0, consumptionState: 0, acknowledgementState: 0, orderId: 'GPA.PROMO', purchaseTimeMillis: String(w.now()), obfuscatedExternalAccountId: intent.accountToken, purchaseType: 1 });
       await kid.redeem({ store: 'google', storeProductId: storeProductId(data, 'moonstones_5'), receipt: 'token-promo-eco06' });
       expect((await kid.purchaseHistory()).purchases).toHaveLength(1);
-      // The $49.99 promo used none of the $50 cap: another $49.99 still fits.
+      // The $34.99 promo used none of the $50 cap: another $34.99 still fits.
       await expect(kid.purchaseIntent({ store: 'google', productId: 'moonstones_5', under18: true })).resolves.toBeTruthy();
     });
 
