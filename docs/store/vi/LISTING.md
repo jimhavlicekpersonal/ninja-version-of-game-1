@@ -6,7 +6,7 @@ Văn bản chuẩn bị cho App Store và Google Play (vi-VN), dùng cùng ngôn
 - Phụ đề App Store: **Làng ninja ẩn trong núi**
 - Mô tả ngắn Google Play: **Xây làng ẩn, huấn luyện chiến binh, đột kích thành trì đối thủ**
 - Văn bản quảng bá: **Dẫn dắt gia tộc của bạn vượt qua Thử Thách Bóng Tối không hồi kết. Khói, phá hoại và mưu trí thắng sức mạnh.**
-- Từ khóa: `ninja,shinobi,gia tộc,làng,chiến thuật,đột kích,phòng thủ,tháp,lâu đài,chiến tranh,liên minh,bom khói`
+- Từ khóa: `ninja,shinobi,gia tộc,làng,chiến thuật,đột kích,phòng thủ,tháp,lâu đài,chiến tranh,liên minh`
 
 ## Mô tả
 

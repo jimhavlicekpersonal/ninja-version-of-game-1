@@ -73,6 +73,7 @@ export { STATS_EXPLAINER, statsExplainer } from './statsText';
 
 export type { HudDeps } from './hudDeps';
 import type { HudDeps } from './hudDeps';
+import { browserStore, takeReminderAsk, type ReminderMoment } from './reminderAsk';
 
 /** localStorage: the kept village already offered at start-up. */
 const RECOVERY_SEEN_KEY = 'tk.recoveryOffered';
@@ -222,12 +223,16 @@ export class Hud {
     this.deps.groveSource.subscribe(() => this.refresh());
     // P6-08: an offer the same moment triggered (the Keep Celebration) waits until the milestone card is gone.
     this.c.onOffer((rule) => this.afterMilestones(() => this.econ.showOffer(rule)));
+    // Money audit M-29 (C-06): a paid receipt the server refused for good is told once, with the reason and help.
+    this.c.onPurchaseRefused((r) => this.econ.tellRefused(r));
     // P7-14 review M4: a player new in this version has nothing to compare: no "What's new" for them.
     if (!this.c.state.tutorial.done) markWhatsNewSeen();
-    // Report section 5 step 8 (growth 8): notifications stay off until the player says yes, but the
-    // question is asked once at the moment it helps: right after the first long timer they start.
+    // Report section 5 step 8 (growth 8): notifications stay off until the player says yes. Money audit 2026-12-08
+    // M-33 (G-03): the question comes at moments of value, up to three times and never twice in a week: the first
+    // long upgrade, the first raid on the village, the first Alliance War attack (`reminderAsk.ts`).
     this.c.onEvents((events) => {
-      if (events.some((e) => e.kind === 'upgrade_start' && e.seconds > 3600)) window.setTimeout(() => void this.askNotificationsOnce(), 1200);
+      if (events.some((e) => e.kind === 'upgrade_start' && e.seconds > 3600)) window.setTimeout(() => void this.askNotificationsAt('long_upgrade'), 1200);
+      if (events.some((e) => e.kind === 'grove_attack')) window.setTimeout(() => void this.askNotificationsAt('alliance_war'), 1200);
     });
     this.bus.on('select', (id) => {
       this.selectedId = id;
@@ -479,19 +484,20 @@ export class Hud {
   // ------------------------------------------------------------ refresh
 
   private tutorialWasDone = false;
+  /** G-03: the raid moment needs no more checks this session (asked, or reminders already on). */
+  private raidAskDone = false;
 
-  /** The one contextual notifications question (never during the tutorial, never twice on a device). */
-  private async askNotificationsOnce(): Promise<void> {
-    const KEY = 'tk.notifyAsked';
+  /**
+   * The contextual notifications question (G-03): never during the tutorial, never while a dialog is open, at most
+   * once per moment and three times in all, a week apart (`reminderAsk.ts`). Off until the player says yes.
+   */
+  private async askNotificationsAt(moment: ReminderMoment): Promise<void> {
     if (!this.c.state.tutorial.done || this.deps.prefs.get('reminders')) return;
-    try {
-      if (localStorage.getItem(KEY) || document.querySelector('.modal-root .modal')) return;
-      localStorage.setItem(KEY, '1');
-    } catch {
-      return;
-    }
+    if (document.querySelector('.modal-root .modal')) return;
+    if (!takeReminderAsk(browserStore, moment, Date.now())) return;
+    if (moment === 'village_raid') this.raidAskDone = true;
     const yes = await this.confirm(
-      i18nText("ui.a_nudge_when_it_finishes_e209c0825a"),
+      moment === 'long_upgrade' ? i18nText("ui.a_nudge_when_it_finishes_e209c0825a") : i18nText("ui.notifications_and_healthy_play_a7de3df350"),
       i18nText("ui.kagemura_can_tell_you_when_the_timers__b8761751d2"),
       i18nText("ui.yes_remind_me_5c3b401d5b"),
       false,
@@ -1430,6 +1436,11 @@ export class Hud {
     const bs = builderStatus(s, localizedData(this.c.data), this.c.now());
     this.buildersEl.textContent = `${bs.free}/${bs.total}`;
     this.updateCrew();
+    // G-03: the first raid on the village (offline bot raids are logged at start, online ones when they arrive).
+    if (!this.raidAskDone && document.getElementById('battle-hud')?.hidden !== false && s.defenseLog.length > 0) {
+      if (this.deps.prefs.get('reminders')) this.raidAskDone = true;
+      else void this.askNotificationsAt('village_raid').then(() => undefined);
+    }
     if (!this.selectedId || this.sheet.hidden) return;
     if (this.sheetSignature() !== this.sheetSig) this.renderSheet();
     else this.updateSheetLive();
@@ -2704,6 +2715,11 @@ export class Hud {
       return true;
     }
     return false;
+  }
+
+  /** Close the building sheet if one is open (the tutorial's step 3, C-01); dialogs stay as they are. */
+  closeSheet(): void {
+    if (!this.sheet.hidden) this.bus.emit('select', null);
   }
 
   closeAllModals(): void {

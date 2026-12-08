@@ -213,6 +213,11 @@ export class Tutorial {
     root: HTMLElement,
     /** P6-09: asks before skipping (the HUD's confirm dialog); without it a skip is one tap, as before. */
     private readonly ask?: (title: string, text: string, confirmLabel: string) => Promise<boolean>,
+    /**
+     * Money audit 2026-12-08 section 6 (C-01): closes the open building sheet. Step 2 ends with the Coin Mint's sheet
+     * open over the Keep, and step 3 cannot ring the Keep under it (its big green Upgrade belonged to the Mint).
+     */
+    private readonly closeSheet?: () => void,
   ) {
     this.bubble.hidden = true;
     this.ring.hidden = true;
@@ -279,6 +284,8 @@ export class Tutorial {
       // No analytics event: the server reads `tutorial_step` as the first chapter's funnel (done = tutorial done).
     } else {
       const done = step >= STEPS.length;
+      // C-01: step 3 (the Keep) begins with the village in view, not under the Coin Mint's sheet from step 2.
+      if (STEPS[step]?.id === 'keep') this.closeSheet?.();
       this.c.dispatch({ type: 'tutorial', step, done });
       this.analytics.log('tutorial_step', { step, id: STEPS[step]?.id ?? 'done', done });
       if (done) this.maybeBeginLessons();

@@ -59,6 +59,22 @@ ninja,clan,village,strategy,base builder,raid,defense,tower,shinobi,war,alliance
 
 "castle" and "samurai" name things the game does not contain as such (a Clan Keep, ninja warriors): the owner decides whether to keep them (`docs/store/OWNER_CHECKLIST.md`).
 
+Every localized keyword line in `docs/store/<code>/LISTING.md` is at most 100 characters (money audit 2026-12-08 G-07: the Vietnamese one was 101; "bom khói" was dropped, 92 now).
+
+## Listing languages and territories the stores may not take (money audit 2026-12-08 G-07, M-23)
+
+Kept as they are, for the owner to check in the consoles before uploading (nothing is deleted: the game text in these languages is complete, and a store that adds the locale later can use the copy).
+
+| Listing | What may not be accepted | To verify |
+|---|---|---|
+| `am` Amharic, `ha` Hausa, `ig` Igbo, `yo` Yoruba, `zu` Zulu, `sw` Swahili | App Store Connect: probably no metadata localization for these (the store page falls back to English) | App Store Connect → App Information → Localizable information, the language list |
+| `ha` Hausa, `ig` Igbo, `yo` Yoruba | Google Play: probably not a store-listing language (Play does list `am`, `sw`, `zu`) | Play Console → Main store listing → Manage translations |
+| Any other `docs/store/<code>/` | Each console's own list and locale code (for example Norwegian is `no` in App Store Connect, `nb`/`no-NO` in Play) | both consoles |
+
+A language that neither store lists still ships in the game; only its store page is English. Before listing any language: `npm run i18n:status` (complete worksheets) and, per OWN-26, a native speaker's read.
+
+Territories the owner checklist says to exclude until licensed (`OWNER_CHECKLIST.md` OWN-28, owner items, not code): mainland China (a licensed publisher and the 版号 first), Vietnam (online-game licence), Indonesia (PSE registration), and sanctioned markets. The Vietnamese (`vi/`) and Indonesian (`id/`) listings stay prepared for when the licence exists; until then those territories stay unticked in App Store Connect and Play Console, and the listings are still used by Vietnamese- and Indonesian-speaking players in other storefronts.
+
 ## Categories and contact
 
 - **App Store:** Games → Strategy (secondary: Simulation).

@@ -4,7 +4,7 @@ import { blockReviewThisSession } from './reviewPrompt';
 import { displayData as localizedData, labelText as i18nLabel } from './i18n';
 import { t as i18nText } from './i18n';
 import { language, t } from './i18n';
-import type { GameController } from '../../gameplay/control/controller';
+import type { GameController, RefusedReceipt } from '../../gameplay/control/controller';
 import { achievementViews } from '../../gameplay/sim/achievements';
 import { activeOffers, offerReturns, offerRule, offersAllowed } from '../../gameplay/sim/offers';
 import { bandFromProfile } from '../../gameplay/sim/age';
@@ -274,12 +274,40 @@ export class EconomyUi {
     if ((r.ok && r.unsaved) || (!r.ok && !['PENDING', 'pending', 'cancelled', 'IN_PROGRESS'].includes(r.code))) blockReviewThisSession('purchase');
     if (r.ok && r.unsaved) this.kit.toast(i18nText("ui.your_purchase_is_here_but_this_device__e9f1afc3af"), 'error');
     else if (r.ok) this.kit.toast(i18nText("ui.thank_you_your_purchase_has_been_deliv_7e995803ae"), 'success');
+    // C-06: a paid purchase the server refused for good is told in its own dialog (`tellRefused`, from the controller).
+    else if (r.refused) return;
     else this.kit.toast(r.message, r.code === 'PENDING' || r.code === 'pending' ? 'info' : 'error');
+  }
+
+  /**
+   * Money audit M-29 (C-06): the player paid and the server refused the receipt for good. Told once (the controller
+   * tells each receipt once per device), with the server's reason, a reference for support and where to get help.
+   */
+  tellRefused(r: RefusedReceipt): void {
+    const env = import.meta.env as Record<string, string | undefined>;
+    const configured = env.VITE_SUPPORT_URL?.trim();
+    const shipped = language().code !== 'en' ? `./${language().code}/support.html` : './support.html';
+    const email = env.VITE_SUPPORT_EMAIL?.trim();
+    // Only sentences every language already has (the server's reason is translated through its codes); the
+    // reference is the store's own transaction id, shown as it is so support can find the payment.
+    const body = h(
+      'div',
+      { class: 'purchase-refused', 'data-id': 'purchase-refused' },
+      h('p', {}, ownedError(r.message, true)),
+      h('p', { class: 'small' }, h('code', { dir: 'ltr' }, r.reference)),
+      h(
+        'div',
+        { class: 'actions' },
+        this.legalLink(i18nText('ui.support_be91940b79'), configured || shipped),
+        email ? h('a', { class: 'btn ghost', href: `mailto:${email}?subject=${encodeURIComponent(`${i18nText('ui.kagemura_support_af3c907500')} ${r.reference}`)}` }, email) : null,
+      ),
+    );
+    const close = this.kit.modal(i18nText('ui.kagemura_support_af3c907500'), body, [{ label: i18nText('ui.ok_565339bc4d'), primary: true, onClick: () => close() }]);
   }
 
   /** A shipped legal page: a new tab on the web, a frame inside the app (a system browser can't open a bundled page). */
   private legalLink(label: string, url: string): HTMLElement {
-    if (Capacitor.isNativePlatform()) {
+    if (Capacitor.isNativePlatform() && !/^https?:/i.test(url)) {
       return h('button', { class: 'link-btn', type: 'button', onclick: () => this.kit.modal(label, h('iframe', { class: 'legal-frame', src: url, title: label }), [], 'wide') }, i18nLabel(label));
     }
     return h('a', { href: url, target: '_blank', rel: 'noopener' }, i18nLabel(label));

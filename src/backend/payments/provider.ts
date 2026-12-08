@@ -85,8 +85,11 @@ export interface PurchaseVerifier {
   intent(store: PurchaseStore, productId: string, under18: boolean | null): Promise<{ accountToken: string; storeProductId: string }>;
   redeem(receipt: StoreReceipt): Promise<RedeemResponse>;
   history(): Promise<PurchaseView[]>;
-  /** The store said cancelled (frees the under-18 cap hold) or pending (holds it until approved): GLOBAL-005. */
-  release?(accountToken: string, outcome: 'cancelled' | 'pending'): Promise<void>;
+  /**
+   * The store said cancelled (frees the under-18 cap hold) or pending (holds it until approved): GLOBAL-005. `failed`:
+   * any other store error, which charged nothing either, frees it like a cancel (money audit M-27).
+   */
+  release?(accountToken: string, outcome: 'cancelled' | 'pending' | 'failed'): Promise<void>;
 }
 
 export interface MockSale extends ProductRequest {

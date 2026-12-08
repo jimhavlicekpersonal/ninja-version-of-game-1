@@ -1190,11 +1190,13 @@ export interface PurchaseIntentResponse {
  * POST /v1/purchases/intent/release: what became of an intent that did not end in a receipt.
  * `cancelled` (the player closed the store sheet; nothing was charged) frees its share of the
  * under-18 cap at once; `pending` (Ask to Buy, a cash payment) keeps holding it for
- * `pendingHoldHours` so a late approval still counts. Anything else leaves the normal hold.
+ * `pendingHoldHours` so a late approval still counts. `failed` (money audit 2026-12-08 M-27: the store
+ * answered with an error and did not charge) ends the hold like `cancelled`; a server from before it
+ * answers `400` and the intent keeps its normal hold.
  */
 export interface IntentReleaseRequest {
   accountToken: string;
-  outcome: 'cancelled' | 'pending';
+  outcome: 'cancelled' | 'pending' | 'failed';
 }
 export interface IntentReleaseResponse {
   /** False when the intent was already used, belongs to someone else, or is unknown. */
