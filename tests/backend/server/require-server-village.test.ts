@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { HOUR } from '../../../server/core/context';
 import { importMinAccountDays } from '../../../server/core/villageImport';
 import { baseAt, world } from './harness';
+import { repoFactories } from './pg';
 
 const on = () => world({ shared: { policy: { requireServerVillage: true } } as never });
 
@@ -30,8 +31,9 @@ describe('SEC-01: REQUIRE_SERVER_VILLAGE on', () => {
     await expect(held.match()).rejects.toMatchObject({ code: 'conflict' }); // scout first: the normal rule, not no_village
   });
 
-  it('both boards list only server-held players', async () => {
-    const w = world();
+  // 2026-12-08: on Postgres too (repo filter and the leaderboard route).
+  for (const [label, makeRepo] of repoFactories) it(`both boards list only server-held players (${label})`, async () => {
+    const w = world({ repo: await makeRepo() });
     const dev = await w.player('Dev', baseAt(2));
     const held = await w.player('Held');
     await held.startVillage();
@@ -42,7 +44,7 @@ describe('SEC-01: REQUIRE_SERVER_VILLAGE on', () => {
     expect((await w.repo.topPlayers(10, { heldOnly: true })).map((p) => p.id)).toEqual([held.id]);
     expect(await w.repo.rankOf(100, { heldOnly: true })).toBe(1);
     expect((await w.repo.rankedPlayers({ heldOnly: true })).map((p) => p.id)).toEqual([held.id]);
-    const w2 = on();
+    const w2 = world({ repo: await makeRepo(), shared: { policy: { requireServerVillage: true } } as never });
     const viewer = await w2.player('Viewer');
     await viewer.startVillage();
     const other = await w2.player('Other');
