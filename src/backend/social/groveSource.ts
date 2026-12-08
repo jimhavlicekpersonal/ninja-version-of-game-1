@@ -90,6 +90,8 @@ export interface GroveSnapshot {
   ask: { ok: boolean; message: string; readyAt?: number };
   raid: GroveRaidSnapshot;
   canLeave: boolean;
+  /** API-1: this player leads the Alliance and the server can remove members (feature `alliance-remove`). */
+  canRemove: boolean;
   /** Report and block are offered (real players on a server that supports them; never for bot Alliances). */
   moderation: boolean;
   /** Players this player blocked. */
@@ -115,6 +117,8 @@ export interface GroveSource {
   join(id?: string): Promise<ActionResult>;
   create(name: string): Promise<ActionResult>;
   leave(): Promise<ActionResult>;
+  /** API-1: the leader removes a member. */
+  removeMember(playerId: string): Promise<ActionResult>;
   send(text: string): Promise<ActionResult>;
   ask(): Promise<ActionResult>;
   donate(requestId: string, troop: string): Promise<ActionResult>;
@@ -182,6 +186,7 @@ export class LocalGroveSource implements GroveSource {
       ask: canRequest(s, now, gd),
       raid,
       canLeave: false,
+      canRemove: false,
       // The offline Alliance is bots with canned lines: nothing for a moderator to see.
       moderation: false,
       blocked: [],
@@ -210,6 +215,9 @@ export class LocalGroveSource implements GroveSource {
     return this.run({ type: 'joinGrove' });
   }
   async leave(): Promise<ActionResult> {
+    return { ok: false, message: 'Offline Alliances cannot be left.' };
+  }
+  async removeMember(): Promise<ActionResult> {
     return { ok: false, message: 'Offline Alliances cannot be left.' };
   }
   async send(text: string): Promise<ActionResult> {
@@ -484,6 +492,7 @@ export class RemoteGroveSource implements GroveSource {
       ask,
       raid,
       canLeave: Boolean(g),
+      canRemove: g?.you.role === 'Leader' && this.moderation && Boolean(this.conn.server?.features.includes('alliance-remove')),
       moderation: this.moderation,
       blocked: this.blockedList.map((b) => ({ id: b.id, name: b.name })),
     };
@@ -554,6 +563,12 @@ export class RemoteGroveSource implements GroveSource {
       this.cursor = undefined;
       this.raidView = null;
       await this.conn.sync();
+    });
+  }
+
+  removeMember(playerId: string): Promise<ActionResult> {
+    return this.act(async () => {
+      this.grove = await this.port.removeGroveMember(playerId);
     });
   }
 

@@ -1,4 +1,4 @@
-import { presetChatId } from '../../src/backend/net/protocol';
+import { ALLIANCE_REMOVED_DAYS, presetChatId } from '../../src/backend/net/protocol';
 /** Real Groves: membership, filtered chat, troop requests and donations. */
 import { filterText } from '../../src/gameplay/sim/social/grove';
 import { CONTACT_REMOVED, enforceChat } from './contactFilter';
@@ -15,7 +15,7 @@ import { checkChatAllowed, ageBandOf } from './age';
 import { withholdForReader } from './compliance';
 import { maxReinforcementAt } from './pvp';
 import { applyServerResult, hasServerVillage, requireHeldVillage } from './village';
-import { detailError, fail, requireFeature } from './errors';
+import { detailError, fail, requireFeature, utcDate } from './errors';
 import { isReservedName } from '../../src/backend/net/names';
 
 
@@ -116,6 +116,7 @@ export async function joinGrove(ctx: ServerContext, me: Player, id: string): Pro
   checkRejoinWait(ctx, me);
   const grove = await ctx.repo.getGrove(String(id));
   if (!grove) throw fail(404, 'not_found', 'alliance.missing');
+  if (me.groveRemovedFrom === grove.id && (me.groveRemovedUntil ?? 0) > ctx.now()) throw fail(403, 'unauthorized', 'alliance.removed', { date: utcDate(me.groveRemovedUntil!, 22) });
   const rows = await ctx.repo.members(grove.id);
   if (!rows.length) throw fail(404, 'not_found', 'alliance.empty');
   if (rows.length >= maxMembers(ctx)) throw fail(409, 'full', 'alliance.full');
@@ -147,6 +148,33 @@ export async function leaveGrove(ctx: ServerContext, me: Player, opts: { quiet?:
       if (p) await system(ctx, grove.id, `${isolateName(p.name)} is the new leader.`);
     }
   }
+}
+
+/**
+ * API-1: the leader removes a member (an Elder, a plain Member). The member leaves as if they had left, waits the
+ * usual rejoin time for any Alliance and ALLIANCE_REMOVED_DAYS for this one; the chat says who was removed. Answers
+ * the Alliance as the leader now sees it.
+ */
+export async function removeMember(ctx: ServerContext, me: Player, targetId: unknown): Promise<GroveView> {
+  const { grove, role } = await requireGrove(ctx, me);
+  if (role !== 'Leader') throw fail(403, 'unauthorized', 'alliance.leader_removes');
+  const id = String(targetId ?? '');
+  if (!id || id === me.id) throw fail(400, 'bad_request', 'alliance.cannot_remove');
+  let removed: Player | null = null;
+  await ctx.repo.transaction(async (tx) => {
+    // Under the Alliance's lock (as joins are), so a member who is leaving or joining is not removed half-way.
+    await tx.lockPlayer(`grove:${grove.id}`);
+    const m = (await tx.members(grove.id)).find((r) => r.playerId === id);
+    if (!m) throw fail(404, 'not_found', 'alliance.cannot_remove');
+    removed = await tx.getPlayer(id);
+    const now = ctx.now();
+    await tx.removeMember(grove.id, id);
+    await tx.updatePlayer(id, { groveId: null, groveLeftAt: now, groveRemovedFrom: grove.id, groveRemovedUntil: now + ALLIANCE_REMOVED_DAYS * 24 * HOUR });
+    await tx.closeRequestsOf(id);
+  });
+  const name = (removed as Player | null)?.name;
+  await system(ctx, grove.id, name ? `${isolateName(name)} was removed from the Alliance.` : 'A member left the Alliance.');
+  return groveView(ctx, me, grove);
 }
 
 /** The player's Grove, or null when they are not in one. */

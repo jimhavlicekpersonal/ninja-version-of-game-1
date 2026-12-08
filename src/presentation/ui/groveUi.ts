@@ -10,7 +10,7 @@ import { t as i18nText } from './i18n';
  * The Grove Lodge (donated troops) and raid history are village state.
  */
 import { t } from './i18n';
-import { REPORT_REASONS, type ReportReason } from '../../backend/net/protocol';
+import { ALLIANCE_REMOVED_DAYS as REMOVED_DAYS, REPORT_REASONS, type ReportReason } from '../../backend/net/protocol';
 import type { GroveSnapshot, GroveSource, ReportTarget } from '../../backend/social/groveSource';
 import { hasContact, reinforcementCapacity, reinforcementHousing } from '../../gameplay/sim/social/grove';
 import { CONTACT_NAME_REFUSED } from '../../gameplay/sim/social/contactFilter';
@@ -209,7 +209,7 @@ export class GroveUi {
       const text = snap.kind === 'local' && m.kind !== 'chat' && snap.name ? owned.split(snap.name).join(generatedName(snap.name, 'grove')) : owned; // NAT-5: no replaceAll (Chrome 85)
       // Report or block another player's message (Apple 1.2); never on your own, system lines or bots.
       const more = snap.moderation && m.fromId && !m.mine ? h('button', { class: 'chat-more', type: 'button', title: i18nText("ui.report_or_block_82eba729f4"), 'aria-label': i18nText("ui.report_or_block_b1e0527c7b", { arg1: isolateName(m.who) }) }, '⋯') : null;
-      more?.addEventListener('click', () => this.moderate({ playerId: m.fromId, name: m.who, messageId: m.id }, m.text, false, redraw));
+      more?.addEventListener('click', () => this.moderate({ playerId: m.fromId, name: m.who, messageId: m.id }, m.text, false, redraw, snap.canRemove && snap.members.some((x) => x.id === m.fromId)));
       list.append(
         h(
           'div',
@@ -298,7 +298,7 @@ export class GroveUi {
   private membersTab(body: HTMLElement, snap: GroveSnapshot, redraw: () => void): void {
     snap.members.forEach((r, i) => {
       const more = snap.moderation && !r.you ? h('button', { class: 'chat-more', type: 'button', title: i18nText("ui.report_or_block_82eba729f4"), 'aria-label': i18nText("ui.report_or_block_b1e0527c7b", { arg1: isolateName(r.name) }) }, '⋯') : null;
-      more?.addEventListener('click', () => this.moderate({ playerId: r.id, name: r.name }, null, r.blocked, redraw));
+      more?.addEventListener('click', () => this.moderate({ playerId: r.id, name: r.name }, null, r.blocked, redraw, snap.canRemove));
       body.append(
         h(
           'div',
@@ -322,7 +322,7 @@ export class GroveUi {
    * Report a message or a player to the moderators, with a reason, an
    * optional note and an "also block" box; or just block (or unblock) them.
    */
-  private moderate(target: ReportTarget, quote: string | null, blocked: boolean, redraw: () => void): void {
+  private moderate(target: ReportTarget, quote: string | null, blocked: boolean, redraw: () => void, canRemove = false): void {
     const body = h('div', { class: 'report-form' });
     if (quote) body.append(h('blockquote', { class: 'report-quote' }, h('b', {}, h('bdi', {}, target.name)), ' ', quote));
     body.append(h('p', { class: 'muted small' }, quote ? i18nText("ui.moderators_see_the_message_exactly_as__ca99ff4fef") : i18nText("ui.tell_the_moderators_what_did_0abde97331", { arg1: isolateName(target.name) })));
@@ -337,6 +337,16 @@ export class GroveUi {
       quote ? i18nText("ui.report_message_0a1e3c5275") : i18nText("ui.report_e70c48c496", { arg1: isolateName(target.name) }),
       body,
       [
+        // API-1: the leader can also remove the member (they wait ALLIANCE_REMOVED_DAYS to join this Alliance again).
+        canRemove && {
+          label: t('alliance.remove'),
+          danger: true,
+          onClick: async () => {
+            close();
+            const ok = await this.d.kit.confirm(t('alliance.removeTitle', { name: isolateName(target.name) }), t('alliance.removeConfirm', { days: REMOVED_DAYS }), t('alliance.removeButton'), true);
+            if (ok) void this.run(() => this.src.removeMember(target.playerId), redraw);
+          },
+        },
         blocked
           ? { label: i18nText("ui.unblock_712da63171"), onClick: () => (close(), void this.run(() => this.src.unblock(target.playerId), redraw, false)) }
           : { label: i18nText("ui.block_only_c48907164a"), onClick: () => (close(), void this.run(() => this.src.block(target.playerId), redraw, false)) },

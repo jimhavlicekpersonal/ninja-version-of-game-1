@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { world, HOUR } from './harness';
 import { repoFactories } from './pg';
 import { MAX_OPEN_REPORTS_PER_REPORTER } from '../../../server/core/moderation';
+import { ALLIANCE_REMOVED_DAYS } from '../../../src/backend/net/protocol';
 
 const refusal = async (p: Promise<unknown>) => p.then(() => null, (e: { status: number; code: string }) => e);
 const MIN = 60_000;
@@ -25,6 +26,36 @@ describe.each(repoFactories)('%s', (_store, make) => {
       expect((await refusal(mal.createGrove('Other Clan')))?.status).toBe(429);
       w.advance(31 * MIN);
       await mal.joinGrove(g.id);
+    });
+
+    it('the leader removes a member, who may not rejoin that Alliance for ALLIANCE_REMOVED_DAYS (other Alliances after the usual wait)', async () => {
+      const w = world({ repo: await make() });
+      const ann = await w.player('Ann');
+      const g = await ann.createGrove('Hidden Leaf');
+      const mal = await w.player('Mal');
+      const bob = await w.player('Bob');
+      await mal.joinGrove(g.id);
+      await bob.joinGrove(g.id);
+      // Only the leader removes, never themself.
+      expect((await refusal(bob.removeGroveMember(mal.id)))?.status).toBe(403);
+      expect((await refusal(ann.removeGroveMember(ann.id)))?.status).toBe(400);
+      const view = await ann.removeGroveMember(mal.id);
+      expect(view.members.map((m) => m.id)).not.toContain(mal.id);
+      expect(await mal.myGrove()).toBeNull();
+      expect((await ann.chat()).messages.some((m) => m.kind === 'system' && m.text.includes('was removed from the Alliance'))).toBe(true);
+      // Removing someone who is not (or no longer) a member is refused.
+      expect((await refusal(ann.removeGroveMember(mal.id)))?.status).toBe(404);
+      w.advance(31 * MIN);
+      const barred = await refusal(mal.joinGrove(g.id));
+      expect(barred?.status).toBe(403);
+      // Another Alliance is open after the usual rejoin wait.
+      const cid = await w.player('Cid');
+      const other = await cid.createGrove('Stone Fist');
+      await mal.joinGrove(other.id);
+      await mal.leaveGrove();
+      w.advance(ALLIANCE_REMOVED_DAYS * 24 * HOUR);
+      await mal.joinGrove(g.id);
+      expect((await mal.myGrove())?.id).toBe(g.id);
     });
 
     it('a member who stayed only a few minutes leaves no system line', async () => {

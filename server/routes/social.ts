@@ -18,6 +18,7 @@ export function socialRoutes({ player, core }: RouteKit): void {
   player('POST', '/v1/groves/:id/join', { params: idParam, rate: 'moderation' }, async (me, { params }) => core.joinGrove(me, params.id));
   player('GET', Routes.grove, {}, async (me): Promise<MyGroveResponse> => ({ grove: await core.myGrove(me) }));
   player('POST', Routes.groveLeave, {}, async (me) => core.leaveGrove(me));
+  player('POST', '/v1/grove/members/:id/remove', { params: idParam, rate: 'moderation' }, async (me, { params }) => core.removeGroveMember(me, params.id));
   player('GET', Routes.groveChat, { query: query('after') }, async (me, { query }) => core.chat(me, query.after));
   player('POST', Routes.groveChat, { body: chatBody }, async (me, { body, reply }) => reply.code(201).send(await core.postChat(me, body?.text)));
   player('GET', Routes.groveRequests, {}, async (me) => core.requests(me));

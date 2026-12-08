@@ -65,6 +65,9 @@ export interface Player {
   squadLeftAt?: number;
   /** When they last left an Alliance (blueprint audit 2026-11-27, API-1: ALLIANCE_REJOIN_MINUTES before joining another). */
   groveLeftAt?: number;
+  /** API-1: the Alliance a leader last removed them from and until when they may not rejoin it (migration 0052). */
+  groveRemovedFrom?: string | null;
+  groveRemovedUntil?: number;
   /** The community rules version this account accepted, and when (migration 0028; 0: never). */
   rulesVersion?: number;
   rulesAcceptedAt?: number;
@@ -77,7 +80,7 @@ export interface Player {
   session?: string;
 }
 
-export type PlayerPatch = Partial<Pick<Player, 'name' | 'trophies' | 'hallLevel' | 'shieldUntil' | 'base' | 'groveId' | 'updatedAt' | 'lastSeenAt' | 'mutedUntil' | 'muteReason' | 'ratings' | 'honorLoss' | 'honorGain' | 'moveRefused' | 'bannedUntil' | 'banReason' | 'nameKey' | 'previousName' | 'nameChangedAt' | 'freeRenames' | 'findable' | 'showOnline' | 'friendCode' | 'staff' | 'duelBase' | 'squadLeftAt' | 'groveLeftAt' | 'rulesVersion' | 'rulesAcceptedAt' | 'lateReports' | 'lateReportAt' | 'onlineSince'>>;
+export type PlayerPatch = Partial<Pick<Player, 'name' | 'trophies' | 'hallLevel' | 'shieldUntil' | 'base' | 'groveId' | 'updatedAt' | 'lastSeenAt' | 'mutedUntil' | 'muteReason' | 'ratings' | 'honorLoss' | 'honorGain' | 'moveRefused' | 'bannedUntil' | 'banReason' | 'nameKey' | 'previousName' | 'nameChangedAt' | 'freeRenames' | 'findable' | 'showOnline' | 'friendCode' | 'staff' | 'duelBase' | 'squadLeftAt' | 'groveLeftAt' | 'groveRemovedFrom' | 'groveRemovedUntil' | 'rulesVersion' | 'rulesAcceptedAt' | 'lateReports' | 'lateReportAt' | 'onlineSince'>>;
 
 /** Two players asked to change to the same name at once: the second one gets this (the store's unique key said no). */
 export class NameTakenError extends Error {

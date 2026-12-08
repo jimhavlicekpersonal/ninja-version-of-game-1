@@ -113,6 +113,8 @@ interface GrovePort {
   createGrove(name: string): Promise<GroveView>;
   joinGrove(id: string): Promise<GroveView>;
   leaveGrove(): Promise<void>;
+  /** API-1: the leader removes a member (feature `alliance-remove`); the Alliance as the leader now sees it. */
+  removeGroveMember(playerId: string): Promise<GroveView>;
   /** Null when the player is not in a Grove. */
   myGrove(): Promise<GroveView | null>;
   chat(after?: string): Promise<ChatResponse>;

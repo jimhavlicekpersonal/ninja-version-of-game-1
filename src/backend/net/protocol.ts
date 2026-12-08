@@ -124,6 +124,12 @@ export interface ErrorBody {
   more?: MessageRef[];
 }
 
+/**
+ * API-1 (blueprint 2026-11-27): a member the Alliance leader removed may not join that Alliance again for this many
+ * days (`server/core/groves.ts` `removeMember`; the game's confirm step names it).
+ */
+export const ALLIANCE_REMOVED_DAYS = 7;
+
 export const Routes = {
   hello: '/v1/hello',
   players: '/v1/players',
@@ -138,6 +144,8 @@ export const Routes = {
   groveJoin: (id: string) => `/v1/groves/${encodeURIComponent(id)}/join`,
   grove: '/v1/grove',
   groveLeave: '/v1/grove/leave',
+  /** API-1: the leader removes a member (hello feature `alliance-remove`). */
+  groveRemove: (id: string) => `/v1/grove/members/${encodeURIComponent(id)}/remove`,
   groveChat: '/v1/grove/chat',
   groveRequests: '/v1/grove/requests',
   groveDonate: (id: string) => `/v1/grove/requests/${encodeURIComponent(id)}/donate`,

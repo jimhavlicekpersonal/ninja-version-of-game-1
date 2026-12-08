@@ -7,13 +7,13 @@ export const STATE_NOTICES = new Set(['REFUND', 'REVOKE', 'REFUND_REVERSED']);
 /**
  * The Alliance notices that name a player (server/core/groves.ts writes them):
  * "<name> founded …!", "<name> joined the Alliance. Say hello!",
- * "<name> left the Alliance.", "<name> is the new leader.".
+ * "<name> left the Alliance.", "<name> is the new leader.", "<name> was removed from the Alliance.".
  */
 export function nameNoticePatterns(name: string): { exact: string[]; prefixes: string[] } {
   const names = [name, isolateName(name)];
   return {
     exact: names.flatMap((n) => [
-      `${n} joined the Alliance. Say hello!`, `${n} left the Alliance.`, `${n} is the new leader.`,
+      `${n} joined the Alliance. Say hello!`, `${n} left the Alliance.`, `${n} is the new leader.`, `${n} was removed from the Alliance.`,
       `${n} joined the Gang.`, `${n} left the Gang.`, `${n} leads the Gang now.`,
     ]),
     prefixes: names.map((n) => `${n} founded `),

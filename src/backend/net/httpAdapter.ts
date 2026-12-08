@@ -652,6 +652,10 @@ export class HttpServerAdapter implements ServerPort {
     return this.req('POST', Routes.groveLeave, {});
   }
 
+  removeGroveMember(playerId: string): Promise<GroveView> {
+    return this.req('POST', Routes.groveRemove(playerId), {});
+  }
+
   async myGrove(): Promise<GroveView | null> {
     return (await this.req<MyGroveResponse>('GET', Routes.grove)).grove;
   }

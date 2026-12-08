@@ -272,6 +272,9 @@ export class InProcessServerAdapter implements ServerPort {
   leaveGrove() {
     return this.authed((me) => this.core.leaveGrove(me));
   }
+  removeGroveMember(playerId: string) {
+    return this.authed((me) => this.core.removeGroveMember(me, playerId));
+  }
   myGrove() {
     return this.authed((me) => this.core.myGrove(me));
   }

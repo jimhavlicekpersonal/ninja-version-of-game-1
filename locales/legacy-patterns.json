@@ -1577,6 +1577,10 @@
     "source": "{arg1} is the new leader."
   },
   {
+    "key": "server.was_removed_from_the_alliance_74565edd7a",
+    "source": "{arg1} was removed from the Alliance."
+  },
+  {
     "key": "server.keep_messages_under_characters_b4020cbccf",
     "source": "Keep messages under {arg1} characters."
   },
