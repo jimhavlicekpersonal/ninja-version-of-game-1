@@ -28,8 +28,8 @@ const LEDGERS = [PROGRESS, RELEASE, UNDERSTAND];
 const CARRIED = 'carried';
 /** Statuses that close a finding. */
 const CLOSED = new Set(['done', 'no change needed', 'skipped-not-reproduced', 'withdrawn']);
-/** `skipped`, `skipped: no longer true` (the 2026-11-16 ledger's word for an item it dropped) close one too. */
-const closed = (status: string) => CLOSED.has(status) || /^skipped\b/.test(status);
+/** `skipped`, `skipped: no longer true` and `done, differently` (the 2026-11-16 ledger's words) close one too. */
+const closed = (status: string) => CLOSED.has(status) || /^(skipped|done)\b/.test(status);
 
 export interface OpenItem {
   id: string;

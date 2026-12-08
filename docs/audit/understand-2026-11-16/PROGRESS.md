@@ -131,10 +131,10 @@ server's own row). The prompt's baseline (205 files, 1,934 tests) predates `0c5e
 | P7-14 | done | 1489b99 | no what's new -> shown in News until seen once, never to a new player; = release notes | whatsNew.0_1_0 | whats-new 1/1, DOM 2/2 |
 | P7-15 | done | 0e53a6c | audio category + marketing version set in text; privacy manifest and achievements plugin written down | - | release-config; nothing compiled or run on a device |
 | P7-16 | done | b6845eb,d93c404 | no single owner list -> OWNER_CHECKLIST.md: identity, legal, stores, hosting, devices, decisions; preflight checks the machine-checkable lines | - | every line says what it blocks and how to tell it is done |
-| P7-17 | open | | not taken: an accessibility statement page (owner decision, C21) | | recorded per section 12 |
-| P7-18 | open | | not taken: a clearer message for a late raid report (R02) | | recorded per section 12 |
-| P7-19 | open | | not taken: `keepalive` on the last send before a kill (GLOBAL-010) | | recorded per section 12 |
-| P7-20 | open | | not taken: release tags, so the previous-client contract test has something to test | | recorded per section 12 |
+| P7-17 | open: needs owner | | not taken: an accessibility statement page (owner decision, C21) | | An accessibility statement page: owner decision C21 (2026-12-08: still open) |
+| P7-18 | carried | | not taken: a clearer message for a late raid report (R02) | | 2026-12-08: tracked as SAV-11 in `docs/audit/bulletproof-2026-11-21/PROGRESS.md` (fbb7556: the late report is told once) |
+| P7-19 | done | 941beed8 | going-away send with plain fetch → `Connection.flushLeaving`: writes up to 60,000 bytes sent with `keepalive` while the app leaves | | tests/backend/net/keepalive.test.ts, tests/backend/lifecycle.test.ts. Limits: a larger write (a big battle batch) still goes without keepalive (the browser allows 64 KiB in flight); not checked on a device |
+| P7-20 | carried | | not taken: release tags, so the previous-client contract test has something to test | | 2026-12-08: tracked as OPS-01 and SAV-08 in `docs/audit/bulletproof-2026-11-21/PROGRESS.md` (last-release.json; the first tag is a release step) |
 
 ## New and changed locale keys (for section 13)
 
@@ -308,7 +308,7 @@ not kept in the repository, except the defense probes under `scripts/defense-rai
 | SCR-02 | open | A Scroll refunded before its season ends and reinstated after it never pays its unclaimed premium tiers (180 Jade, 1,080 Coins and 900 Provisions in the reproduction) | Needs the unclaimed tiers stored on the refunded purchase: a save change with a migration | `revokePurchase`, `reinstatePurchase`; do it with the pass's one save bump |
 | SCR-05 | open | One advance across the Scroll's end and the league's end pays the league chest first, so what a later refund takes back depends on whether the game ticked in between (resources and the economy hash end equal) | Needs both boundaries on `advance`'s timeline in time order | `advance` in `sim/village.ts` |
 | SCR-09 | open | The server's ledger merges the Scroll payout into whatever command crossed the season's end | Server change in `villageReplay.ts`, asked of BACKEND | `docs/backend/REQUESTS.md` 2026-11-17, correction |
-| R3-ENTRY | open | The place and move refusal for the entry-room rule says "That spot isn't free." | Its own sentence needs every language (Phase 6) | `closesEntry` in `sim/village.ts` |
+| R3-ENTRY | done (941beed8: "That would block too many ways into your village. Try another spot.", 50 languages; tests/gameplay/sim/entry-room.test.ts) | The place and move refusal for the entry-room rule says "That spot isn't free." | Its own sentence needs every language (Phase 6) | `closesEntry` in `sim/village.ts` |
 | R3-DEFREVIEW | open | The defense reviewer did not finish: the record and replay checks of its brief (points 3 and 6) were not run by anyone | Stopped on a usage limit | its brief is in the session's workflow script; re-run before the next defense change |
 
 ### Things the next session must know
