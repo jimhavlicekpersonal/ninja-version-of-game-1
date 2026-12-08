@@ -457,6 +457,8 @@ export interface SocialStore {
   reports(status: 'open' | 'all', limit: number): Promise<Report[]>;
   /** Open reports one player filed (API-6: capped per reporter). */
   openReportCountBy(reporterId: string): Promise<number>;
+  /** API-3: how staff resolved one player's message reports resolved since `since` (dismissed vs actioned). */
+  messageReportOutcomesBy(reporterId: string, since: number): Promise<{ dismissed: number; actioned: number }>;
   getReport(id: string): Promise<Report | null>;
   /** Open reports on one message (to count distinct reporters, and to resolve them together). */
   openReportsOn(messageId: string): Promise<Report[]>;

@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { world, HOUR } from './harness';
 import { repoFactories } from './pg';
-import { MAX_OPEN_REPORTS_PER_REPORTER } from '../../../server/core/moderation';
+import { HIDE_REPORTER_MAX_DISMISSED, MAX_OPEN_REPORTS_PER_REPORTER } from '../../../server/core/moderation';
 import { ALLIANCE_REMOVED_DAYS } from '../../../src/backend/net/protocol';
 
 const refusal = async (p: Promise<unknown>) => p.then(() => null, (e: { status: number; code: string }) => e);
@@ -138,6 +138,28 @@ describe.each(repoFactories)('%s', (_store, make) => {
       expect((await ann.chat()).messages.some((m) => m.id === msg.id)).toBe(true);
       for (const p of old) await p.report({ kind: 'chat', messageId: msg.id, reason: 'spam' });
       expect((await ann.chat()).messages.some((m) => m.id === msg.id)).toBe(false);
+    });
+
+    it('reporters whose message reports staff kept dismissing no longer hide messages (their reports still reach staff)', async () => {
+      const w = world({ repo: await make() });
+      const ann = await w.player('Ann');
+      const g = await ann.createGrove('Hidden Leaf');
+      const crew = [await w.player('Old1'), await w.player('Old2'), await w.player('Old3')];
+      for (const p of crew) await p.joinGrove(g.id);
+      w.advance(25 * HOUR);
+      // Three brigades of fine messages, each hidden by the crew and brought back by staff.
+      for (let i = 0; i < HIDE_REPORTER_MAX_DISMISSED; i++) {
+        const fine = await ann.postChat(`fine message ${i}`);
+        for (const p of crew) await p.report({ kind: 'chat', messageId: fine.id, reason: 'spam' });
+        expect((await ann.chat()).messages.some((m) => m.id === fine.id)).toBe(false);
+        const open = (await w.core.admin.reportQueue('open')).reports.find((r) => r.messageId === fine.id)!;
+        await w.core.admin.resolveReport(open.id, { action: 'dismiss' });
+        expect((await ann.chat()).messages.some((m) => m.id === fine.id)).toBe(true);
+      }
+      const next = await ann.postChat('attack at dawn');
+      for (const p of crew) await p.report({ kind: 'chat', messageId: next.id, reason: 'spam' });
+      expect((await ann.chat()).messages.some((m) => m.id === next.id)).toBe(true);
+      expect((await w.core.admin.reportQueue('open')).reports.filter((r) => r.messageId === next.id)).toHaveLength(3);
     });
   });
 

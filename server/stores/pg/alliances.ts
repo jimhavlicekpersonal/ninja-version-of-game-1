@@ -114,6 +114,16 @@ export class PgAlliances extends PgBase {
     return Number(r[0]?.n ?? 0);
   }
 
+  async messageReportOutcomesBy(reporterId: string, since: number): Promise<{ dismissed: number; actioned: number }> {
+    // reports_reporter_idx (migration 0051); resolved rows are kept RESOLVED_REPORT_RETENTION_DAYS.
+    const r = await this.rows(
+      `select count(*) filter (where status = 'dismissed')::int as dismissed, count(*) filter (where status = 'actioned')::int as actioned
+       from reports where reporter_id = $1 and message_id is not null and status <> 'open' and resolved_at >= $2`,
+      [reporterId, since],
+    );
+    return { dismissed: Number(r[0]?.dismissed ?? 0), actioned: Number(r[0]?.actioned ?? 0) };
+  }
+
   async getReport(id: string): Promise<Report | null> {
     const r = await this.rows('select * from reports where id = $1', [id]);
     return r[0] ? toReport(r[0]) : null;

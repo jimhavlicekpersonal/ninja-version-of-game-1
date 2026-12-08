@@ -86,6 +86,10 @@ export class MemoryAlliances extends MemoryBase {
   async openReportCountBy(reporterId: string): Promise<number> {
     return this.reportRows.filter((r) => r.status === 'open' && r.reporterId === reporterId).length;
   }
+  async messageReportOutcomesBy(reporterId: string, since: number): Promise<{ dismissed: number; actioned: number }> {
+    const mine = this.reportRows.filter((r) => r.reporterId === reporterId && r.messageId && (r.resolvedAt ?? 0) >= since);
+    return { dismissed: mine.filter((r) => r.status === 'dismissed').length, actioned: mine.filter((r) => r.status === 'actioned').length };
+  }
   async openReportsOn(messageId: string): Promise<Report[]> {
     return this.reportRows.filter((r) => r.status === 'open' && r.messageId === messageId).map(clone);
   }

@@ -73,11 +73,19 @@ export async function report(ctx: ServerContext, me: Player, req: Partial<Report
 
 /** Hours an account must exist before its reports can hide a message (API-3). */
 export const HIDE_REPORTER_MIN_ACCOUNT_HOURS = 24;
+/**
+ * API-3: a reporter whose message reports staff dismissed at least this often in the last
+ * RESOLVED_REPORT_RETENTION_DAYS, and more often than they acted on them, no longer helps hide messages by
+ * reporting (their reports still reach staff). One honest mistake does not cost it.
+ */
+export const HIDE_REPORTER_MAX_DISMISSED = 3;
 
 /** Does this reporter's report count towards hiding the message: in that chat since before it, account old enough (API-3)? */
 async function countsTowardHide(ctx: ServerContext, reporterId: string, c: { groveId: string; at: number }): Promise<boolean> {
   const p = await ctx.repo.getPlayer(reporterId);
   if (!p || p.createdAt > ctx.now() - HIDE_REPORTER_MIN_ACCOUNT_HOURS * HOUR) return false;
+  const past = await ctx.repo.messageReportOutcomesBy(reporterId, ctx.now() - RESOLVED_REPORT_RETENTION_DAYS * 24 * HOUR);
+  if (past.dismissed >= HIDE_REPORTER_MAX_DISMISSED && past.dismissed > past.actioned) return false;
   const m = await ctx.repo.getMembership(reporterId);
   if (m && m.groveId === c.groveId && m.joinedAt < c.at) return true;
   const g = await ctx.repo.squadOf(reporterId);
