@@ -178,3 +178,30 @@ describe('RemoteGroveSource: own message hidden by moderation (blueprint API-3, 
     expect(src.snapshot().chat.some((m) => m.id === other.id)).toBe(false);
   });
 });
+
+describe('RemoteGroveSource: system lines naming a blocked player (blueprint API-1)', () => {
+  it('"joined" and "left" lines about a blocked player are hidden; lines about others stay', async () => {
+    const w = world();
+    const c = await game(w, false);
+    const port = new InProcessServerAdapter(w.core);
+    const conn = new Connection({ game: c, builtInUrl: 'test.server', kv: kv(), makePort: () => port, log: () => undefined, rulesAccepted: () => COMMUNITY_RULES_VERSION });
+    const src = new RemoteGroveSource(c, conn);
+    const ben = await w.player('Ben', baseAt(3));
+    const g = await ben.createGrove('Hidden Leaf');
+    await src.refresh();
+    expect((await src.join(g.id)).ok).toBe(true);
+    const mal = await w.player('Mal');
+    const cid = await w.player('Cid');
+    await mal.joinGrove(g.id);
+    await cid.joinGrove(g.id);
+    await src.refresh();
+    expect((await src.block(mal.id)).ok).toBe(true);
+    // Mal churns: neither line reaches the player who blocked them.
+    w.advance(3600_000);
+    await mal.leaveGrove();
+    await src.refresh();
+    const texts = src.snapshot().chat.filter((m) => m.kind === 'system').map((m) => m.text);
+    expect(texts.some((t) => t.includes('Mal'))).toBe(false);
+    expect(texts.some((t) => t.includes('Cid') && t.includes('joined'))).toBe(true);
+  });
+});

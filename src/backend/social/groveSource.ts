@@ -4,6 +4,7 @@
  * (LocalGroveSource) or a real Grove on a server (RemoteGroveSource).
  */
 import { isolateName } from '../../gameplay/sim/social/names';
+import { noticesNaming } from './allianceNotices';
 import type { BattleSetup } from '../../gameplay/sim/battle/types';
 import type { Connection } from '../net/connection';
 import type { RaidBattle } from './raidBattle';
@@ -455,6 +456,9 @@ export class RemoteGroveSource implements GroveSource {
     else if (this.reqs.some((r) => r.mine)) ask = { ok: false, message: 'Your request is still open.' };
     else if (this.nextRequestAt > now) ask = { ok: false, message: 'You can ask again soon.', readyAt: this.nextRequestAt };
     const blocked = new Set(this.blockedList.map((b) => b.id));
+    // API-1: system lines naming a blocked player (joined, left, removed…) are hidden too.
+    const naming = this.blockedList.map((b) => noticesNaming(b.name));
+    const namesBlocked = (text: string) => naming.some((f) => f(text));
     const rv = this.raidView;
     const p = raidPhase(now, gd);
     const raid: GroveRaidSnapshot = rv
@@ -486,7 +490,7 @@ export class RemoteGroveSource implements GroveSource {
       // Blocked players and removed messages disappear at once (the server also leaves them out from now on).
       // API-3: the author's own message hidden by moderation stays in their list as a notice (its text is not shown).
       chat: this.chatRows
-        .filter((m) => (!this.removed.has(m.id) || (m.from?.id === meId && this.moderated.has(m.id))) && !(m.from && blocked.has(m.from.id)))
+        .filter((m) => (!this.removed.has(m.id) || (m.from?.id === meId && this.moderated.has(m.id))) && !(m.from && blocked.has(m.from.id)) && !(m.kind === 'system' && namesBlocked(m.text)))
         .map((m) => ({ id: m.id, who: m.from ? (m.from.id === meId ? 'You' : m.from.name) : '', presetId: m.presetId, ...(m.withheld ? { withheld: true as const } : {}), ...(m.from?.id === meId && this.moderated.has(m.id) ? { moderated: true as const } : {}), fromId: m.from?.id ?? '', mine: m.from?.id === meId, text: m.text, at: m.at, kind: m.kind })),
       requests: this.reqs.filter((r) => !r.mine && !blocked.has(r.playerId)).map((r) => ({ id: r.id, name: r.name, size: r.size, filled: r.filled })),
       ask,
