@@ -4,4 +4,4 @@
 export const STATE_NOTICES = new Set(['REFUND', 'REVOKE', 'REFUND_REVERSED']);
 
 // The Alliance notices that name a player: shared with the game, which hides those naming a blocked player (API-1).
-export { nameNoticePatterns, noticesNaming } from '../../src/backend/social/allianceNotices';
+export { nameNoticePatterns, noticesNaming, renamedNotice } from '../../src/backend/social/allianceNotices';

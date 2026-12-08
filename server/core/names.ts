@@ -143,6 +143,8 @@ export async function changeName(ctx: ServerContext, me: Player, wanted: unknown
   try {
     await ctx.repo.transaction(async (tx) => {
       await tx.updatePlayer(me.id, { ...patch, ...(me.base ? { base: { ...me.base, name } } : {}) });
+      // Release audit SEC-14: Alliance and Gang notices follow the new name (deletion looks for the current one).
+      await tx.renameNotices(me.name, name);
       if (!sameName && me.nameKey) await holdNameAndLookalikes(tx, me.nameKey, me.id, t + NAME_HOLD_DAYS * DAY);
     });
   } catch (e) {
@@ -174,6 +176,7 @@ export async function migrateNames(ctx: ServerContext, batch = 200): Promise<num
         if (!name) break;
         try {
           await ctx.repo.updatePlayer(p.id, { name, nameKey: nameKey(name), freeRenames: 1, ...(p.base ? { base: { ...p.base, name } } : {}) });
+          if (name !== p.name) await ctx.repo.renameNotices(p.name, name);
           done++;
           break;
         } catch (e) {

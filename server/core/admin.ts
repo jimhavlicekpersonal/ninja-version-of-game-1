@@ -274,6 +274,8 @@ export async function rename(ctx: ServerContext, actor: string, id: string, body
     await ctx.repo.transaction(async (tx) => {
       await tx.updatePlayer(p.id, { name, nameKey: nameKey(name), previousName: null, nameChangedAt: 0, freeRenames: (p.freeRenames ?? 0) + 1, updatedAt: t, ...(p.base ? { base: { ...p.base, name } } : {}) });
       if (p.nameKey) await holdNameAndLookalikes(tx, p.nameKey, DELETED_PLAYER.id, t + NAME_HOLD_DAYS * 24 * HOUR);
+      // Release audit SEC-14: a name staff replaced does not live on in "… founded …!" lines.
+      await tx.renameNotices(p.name, name);
     });
   } catch (e) {
     if (e instanceof NameTakenError) throw staffError(409, 'name_taken', 'That name was just taken.');

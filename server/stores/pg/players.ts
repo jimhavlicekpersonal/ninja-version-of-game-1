@@ -6,11 +6,10 @@ import type { ComplianceRow, Player, PlayerPatch, StaffAction, IdentityLink, Pla
 import type { PlayerStore } from '../ports';
 import { type Row, num, strOrNull, toPlayer, isUniqueClash, toDeletion, boardFilterSql, PUT_BASE } from './rows';
 import { contentHash } from '../../contentHash';
-import { PgBase, dbOf } from './base';
+import { PgBase, dbOf, likeEscape } from './base';
 import { skeletonOfKey } from '../../../src/backend/net/names';
 
 /** A literal for LIKE (default escape character backslash). */
-const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 export class PgPlayers extends PgBase implements PlayerStore {
   async createPlayer(p: Player): Promise<void> {
@@ -225,14 +224,18 @@ export class PgPlayers extends PgBase implements PlayerStore {
       await q(`update attacks set attacker_id = $2, record = record || jsonb_build_object('attackerId', $2::text, 'attackerName', $3::text) where attacker_id = $1`, [id, D.id, D.name]);
       await q('delete from grove_members where player_id = $1', [id]);
       await q('delete from grove_chat where player_id = $1', [id]);
-      // Legacy plain names and names wrapped in bidi isolates are both removed.
-      const notices = nameNoticePatterns(name);
+      // Legacy plain names and names wrapped in bidi isolates are both removed; release audit SEC-14 (2026-12-08):
+      // also lines under the name before the last rename (lines from before renames rewrote them).
+      const before = ((await q('select previous_name from players where id = $1', [id])).rows[0] as { previous_name: string | null } | undefined)?.previous_name;
+      for (const n of new Set([name, ...(before ? [before] : [])])) {
+      const notices = nameNoticePatterns(n);
       await q(
         // DB-1: `like` with an escaped prefix (not starts_with) so grove_chat_system_text_idx finds the lines.
         `delete from grove_chat where kind = 'system' and player_id is null
            and (text = any($1::text[]) or text like $2 or text like $3)`,
         [notices.exact, ...notices.prefixes.map((p) => `${likeEscape(p)}%`)],
       );
+      }
       const giftNote = ` to ${name}.`;
       // DB-1: gift lines by their ending, read reversed (grove_chat_donation_tail_idx); the right() check stays exact.
       await q(

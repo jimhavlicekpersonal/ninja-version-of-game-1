@@ -33,3 +33,6 @@ export abstract class PgBase {
 
 /** The connection of a transaction handle (`transaction` passes a PgRepo on one client). */
 export const dbOf = (tx: Repo): pg.Pool | pg.PoolClient => (tx as unknown as { db: pg.Pool | pg.PoolClient }).db;
+
+/** A `like` pattern that matches `s` literally (backslash is Postgres's default escape). */
+export const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);

@@ -25,3 +25,14 @@ export function noticesNaming(name: string): (text: string) => boolean {
   const matches = new Set(exact);
   return (text) => matches.has(text) || prefixes.some((p) => text.startsWith(p));
 }
+
+/**
+ * Release audit SEC-14 (2026-12-08): the same notice under a new name, or null when `text` does not name
+ * `oldName`. Renames rewrite the lines, so deletion (which looks for the current name) still finds them and a
+ * name staff replaced does not live on in "… founded …!".
+ */
+export function renamedNotice(text: string, oldName: string, newName: string): string | null {
+  if (!noticesNaming(oldName)(text)) return null;
+  const head = [isolateName(oldName), oldName].find((n) => text.startsWith(n))!;
+  return `${isolateName(newName)}${text.slice(head.length)}`;
+}

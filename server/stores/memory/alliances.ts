@@ -3,6 +3,7 @@
 import type { Player, Grove, GroveSummaryRow, GroveMember, ChatRow, Report, Block, TroopRequest, Donation, RaidPairing, RaidAttack, RaidClaim } from '../types';
 import type { GroveListOptions } from '../types';
 import { MemoryBase, clone } from './base';
+import { renamedNotice } from '../notices';
 
 export class MemoryAlliances extends MemoryBase {
   async playerByNameKey(key: string): Promise<Player | null> {
@@ -82,6 +83,16 @@ export class MemoryAlliances extends MemoryBase {
   async getReport(id: string): Promise<Report | null> {
     const r = this.reportRows.find((x) => x.id === id);
     return r ? clone(r) : null;
+  }
+  async renameNotices(oldName: string, newName: string): Promise<number> {
+    let n = 0;
+    for (const c of this.chatRows) {
+      const next = c.kind === 'system' && c.playerId === null ? renamedNotice(c.text, oldName, newName) : null;
+      if (next === null) continue;
+      c.text = next;
+      n++;
+    }
+    return n;
   }
   async openReportsBy(reporterId: string, limit: number): Promise<Report[]> {
     return this.reportRows.filter((r) => r.status === 'open' && r.reporterId === reporterId).sort((a, b) => a.at - b.at).slice(0, limit).map(clone);

@@ -30,6 +30,27 @@ for (const [label, makeRepo] of repoFactories) {
       expect([relay.lastBy, relay.holder]).toEqual([DELETED_PLAYER.id, null]);
     });
 
+    it('release audit SEC-14 (2026-12-08): notices written under an earlier name go too; a staff rename rewrites them', async () => {
+      const w = world({ repo: await makeRepo() });
+      const zed = await w.player('Zephyrine Quill', baseAt(1));
+      const ann = await w.player('Annabel Rook', baseAt(1, 9));
+      const g = await zed.createGrove('Quill Hollow');
+      await ann.joinGrove(g.id);
+      await zed.createSquad('Quill Gang');
+      const gang = (await w.repo.squadOf(zed.id))!.squadId;
+      const lines = async () => [...(await w.repo.chatAfter(g.id, 0, 50)), ...(await w.repo.chatAfter(gang, 0, 50))].filter((m) => m.kind === 'system').map((m) => m.text);
+      expect((await lines()).some((t) => t.includes('Zephyrine Quill\u2069 founded'))).toBe(true);
+      // A staff rename (an offensive name): the founded lines name the new one.
+      await w.core.admin.rename('mod', zed.id, { name: 'Calm Heron', reason: 'offensive' });
+      expect((await lines()).join('\n')).not.toContain('Zephyrine');
+      expect((await lines()).some((t) => t.includes('Calm Heron\u2069 founded'))).toBe(true);
+      // The player's own rename, then deletion: nothing names them.
+      w.advance(400 * 24 * 3600_000);
+      await zed.rename('Quiet Heron');
+      await zed.deleteAccount();
+      expect((await lines()).join('\n')).not.toMatch(/Heron|Zephyrine/);
+    });
+
     it('security fixes 2026-11-24: the staff log keeps a rename of a deleted player without either name', async () => {
       const w = world({ repo: await makeRepo() });
       const d = await w.player('Rude Name', baseAt(1));

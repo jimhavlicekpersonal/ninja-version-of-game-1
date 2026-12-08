@@ -460,6 +460,8 @@ export interface SocialStore {
   /** API-3: how staff resolved one player's message reports resolved since `since` (dismissed vs actioned). */
   messageReportOutcomesBy(reporterId: string, since: number): Promise<{ dismissed: number; actioned: number }>;
   getReport(id: string): Promise<Report | null>;
+  /** Release audit SEC-14: Alliance and Gang system lines naming `oldName` now name `newName` (every rename). */
+  renameNotices(oldName: string, newName: string): Promise<number>;
   /** API-6: open reports one player filed, oldest first (staff bulk actions). */
   openReportsBy(reporterId: string, limit: number): Promise<Report[]>;
   /** API-6: how many reports are open and when the oldest was filed (the backlog gauge). */

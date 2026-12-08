@@ -1,7 +1,8 @@
 /** Postgres Alliances (groves): members, chat, reports and blocks, troop requests and donations, Grove Raids (part of `SocialStore`). */
 import type { Player, Grove, GroveSummaryRow, GroveMember, ChatRow, Report, Block, TroopRequest, Donation, RaidPairing, RaidAttack, RaidClaim } from '../types';
 import { num, toPlayer, toGrove, toSummary, toMember, toChat, toReport, toBlock, toRequest, toDonation, toPairing, toRaidAttack, toClaim, GROVE_SUMMARY } from './rows';
-import { PgBase, dbOf } from './base';
+import { PgBase, dbOf, likeEscape } from './base';
+import { nameNoticePatterns, renamedNotice } from '../notices';
 import type { GroveListOptions } from '../types';
 
 export class PgAlliances extends PgBase {
@@ -107,6 +108,24 @@ export class PgAlliances extends PgBase {
 
   async reports(status: 'open' | 'all', limit: number): Promise<Report[]> {
     return (await this.rows(`select * from reports where ($1 = 'all' or status = 'open') order by at limit $2`, [status, limit])).map(toReport);
+  }
+
+  async renameNotices(oldName: string, newName: string): Promise<number> {
+    const notices = nameNoticePatterns(oldName);
+    // grove_chat_system_text_idx (DB-1) finds the lines by exact text or escaped prefix, as deletion does.
+    const rows = (await this.rows(
+      `select id, text from grove_chat where kind = 'system' and player_id is null
+         and (text = any($1::text[]) or text like $2 or text like $3)`,
+      [notices.exact, ...notices.prefixes.map((p) => `${likeEscape(p)}%`)],
+    )) as { id: string; text: string }[];
+    let n = 0;
+    for (const r of rows) {
+      const next = renamedNotice(r.text, oldName, newName);
+      if (next === null) continue;
+      await this.db.query('update grove_chat set text = $2 where id = $1', [r.id, next]);
+      n++;
+    }
+    return n;
   }
 
   async openReportsBy(reporterId: string, limit: number): Promise<Report[]> {
