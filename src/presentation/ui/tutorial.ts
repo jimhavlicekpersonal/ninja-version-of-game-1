@@ -442,7 +442,13 @@ export class Tutorial {
       const vh = window.innerHeight;
       const head = document.querySelector('#hud .hud-head');
       const below = Math.max(8, ...(head ? [...head.children].filter((e) => !e.classList.contains('toasts')).map((e) => e.getBoundingClientRect().bottom + 6) : []));
-      const free = (y: number) => y >= 0 && y + height <= vh && !(ringed && overlaps(y, y + height, ringed.top - 8, ringed.top + ringed.height + 8));
+      // Blueprint RUN-2: in a dialog the bubble also keeps off its title row and close button.
+      const dialogHead = modal ? [...document.querySelectorAll('.modal-backdrop:not(.out) .modal-head')].pop()?.getBoundingClientRect() : undefined;
+      const free = (y: number) =>
+        y >= 0 &&
+        y + height <= vh &&
+        !(ringed && overlaps(y, y + height, ringed.top - 8, ringed.top + ringed.height + 8)) &&
+        !(dialogHead && dialogHead.height && overlaps(y, y + height, dialogHead.top, dialogHead.bottom));
       const choices: number[] = [];
       const sr = sheet?.getBoundingClientRect();
       // Sideways the sheet is a side panel: the bubble goes beside it, under the top bar.
@@ -458,7 +464,11 @@ export class Tutorial {
         return;
       }
       if (!modal && sr) choices.push(Math.round(sr.top - height - 8), Math.round(below));
-      else choices.push(Math.round(vh - height - 12), 8);
+      else {
+        choices.push(Math.round(vh - height - 12), 8);
+        // Above the dialog, else just under its title row (over the panel's content, which taps still reach).
+        if (dialogHead) choices.push(Math.round(dialogHead.top - height - 8), Math.round(dialogHead.bottom + 4));
+      }
       const y = choices.find(free) ?? choices[0];
       st.top = `${Math.max(0, y)}px`;
       st.bottom = 'auto';

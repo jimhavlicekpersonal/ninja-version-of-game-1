@@ -107,3 +107,40 @@ describe('step 6 says when the Courtyard is ready (RUN-2, release audit INT-08)'
     expect(bubble()).toContain('Open the Army panel and train some Shinobi');
   });
 });
+
+describe('in a dialog the bubble keeps off its title row and close button (RUN-2, 2026-12-08)', () => {
+  it('ring at the bottom and the title at the top: the bubble goes just under the title row', async () => {
+    const { controller, analytics } = await buildHud();
+    tut = new Tutorial(controller, analytics, document.body);
+    controller.dispatch({ type: 'tutorial', step: 5, done: false });
+    tut.start();
+    const rect = (top: number, height: number, left = 12, width = 336) => () => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    // 360x640, as measured in Chromium: dialog 84-556, title row 84-154, the ringed +1 at 481-539.
+    const inner = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 640 });
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop';
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    const head = document.createElement('div');
+    head.className = 'modal-head';
+    head.getBoundingClientRect = rect(84, 70);
+    const row = document.createElement('div');
+    row.className = 'troop-row';
+    const plus = document.createElement('button');
+    plus.className = 'btn primary';
+    plus.getBoundingClientRect = rect(481, 58, 28, 84);
+    row.append(plus);
+    modal.append(head, row);
+    backdrop.append(modal);
+    document.body.append(backdrop);
+    const bubble = document.querySelector('.tut-bubble') as HTMLElement;
+    bubble.getBoundingClientRect = rect(0, 122);
+    (tut as unknown as { tick(): void }).tick();
+    const top = parseInt(bubble.style.top, 10);
+    expect(top).toBeGreaterThanOrEqual(154);
+    expect(top + 122).toBeLessThan(481 - 8);
+    backdrop.remove();
+    if (inner) Object.defineProperty(window, 'innerHeight', inner);
+  });
+});
