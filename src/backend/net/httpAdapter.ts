@@ -73,7 +73,7 @@ import {
   type MatchResponse,
   type MyGroveResponse,
   type PlayerView,
-  type PowerLeaderboardResponse,
+  type PowerLeaderboardResponse, type GauntletBoardResponse,
   type RaidAttackResponse,
   type RaidClaimResponse,
   type RaidTicketResponse,
@@ -624,6 +624,10 @@ export class HttpServerAdapter implements ServerPort {
 
   defenses(since: number): Promise<DefensesResponse> {
     return this.req('GET', `${Routes.defenses}?since=${Math.floor(since)}`);
+  }
+
+  gauntletBoard(key: string): Promise<GauntletBoardResponse> {
+    return this.req('GET', `${Routes.gauntletBoard}?key=${encodeURIComponent(key)}`);
   }
 
   powerLeaderboard(limit = 50): Promise<PowerLeaderboardResponse> {

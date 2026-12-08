@@ -2,8 +2,8 @@
   "en": {
     "coverage": 1,
     "ready": true,
-    "hash": "0a77616fd0ef2bb1",
-    "keys": 3395,
+    "hash": "0a5b0795c7e026c7",
+    "keys": 3400,
     "namespaces": {
       "boot": {
         "total": 17,
@@ -22,17 +22,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "es": {
     "coverage": 1,
     "ready": true,
-    "hash": "7e7df228fb85fd71",
-    "keys": 3395,
-    "path": "lang/es-7e7df228fb85fd71.json",
+    "hash": "295097274a5aea5f",
+    "keys": 3400,
+    "path": "lang/es-295097274a5aea5f.json",
     "boot": "lang/boot-es-2c8491b2b3002fb1.json",
     "namespaces": {
       "boot": {
@@ -52,17 +52,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "pt": {
     "coverage": 1,
     "ready": true,
-    "hash": "6d56fbc780108c82",
-    "keys": 3395,
-    "path": "lang/pt-6d56fbc780108c82.json",
+    "hash": "6473fe228f0726c2",
+    "keys": 3400,
+    "path": "lang/pt-6473fe228f0726c2.json",
     "boot": "lang/boot-pt-3179e5c4f4494aac.json",
     "namespaces": {
       "boot": {
@@ -82,17 +82,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "fr": {
     "coverage": 1,
     "ready": true,
-    "hash": "562ffffa95645fb4",
-    "keys": 3395,
-    "path": "lang/fr-562ffffa95645fb4.json",
+    "hash": "c5605f93103b9ab1",
+    "keys": 3400,
+    "path": "lang/fr-c5605f93103b9ab1.json",
     "boot": "lang/boot-fr-2a9d4b021d9ea1fc.json",
     "namespaces": {
       "boot": {
@@ -112,17 +112,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "de": {
     "coverage": 1,
     "ready": true,
-    "hash": "23ae11875bf877cd",
-    "keys": 3395,
-    "path": "lang/de-23ae11875bf877cd.json",
+    "hash": "28cdfc93ec7e3172",
+    "keys": 3400,
+    "path": "lang/de-28cdfc93ec7e3172.json",
     "boot": "lang/boot-de-cc4a93ce5203ec88.json",
     "namespaces": {
       "boot": {
@@ -142,17 +142,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ar": {
     "coverage": 1,
     "ready": true,
-    "hash": "30fab3c0520de761",
-    "keys": 3395,
-    "path": "lang/ar-30fab3c0520de761.json",
+    "hash": "7790578a1499ea48",
+    "keys": 3400,
+    "path": "lang/ar-7790578a1499ea48.json",
     "boot": "lang/boot-ar-edcd975a7aa801b2.json",
     "namespaces": {
       "boot": {
@@ -172,17 +172,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "zh-Hans": {
     "coverage": 1,
     "ready": true,
-    "hash": "bc71f41610ad79b0",
-    "keys": 3395,
-    "path": "lang/zh-Hans-bc71f41610ad79b0.json",
+    "hash": "6045c3d9dd821f58",
+    "keys": 3400,
+    "path": "lang/zh-Hans-6045c3d9dd821f58.json",
     "boot": "lang/boot-zh-Hans-e7a6ef876ffa4519.json",
     "namespaces": {
       "boot": {
@@ -202,17 +202,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "zh-Hant": {
     "coverage": 1,
     "ready": true,
-    "hash": "b2585b773b250ca4",
-    "keys": 3395,
-    "path": "lang/zh-Hant-b2585b773b250ca4.json",
+    "hash": "82eaee82531a5400",
+    "keys": 3400,
+    "path": "lang/zh-Hant-82eaee82531a5400.json",
     "boot": "lang/boot-zh-Hant-86854303d358e1a9.json",
     "namespaces": {
       "boot": {
@@ -232,17 +232,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ja": {
     "coverage": 1,
     "ready": true,
-    "hash": "0e8231f66a253a31",
-    "keys": 3395,
-    "path": "lang/ja-0e8231f66a253a31.json",
+    "hash": "d74b3dbda6d385f0",
+    "keys": 3400,
+    "path": "lang/ja-d74b3dbda6d385f0.json",
     "boot": "lang/boot-ja-f0d25f7495d1e643.json",
     "namespaces": {
       "boot": {
@@ -262,17 +262,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ko": {
     "coverage": 1,
     "ready": true,
-    "hash": "362df3f90d6942c8",
-    "keys": 3395,
-    "path": "lang/ko-362df3f90d6942c8.json",
+    "hash": "8212ece4a49fdaf7",
+    "keys": 3400,
+    "path": "lang/ko-8212ece4a49fdaf7.json",
     "boot": "lang/boot-ko-77132780ca334524.json",
     "namespaces": {
       "boot": {
@@ -292,17 +292,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "id": {
     "coverage": 1,
     "ready": true,
-    "hash": "6fef3525bb879a09",
-    "keys": 3395,
-    "path": "lang/id-6fef3525bb879a09.json",
+    "hash": "f2996cb7f37b06e0",
+    "keys": 3400,
+    "path": "lang/id-f2996cb7f37b06e0.json",
     "boot": "lang/boot-id-3632a29250cd6f2a.json",
     "namespaces": {
       "boot": {
@@ -322,17 +322,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ru": {
     "coverage": 1,
     "ready": true,
-    "hash": "18da55555b1c13a5",
-    "keys": 3395,
-    "path": "lang/ru-18da55555b1c13a5.json",
+    "hash": "4f84acebb25e8342",
+    "keys": 3400,
+    "path": "lang/ru-4f84acebb25e8342.json",
     "boot": "lang/boot-ru-aec74ee8c5f6ee08.json",
     "namespaces": {
       "boot": {
@@ -352,17 +352,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "hi": {
     "coverage": 1,
     "ready": true,
-    "hash": "44e4fdb2397e34cb",
-    "keys": 3395,
-    "path": "lang/hi-44e4fdb2397e34cb.json",
+    "hash": "af75e458d076e42b",
+    "keys": 3400,
+    "path": "lang/hi-af75e458d076e42b.json",
     "boot": "lang/boot-hi-a11aa4f08f589209.json",
     "namespaces": {
       "boot": {
@@ -382,17 +382,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "tr": {
     "coverage": 1,
     "ready": true,
-    "hash": "4306f87a6e5b183c",
-    "keys": 3395,
-    "path": "lang/tr-4306f87a6e5b183c.json",
+    "hash": "d84bdf15664306c7",
+    "keys": 3400,
+    "path": "lang/tr-d84bdf15664306c7.json",
     "boot": "lang/boot-tr-6aac8b237f7eab56.json",
     "namespaces": {
       "boot": {
@@ -412,17 +412,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "vi": {
     "coverage": 1,
     "ready": true,
-    "hash": "30caf3af35edbac9",
-    "keys": 3395,
-    "path": "lang/vi-30caf3af35edbac9.json",
+    "hash": "39aa3caaa6deed25",
+    "keys": 3400,
+    "path": "lang/vi-39aa3caaa6deed25.json",
     "boot": "lang/boot-vi-0a23441f3b63fb0f.json",
     "namespaces": {
       "boot": {
@@ -442,17 +442,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "th": {
     "coverage": 1,
     "ready": true,
-    "hash": "a6b6f6b96ec5252d",
-    "keys": 3395,
-    "path": "lang/th-a6b6f6b96ec5252d.json",
+    "hash": "3544bdd2c4307474",
+    "keys": 3400,
+    "path": "lang/th-3544bdd2c4307474.json",
     "boot": "lang/boot-th-33fca998f978b203.json",
     "namespaces": {
       "boot": {
@@ -472,17 +472,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "it": {
     "coverage": 1,
     "ready": true,
-    "hash": "7102170b36f5924a",
-    "keys": 3395,
-    "path": "lang/it-7102170b36f5924a.json",
+    "hash": "4a943abd6ac387f5",
+    "keys": 3400,
+    "path": "lang/it-4a943abd6ac387f5.json",
     "boot": "lang/boot-it-5639e7a5c54207ff.json",
     "namespaces": {
       "boot": {
@@ -502,17 +502,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "pl": {
     "coverage": 1,
     "ready": true,
-    "hash": "c95b538984afadce",
-    "keys": 3395,
-    "path": "lang/pl-c95b538984afadce.json",
+    "hash": "b440fe143ba62269",
+    "keys": 3400,
+    "path": "lang/pl-b440fe143ba62269.json",
     "boot": "lang/boot-pl-75ad5e6a574d2b05.json",
     "namespaces": {
       "boot": {
@@ -532,17 +532,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "uk": {
     "coverage": 1,
     "ready": true,
-    "hash": "8765d49735751e9a",
-    "keys": 3395,
-    "path": "lang/uk-8765d49735751e9a.json",
+    "hash": "d37051a0dab73a38",
+    "keys": 3400,
+    "path": "lang/uk-d37051a0dab73a38.json",
     "boot": "lang/boot-uk-388b5d0704439b31.json",
     "namespaces": {
       "boot": {
@@ -562,17 +562,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "nl": {
     "coverage": 1,
     "ready": true,
-    "hash": "ca20284793866184",
-    "keys": 3395,
-    "path": "lang/nl-ca20284793866184.json",
+    "hash": "c1cce05be3872f5f",
+    "keys": 3400,
+    "path": "lang/nl-c1cce05be3872f5f.json",
     "boot": "lang/boot-nl-ca5b8a99f094f421.json",
     "namespaces": {
       "boot": {
@@ -592,17 +592,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ms": {
     "coverage": 1,
     "ready": true,
-    "hash": "80eb57f0d126cc71",
-    "keys": 3395,
-    "path": "lang/ms-80eb57f0d126cc71.json",
+    "hash": "0a01f1005b615319",
+    "keys": 3400,
+    "path": "lang/ms-0a01f1005b615319.json",
     "boot": "lang/boot-ms-52cd70ddda51fcd4.json",
     "namespaces": {
       "boot": {
@@ -622,17 +622,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "bn": {
     "coverage": 1,
     "ready": true,
-    "hash": "3c1643964033e3a1",
-    "keys": 3395,
-    "path": "lang/bn-3c1643964033e3a1.json",
+    "hash": "dc6b9fb6e59a8051",
+    "keys": 3400,
+    "path": "lang/bn-dc6b9fb6e59a8051.json",
     "boot": "lang/boot-bn-0ccbe3daede11f58.json",
     "namespaces": {
       "boot": {
@@ -652,17 +652,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ur": {
     "coverage": 1,
     "ready": true,
-    "hash": "4b27e5aa346e1022",
-    "keys": 3395,
-    "path": "lang/ur-4b27e5aa346e1022.json",
+    "hash": "a4417613b5999c0a",
+    "keys": 3400,
+    "path": "lang/ur-a4417613b5999c0a.json",
     "boot": "lang/boot-ur-2bff91f6390c078e.json",
     "namespaces": {
       "boot": {
@@ -682,17 +682,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "sw": {
     "coverage": 1,
     "ready": true,
-    "hash": "d877df0998542e0f",
-    "keys": 3395,
-    "path": "lang/sw-d877df0998542e0f.json",
+    "hash": "083bddcde501ac42",
+    "keys": 3400,
+    "path": "lang/sw-083bddcde501ac42.json",
     "boot": "lang/boot-sw-97a8b9ba610ca0b3.json",
     "namespaces": {
       "boot": {
@@ -712,17 +712,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ha": {
     "coverage": 1,
     "ready": true,
-    "hash": "58ff39f42db6f64a",
-    "keys": 3395,
-    "path": "lang/ha-58ff39f42db6f64a.json",
+    "hash": "3b0bfa602638fa5f",
+    "keys": 3400,
+    "path": "lang/ha-3b0bfa602638fa5f.json",
     "boot": "lang/boot-ha-2f75acf584ae9228.json",
     "namespaces": {
       "boot": {
@@ -742,17 +742,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "yo": {
     "coverage": 1,
     "ready": true,
-    "hash": "702fed07d1d142b0",
-    "keys": 3395,
-    "path": "lang/yo-702fed07d1d142b0.json",
+    "hash": "79a9d579729d7f3b",
+    "keys": 3400,
+    "path": "lang/yo-79a9d579729d7f3b.json",
     "boot": "lang/boot-yo-4c5cd7d33c0293c6.json",
     "namespaces": {
       "boot": {
@@ -772,17 +772,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "am": {
     "coverage": 1,
     "ready": true,
-    "hash": "68c73efffa9d644e",
-    "keys": 3395,
-    "path": "lang/am-68c73efffa9d644e.json",
+    "hash": "4756caa3a4b33333",
+    "keys": 3400,
+    "path": "lang/am-4756caa3a4b33333.json",
     "boot": "lang/boot-am-9d236355f42c6bdf.json",
     "namespaces": {
       "boot": {
@@ -802,17 +802,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "zu": {
     "coverage": 1,
     "ready": true,
-    "hash": "2c4bc21a79eea0dc",
-    "keys": 3395,
-    "path": "lang/zu-2c4bc21a79eea0dc.json",
+    "hash": "ed66869b6864b35c",
+    "keys": 3400,
+    "path": "lang/zu-ed66869b6864b35c.json",
     "boot": "lang/boot-zu-2b134a65963c0519.json",
     "namespaces": {
       "boot": {
@@ -832,17 +832,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ig": {
     "coverage": 1,
     "ready": true,
-    "hash": "a4fffe03cc2ef805",
-    "keys": 3395,
-    "path": "lang/ig-a4fffe03cc2ef805.json",
+    "hash": "4fc1a41afada42fc",
+    "keys": 3400,
+    "path": "lang/ig-4fc1a41afada42fc.json",
     "boot": "lang/boot-ig-7fb3f80487e299c0.json",
     "namespaces": {
       "boot": {
@@ -862,17 +862,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "mr": {
     "coverage": 1,
     "ready": true,
-    "hash": "b69f016d0c7e66d0",
-    "keys": 3395,
-    "path": "lang/mr-b69f016d0c7e66d0.json",
+    "hash": "72789ba430146f61",
+    "keys": 3400,
+    "path": "lang/mr-72789ba430146f61.json",
     "boot": "lang/boot-mr-e73b2a6d3a1e80d3.json",
     "namespaces": {
       "boot": {
@@ -892,17 +892,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "te": {
     "coverage": 1,
     "ready": true,
-    "hash": "687289d48aa7e0ef",
-    "keys": 3395,
-    "path": "lang/te-687289d48aa7e0ef.json",
+    "hash": "53a1513fb7f0bd6c",
+    "keys": 3400,
+    "path": "lang/te-53a1513fb7f0bd6c.json",
     "boot": "lang/boot-te-d12161cb649eaec8.json",
     "namespaces": {
       "boot": {
@@ -922,17 +922,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ta": {
     "coverage": 1,
     "ready": true,
-    "hash": "691aab4a34459759",
-    "keys": 3395,
-    "path": "lang/ta-691aab4a34459759.json",
+    "hash": "6a700eb8147879f9",
+    "keys": 3400,
+    "path": "lang/ta-6a700eb8147879f9.json",
     "boot": "lang/boot-ta-b751a2760e4f31c7.json",
     "namespaces": {
       "boot": {
@@ -952,17 +952,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "gu": {
     "coverage": 1,
     "ready": true,
-    "hash": "ce989c1e4957deb6",
-    "keys": 3395,
-    "path": "lang/gu-ce989c1e4957deb6.json",
+    "hash": "cbd697daf221f725",
+    "keys": 3400,
+    "path": "lang/gu-cbd697daf221f725.json",
     "boot": "lang/boot-gu-5cbd5c8dcdd30ba1.json",
     "namespaces": {
       "boot": {
@@ -982,17 +982,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "kn": {
     "coverage": 1,
     "ready": true,
-    "hash": "d0ba31703625b6e8",
-    "keys": 3395,
-    "path": "lang/kn-d0ba31703625b6e8.json",
+    "hash": "5e8651cc293610e0",
+    "keys": 3400,
+    "path": "lang/kn-5e8651cc293610e0.json",
     "boot": "lang/boot-kn-b88fb7bb601524ba.json",
     "namespaces": {
       "boot": {
@@ -1012,17 +1012,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ml": {
     "coverage": 1,
     "ready": true,
-    "hash": "eaef6524b770b68f",
-    "keys": 3395,
-    "path": "lang/ml-eaef6524b770b68f.json",
+    "hash": "4e3d695cbb561390",
+    "keys": 3400,
+    "path": "lang/ml-4e3d695cbb561390.json",
     "boot": "lang/boot-ml-b1c8761a7b9d7e8a.json",
     "namespaces": {
       "boot": {
@@ -1042,17 +1042,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "pa": {
     "coverage": 1,
     "ready": true,
-    "hash": "1da92494658b6043",
-    "keys": 3395,
-    "path": "lang/pa-1da92494658b6043.json",
+    "hash": "ea0b730070c9f94b",
+    "keys": 3400,
+    "path": "lang/pa-ea0b730070c9f94b.json",
     "boot": "lang/boot-pa-4e4cad3bfd1c514f.json",
     "namespaces": {
       "boot": {
@@ -1072,17 +1072,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ro": {
     "coverage": 1,
     "ready": true,
-    "hash": "0d39d3016b7cfd49",
-    "keys": 3395,
-    "path": "lang/ro-0d39d3016b7cfd49.json",
+    "hash": "b345317bca766f34",
+    "keys": 3400,
+    "path": "lang/ro-b345317bca766f34.json",
     "boot": "lang/boot-ro-2f1672269e8f5434.json",
     "namespaces": {
       "boot": {
@@ -1102,17 +1102,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "cs": {
     "coverage": 1,
     "ready": true,
-    "hash": "76e69ba0b4efaf6e",
-    "keys": 3395,
-    "path": "lang/cs-76e69ba0b4efaf6e.json",
+    "hash": "72edbe3a8ef95666",
+    "keys": 3400,
+    "path": "lang/cs-72edbe3a8ef95666.json",
     "boot": "lang/boot-cs-c715058cff719820.json",
     "namespaces": {
       "boot": {
@@ -1132,17 +1132,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "el": {
     "coverage": 1,
     "ready": true,
-    "hash": "48d32c7fb2b914cb",
-    "keys": 3395,
-    "path": "lang/el-48d32c7fb2b914cb.json",
+    "hash": "59118116ad40d5bb",
+    "keys": 3400,
+    "path": "lang/el-59118116ad40d5bb.json",
     "boot": "lang/boot-el-ab84f8bfad84f352.json",
     "namespaces": {
       "boot": {
@@ -1162,17 +1162,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "he": {
     "coverage": 1,
     "ready": true,
-    "hash": "c19afae47b9a53c6",
-    "keys": 3395,
-    "path": "lang/he-c19afae47b9a53c6.json",
+    "hash": "f54af76a311ffdf8",
+    "keys": 3400,
+    "path": "lang/he-f54af76a311ffdf8.json",
     "boot": "lang/boot-he-c32b26f756663866.json",
     "namespaces": {
       "boot": {
@@ -1192,17 +1192,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "hu": {
     "coverage": 1,
     "ready": true,
-    "hash": "1f4ec0eb21343244",
-    "keys": 3395,
-    "path": "lang/hu-1f4ec0eb21343244.json",
+    "hash": "e46364135998d7d2",
+    "keys": 3400,
+    "path": "lang/hu-e46364135998d7d2.json",
     "boot": "lang/boot-hu-8366d9205014ffc3.json",
     "namespaces": {
       "boot": {
@@ -1222,17 +1222,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "sv": {
     "coverage": 1,
     "ready": true,
-    "hash": "f9866d0f7a6e0d04",
-    "keys": 3395,
-    "path": "lang/sv-f9866d0f7a6e0d04.json",
+    "hash": "a60d610a66f97284",
+    "keys": 3400,
+    "path": "lang/sv-a60d610a66f97284.json",
     "boot": "lang/boot-sv-f92c7a96884b78a7.json",
     "namespaces": {
       "boot": {
@@ -1252,17 +1252,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "ca": {
     "coverage": 1,
     "ready": true,
-    "hash": "df3e02fca18c13a8",
-    "keys": 3395,
-    "path": "lang/ca-df3e02fca18c13a8.json",
+    "hash": "b58d0b70585badb0",
+    "keys": 3400,
+    "path": "lang/ca-b58d0b70585badb0.json",
     "boot": "lang/boot-ca-62827eab21025d6d.json",
     "namespaces": {
       "boot": {
@@ -1282,17 +1282,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "hr": {
     "coverage": 1,
     "ready": true,
-    "hash": "e6b7a0e71370f962",
-    "keys": 3395,
-    "path": "lang/hr-e6b7a0e71370f962.json",
+    "hash": "c35c0a36a6d12f53",
+    "keys": 3400,
+    "path": "lang/hr-c35c0a36a6d12f53.json",
     "boot": "lang/boot-hr-b1cce553667b3188.json",
     "namespaces": {
       "boot": {
@@ -1312,17 +1312,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "da": {
     "coverage": 1,
     "ready": true,
-    "hash": "e3ef3e038398062b",
-    "keys": 3395,
-    "path": "lang/da-e3ef3e038398062b.json",
+    "hash": "99ffe451a20a6fb8",
+    "keys": 3400,
+    "path": "lang/da-99ffe451a20a6fb8.json",
     "boot": "lang/boot-da-58abee2b94401d59.json",
     "namespaces": {
       "boot": {
@@ -1342,17 +1342,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "fi": {
     "coverage": 1,
     "ready": true,
-    "hash": "f00c16de3ac6412d",
-    "keys": 3395,
-    "path": "lang/fi-f00c16de3ac6412d.json",
+    "hash": "45b2e9699d74ad42",
+    "keys": 3400,
+    "path": "lang/fi-45b2e9699d74ad42.json",
     "boot": "lang/boot-fi-0adf2e835aec4122.json",
     "namespaces": {
       "boot": {
@@ -1372,17 +1372,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "nb": {
     "coverage": 1,
     "ready": true,
-    "hash": "94384741d109f24d",
-    "keys": 3395,
-    "path": "lang/nb-94384741d109f24d.json",
+    "hash": "0ab534166f6d9343",
+    "keys": 3400,
+    "path": "lang/nb-0ab534166f6d9343.json",
     "boot": "lang/boot-nb-0738d91350d954e2.json",
     "namespaces": {
       "boot": {
@@ -1402,17 +1402,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "sk": {
     "coverage": 1,
     "ready": true,
-    "hash": "1f6bd4ec508134bf",
-    "keys": 3395,
-    "path": "lang/sk-1f6bd4ec508134bf.json",
+    "hash": "e748762ff49ccc98",
+    "keys": 3400,
+    "path": "lang/sk-e748762ff49ccc98.json",
     "boot": "lang/boot-sk-77e6f88e03fb9653.json",
     "namespaces": {
       "boot": {
@@ -1432,17 +1432,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "sl": {
     "coverage": 1,
     "ready": true,
-    "hash": "49e48b1f9b777167",
-    "keys": 3395,
-    "path": "lang/sl-49e48b1f9b777167.json",
+    "hash": "33607a12cd5fa80a",
+    "keys": 3400,
+    "path": "lang/sl-33607a12cd5fa80a.json",
     "boot": "lang/boot-sl-a7719ac18621b284.json",
     "namespaces": {
       "boot": {
@@ -1462,17 +1462,17 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   },
   "or": {
     "coverage": 1,
     "ready": true,
-    "hash": "82fb1700b0c04b90",
-    "keys": 3395,
-    "path": "lang/or-82fb1700b0c04b90.json",
+    "hash": "4bdab689d69c1699",
+    "keys": 3400,
+    "path": "lang/or-4bdab689d69c1699.json",
     "boot": "lang/boot-or-ccfb06fcf39244fa.json",
     "namespaces": {
       "boot": {
@@ -1492,8 +1492,8 @@
         "translated": 338
       },
       "ui": {
-        "total": 443,
-        "translated": 443
+        "total": 448,
+        "translated": 448
       }
     }
   }

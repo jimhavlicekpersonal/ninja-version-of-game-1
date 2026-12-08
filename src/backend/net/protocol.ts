@@ -140,6 +140,8 @@ export const Routes = {
   defenses: '/v1/defenses',
   leaderboard: '/v1/leaderboard',
   powerLeaderboard: '/v1/leaderboard/power',
+  /** REQ-B (P5-02): the week's Gauntlet among friends and Gang mates (`?key=`, feature `gauntlet-board`). */
+  gauntletBoard: '/v1/gauntlet/board',
   groves: '/v1/groves',
   groveJoin: (id: string) => `/v1/groves/${encodeURIComponent(id)}/join`,
   grove: '/v1/grove',
@@ -787,6 +789,25 @@ export interface PowerLeaderboardResponse {
 export interface LeaderboardResponse {
   players: LeaderboardEntry[];
   me: { rank: number; trophies: number } | null;
+}
+
+/** One row of the Gauntlet board: a server-held village's best try at this week's Gauntlet. */
+export interface GauntletBoardEntry {
+  name: string;
+  /** The Keep now: the fortress is the same for everyone at one Keep. */
+  keep: number;
+  stars: number;
+  destruction: number;
+  me: boolean;
+}
+
+/** GET /v1/gauntlet/board?key= (REQ-B): friends and Gang mates with a result, best first, and the player. */
+export interface GauntletBoardResponse {
+  key: string;
+  endsAt: number;
+  entries: GauntletBoardEntry[];
+  /** False when the player's own village is kept on the device (its result is not on the board). */
+  held: boolean;
 }
 
 // ---------------------------------------------------------------- Groves

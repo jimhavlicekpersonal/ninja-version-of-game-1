@@ -254,6 +254,9 @@ export class InProcessServerAdapter implements ServerPort {
   defenses(since: number) {
     return this.authed((me) => this.core.defenses(me, since));
   }
+  gauntletBoard(key: string) {
+    return this.authed((me) => this.core.gauntletBoard(me, key));
+  }
   powerLeaderboard(limit = 50) {
     return this.authed((me) => this.core.powerLeaderboard(me, limit));
   }

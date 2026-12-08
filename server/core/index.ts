@@ -23,6 +23,7 @@ import * as moderation from './moderation';
 import * as purchases from './purchases';
 import * as pushTokens from './pushTokens';
 import * as pvp from './pvp';
+import * as gauntlet from './gauntlet';
 import * as retention from './retention';
 import * as stats from './stats';
 import * as statsLocal from './statsLocal';
@@ -153,6 +154,7 @@ export function createCore(ctx: ServerContext) {
     voidAttack: pvp.voidAttack.bind(null, ctx),
     defenses: pvp.defenses.bind(null, ctx),
     leaderboard: pvp.leaderboard.bind(null, ctx),
+    gauntletBoard: gauntlet.gauntletBoard.bind(null, ctx),
     powerLeaderboard: pvp.powerLeaderboard.bind(null, ctx),
     listGroves: groves.listGroves.bind(null, ctx),
     createGrove: groves.createGrove.bind(null, ctx),

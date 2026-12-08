@@ -47,6 +47,7 @@ export function battleRoutes({ player, core }: RouteKit): void {
   player('POST', Routes.attackVoid, { body: ticketBody, rate: 'battle' }, async (me, { body }) => core.voidAttack(me, body));
   player('GET', Routes.defenses, { query: query('since') }, async (me, { query }) => core.defenses(me, Number(query.since ?? 0)));
   player('GET', Routes.leaderboard, { query: query('limit') }, async (me, { query }) => core.leaderboard(me, Number(query.limit ?? 50)));
+  player('GET', Routes.gauntletBoard, { query: query('key'), rate: 'match' }, async (me, { query }) => core.gauntletBoard(me, query.key));
   player('GET', Routes.powerLeaderboard, { query: query('limit') }, async (me, { query }) => core.powerLeaderboard(me, Number(query.limit ?? 50)));
 
   // Friendly Duels (step 62): re-simulated like attacks, so they count against the battle limit.

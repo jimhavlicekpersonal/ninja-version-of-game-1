@@ -19,7 +19,7 @@ import { dailyChestOverflowRisk, hallLevel } from '../../gameplay/sim/village';
 import type { Cost } from '../../gameplay/sim/types';
 import { clear, h, icon } from './dom';
 import { rewardChips, type UiKit } from './economyUi';
-import { formatDuration } from './format';
+import { formatDuration, formatNumber } from './format';
 import { icons } from './icons';
 import { uiArt } from './feedback';
 import { sound } from '../audio/sound';
@@ -34,6 +34,15 @@ interface DailyOpts {
   onBounty?(eventKey: string, base: BaseLayout): void;
   /** Growth batch 2026-11-14 (G10): whether the schedule came from the server or is the built-in one. */
   scheduleSource?(): 'built-in' | 'server';
+  /** REQ-B: the week's Gauntlet among friends and Gang mates; null while offline or without server feature `gauntlet-board`. */
+  gauntletBoard?(key: string): Promise<GauntletBoard> | null;
+}
+
+/** What the Gauntlet board shows (the server's `GauntletBoardResponse`, structurally). */
+export interface GauntletBoard {
+  entries: { name: string; keep: number; stars: number; destruction: number; me: boolean }[];
+  /** False when the player's own village is kept on the device. */
+  held: boolean;
 }
 
 export class DailyUi {
@@ -241,6 +250,8 @@ export class DailyUi {
         ladder,
       );
       if (this.opts.onBounty) body.append(h('div', { class: 'actions' }, attack));
+      const board = gauntlet ? this.opts.gauntletBoard?.(view.event.key) : null;
+      if (board) body.append(this.gauntletBoard(board));
     }
     // P5-03: the daily contract (the same for everyone; it changes only what a won raid carries home).
     const contract = contractFor(now, gd);
@@ -252,6 +263,34 @@ export class DailyUi {
     body.append(h('p', { class: 'muted small' }, t(this.opts.scheduleSource?.() === 'server' ? 'events.calendar.server' : 'events.calendar.builtIn')));
     body.append(h('p', { class: 'muted small' }, t('events.fixed')));
     this.kit.modal(i18nText("ui.events_8d14f6e72d"), body, [], 'normal');
+  }
+
+  /** REQ-B: friends and Gang mates on this week's Gauntlet, best first (server-checked results only). */
+  private gauntletBoard(load: Promise<GauntletBoard>): HTMLElement {
+    const box = h('div', { class: 'gauntlet-board' }, h('h3', {}, t('events.gauntlet.board')), h('p', { class: 'muted small' }, i18nText("ui.loading_ba3bbbe10d")));
+    void load.then(
+      (b) => {
+        box.lastElementChild?.remove();
+        if (!b.entries.some((e) => !e.me)) box.append(h('p', { class: 'muted small' }, t('events.gauntlet.boardEmpty')));
+        b.entries.forEach((e, i) =>
+          box.append(
+            h(
+              'div',
+              { class: `log-row${e.me ? ' current' : ''}` },
+              h('div', {}, h('b', {}, `${formatNumber(i + 1)}. `, h('bdi', {}, e.name)), h('div', { class: 'muted small' }, t('events.gauntlet.boardKeep', { keep: e.keep }))),
+              h('span', { class: 'chip' }, `${e.stars}★ · ${pct(e.destruction)}`),
+            ),
+          ),
+        );
+        if (!b.held) box.append(h('p', { class: 'muted small' }, t('events.gauntlet.boardNotHeld')));
+        box.append(h('p', { class: 'muted small' }, t('events.gauntlet.boardAbout')));
+      },
+      (e: Error) => {
+        box.lastElementChild?.remove();
+        box.append(h('p', { class: 'muted small' }, ownedError(e.message, true)));
+      },
+    );
+    return box;
   }
 
   /** Short text for the HUD chip. */

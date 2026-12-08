@@ -191,7 +191,11 @@ export class Hud {
       }), failed);
     this.daily = new DailyUi(
       { c: this.c, modal: (...a) => this.modal(...a), confirm: (...a) => this.confirm(...a), toast: (...a) => this.toast(...a), closeAllModals: () => this.closeAllModals() },
-      { stipendCard: (redraw) => this.econ.stipendCard(redraw), onBounty: this.deps.onBounty ? (key, base) => this.deps.onBounty!(key, base) : undefined, scheduleSource: () => this.deps.eventScheduleSource?.() ?? 'built-in' },
+      { stipendCard: (redraw) => this.econ.stipendCard(redraw), onBounty: this.deps.onBounty ? (key, base) => this.deps.onBounty!(key, base) : undefined, scheduleSource: () => this.deps.eventScheduleSource?.() ?? 'built-in',
+        gauntletBoard: (key) => {
+          const conn = this.deps.connection;
+          return conn.port?.gauntletBoard && conn.server?.features.includes('gauntlet-board') ? conn.port.gauntletBoard(key) : null;
+        } },
     );
     this.army = new ArmyUi({
       kit: { c: this.c, modal: (...a) => this.modal(...a), confirm: (...a) => this.confirm(...a), toast: (...a) => this.toast(...a), closeAllModals: () => this.closeAllModals() },

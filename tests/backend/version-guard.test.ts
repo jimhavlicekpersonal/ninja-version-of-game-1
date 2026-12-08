@@ -56,5 +56,6 @@ describe('SAV-08: shape fingerprints next to the versions', () => {
 // Update these only together with SAVE_VERSION / PROTOCOL_VERSION (or, for an additive protocol change, with a line
 // in docs/PROTOCOL.md saying why no bump is needed).
 const SAVE_SHAPE = '24261ac431099439';
-// 2026-12-08: groveRemove (API-1), additive (docs/PROTOCOL.md "Removing a member").
-const PROTOCOL_SURFACE = '8aef239fe5b55270';
+// 2026-12-08: groveRemove (API-1) and gauntletBoard (REQ-B), additive (docs/PROTOCOL.md "Removing a member",
+// "The Gauntlet board").
+const PROTOCOL_SURFACE = '3219774c5a3df6b4';
