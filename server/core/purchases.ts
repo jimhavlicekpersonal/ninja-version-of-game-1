@@ -251,18 +251,20 @@ export async function purchaseIntent(ctx: ServerContext, me: Player, body: { sto
  * store's own "user cancelled" answer, when nothing can have been charged:
  * the hold ends now. `pending` holds for PENDING_HOLD_MS. A purchase that
  * still arrives for a released intent is credited (it was paid) and counts
- * from then on. Only the player's own unused intents change.
+ * from then on. Only the player's own unused intents change. `failed` (money
+ * audit 2026-12-08 M-27: any other store error, nothing charged) ends the hold
+ * like `cancelled`, so the one-open-intent rule lets the player try again.
  */
 export async function releaseIntent(ctx: ServerContext, me: Player, body: { accountToken?: unknown; outcome?: unknown } | undefined): Promise<IntentReleaseResponse> {
   const id = typeof body?.accountToken === 'string' ? body.accountToken.toLowerCase() : '';
   const outcome = body?.outcome;
-  if (!id || (outcome !== 'cancelled' && outcome !== 'pending')) throw fail(400, 'bad_request', 'purchase.say_which');
+  if (!id || (outcome !== 'cancelled' && outcome !== 'pending' && outcome !== 'failed')) throw fail(400, 'bad_request', 'purchase.say_which');
   return ctx.repo.transaction(async (tx) => {
     await tx.lockPurchases(me.id);
     const intent = await tx.getIntent(id);
     if (!intent || intent.playerId !== me.id || intent.used) return { changed: false };
     const now = ctx.now();
-    const until = outcome === 'cancelled' ? Math.min(intent.holdUntil, now) : Math.max(intent.holdUntil, now + PENDING_HOLD_MS);
+    const until = outcome === 'pending' ? Math.max(intent.holdUntil, now + PENDING_HOLD_MS) : Math.min(intent.holdUntil, now);
     return { changed: await tx.holdIntent(id, me.id, until) };
   });
 }
