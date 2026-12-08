@@ -11,7 +11,7 @@
  */
 import { deserialize, serialize, type SaveFile } from '../../src/gameplay/sim/save';
 import { economyHash, economyOf, type Economy } from '../../src/gameplay/sim/serverEconomy';
-import type { GameData, Resources } from '../../src/gameplay/sim/types';
+import type { GameData, Resources, VillageState } from '../../src/gameplay/sim/types';
 import { applyCommand, type Command } from '../../src/gameplay/sim/village';
 
 export interface ReplayStep {
@@ -47,6 +47,22 @@ export interface VillageReplayJob {
  * training early for free every morning (about 650 Jade of skips a day); they keep only a short window.
  */
 export const TIMER_COMMANDS: ReadonlySet<string> = new Set(['place', 'upgrade', 'research', 'train', 'trainArmy', 'topUp']);
+
+/**
+ * REQ-B (2026-12-08, independent review 2026-11-18): refusals that only mean "wait for a timer". A queue played
+ * offline in which upgrade B used the Artisan that upgrade A freed was dated by the clamp above to A's own time,
+ * refused `NO_FREE_BUILDER` and dropped. Such a command is tried again at the end of each timer the server itself
+ * holds, in order, up to now: never earlier than the server-known timer, so the clamp keeps its meaning.
+ */
+const WAIT_FOR_TIMER: ReadonlySet<string> = new Set(['NO_FREE_BUILDER', 'BUSY']);
+/** At most this many later times are tried for one command. */
+const WAIT_TRIES = 12;
+
+/** Ends of the village's running building and research timers in (after, until], earliest first. */
+function timerEnds(state: VillageState, after: number, until: number): number[] {
+  const ends = [...state.buildings.map((b) => b.upgrade?.endsAt ?? 0), ...state.research.active.map((r) => r.endsAt)];
+  return [...new Set(ends.filter((t) => t > after && t <= until))].sort((a, b) => a - b);
+}
 
 export interface ReplayLedgerLine {
   at: number;
@@ -92,7 +108,7 @@ export function replayVillage(job: VillageReplayJob, data: GameData): VillageRep
   const outcomes: VillageReplayOutcome['outcomes'] = [];
   for (const s of job.steps) {
     const floor = job.earliestTimer !== undefined && TIMER_COMMANDS.has(s.command?.type) ? Math.max(job.earliest, job.earliestTimer) : job.earliest;
-    const when = Math.max(at, floor, s.clientAt > job.now + job.skewMs ? job.now : s.clientAt);
+    let when = Math.max(at, floor, s.clientAt > job.now + job.skewMs ? job.now : s.clientAt);
     let error = s.error;
     if (!error) {
       let r: ReturnType<typeof applyCommand>;
@@ -100,6 +116,21 @@ export function replayVillage(job: VillageReplayJob, data: GameData): VillageRep
         r = applyCommand(state, s.command, when, data);
       } catch {
         r = { ok: false, code: 'INVALID_BATTLE', message: 'That command could not be read.' };
+      }
+      if (!r.ok && TIMER_COMMANDS.has(s.command?.type) && WAIT_FOR_TIMER.has(r.code)) {
+        for (const later of timerEnds(state, when, job.now).slice(0, WAIT_TRIES)) {
+          let again: ReturnType<typeof applyCommand>;
+          try {
+            again = applyCommand(state, s.command, later, data);
+          } catch {
+            continue;
+          }
+          if (again.ok) {
+            r = again;
+            when = later;
+            break;
+          }
+        }
       }
       if (r.ok) {
         ledger.push(...resourceDiff(state.resources, r.state.resources, when, `command:${s.command.type}`, String(s.seq)));
