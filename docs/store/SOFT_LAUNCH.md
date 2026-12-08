@@ -21,14 +21,18 @@ such.
 | ANR rate (Android) | Play Console vitals | < 0.47% | ≥ 0.47% (Play's bad-behaviour line) | — |
 | Cold start p90 on the low device class | `DEVICE_MATRIX.md` runs | owner (from the first matrix run) | owner | — |
 | Tutorial completion | `GET /admin/v1/stats/funnel` | ≥ 70% | < 60% | < 50% |
-| D1 retention | `/admin/v1/stats/funnel` | ≥ 35% | < 30% | **D1 < 25%** |
-| D7 retention | `/admin/v1/stats/funnel` | ≥ 15% | < 12% | < 8% |
-| D30 retention | `/admin/v1/stats/funnel` | ≥ 5% | < 4% | — |
+| D1 retention | `GET /admin/v1/revenue` (every account, rolling; money audit G-01) and `/admin/v1/stats/funnel` (opt-in sample) | ≥ 35% | < 30% | **D1 < 25%** |
+| D7 retention | `/admin/v1/revenue`, `/admin/v1/stats/funnel` | ≥ 15% | < 12% | < 8% |
+| D30 retention | `/admin/v1/revenue`, `/admin/v1/stats/funnel` | ≥ 5% | < 4% | — |
 | Purchases delivered | server `tk_purchase_*`, `PurchasesStalled` alert | 100% within 15 min | any stall | — |
 | Raid stars per Keep | `GET /admin/v1/stats/battles` | inside the campaign's pooled band (`campaign.json`) | a Keep under the band's lower 95% bound for two weeks | — |
-| Paying share and ARPDAU | store consoles | owner | owner | owner |
+| Paying share by day 7 | `GET /admin/v1/revenue` `payerShare7` (every account; money audit G-01) | 2–3% | < 1% | — |
+| Revenue per account, by market | `/admin/v1/revenue` `revenuePerAccount7Usd`, `markets`; store consoles for payouts | owner | owner | owner |
 
-**Statistics are a sample.** The funnel and battle reports count only adults who chose "Share play statistics"
+**Statistics are a sample; the revenue report is not.** `GET /admin/v1/revenue` (money audit G-01) counts every
+account from what the server holds anyway (creation time, last seen, credited purchases): no new personal data, no
+opt-in, aggregates only. Its retention is rolling (seen again at least N days after creating the account), so it
+reads a little higher than classic day-N retention. The funnel and battle reports count only adults who chose "Share play statistics"
 (opt-in, a random id). They skew toward engaged players: read them as a trend, compare waves with each other, and
 use the store consoles (every player) for installs, crash-free and conversion.
 

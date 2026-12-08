@@ -1,6 +1,6 @@
 /** Postgres purchases, refunds, push tokens and the power leaderboards (`PurchaseStore`). */
 import { STATE_NOTICES } from '../notices';
-import type { BoardFilter, Player, PurchaseRow, PushToken } from '../types';
+import type { BoardFilter, CohortRow, Player, PurchaseRow, PushToken } from '../types';
 import type { PurchaseStore } from '../ports';
 import { boardFilterSql, num, toPlayer, toPurchase } from './rows';
 import { PgBase } from './base';
@@ -70,6 +70,34 @@ export class PgPurchases extends PgBase implements PurchaseStore {
   async testCentsSince(since: number): Promise<number> {
     const r = await this.rows(`select coalesce(sum(cents), 0) as cents from purchases where environment <> 'Production' and at >= $1`, [since]);
     return num(r[0]?.cents);
+  }
+
+  async cohortsByDay(from: number, to: number): Promise<CohortRow[]> {
+    const r = await this.rows(
+      `select floor(p.created_at / 86400000)::bigint as day, count(*) as accounts,
+              count(*) filter (where p.last_seen_at >= p.created_at + 86400000) as seen1,
+              count(*) filter (where p.last_seen_at >= p.created_at + 7 * 86400000) as seen7,
+              count(*) filter (where p.last_seen_at >= p.created_at + 30 * 86400000) as seen30,
+              count(*) filter (where b.cents > 0) as payers7, coalesce(sum(b.cents), 0) as cents7
+         from players p
+         left join lateral (select sum(cents) as cents from purchases u
+                             where u.player_id = p.id and u.status = 'credited' and u.environment = 'Production'
+                               and u.at < p.created_at + 7 * 86400000) b on true
+        where p.created_at >= $1 and p.created_at < $2
+        group by 1 order by 1`,
+      [from, to],
+    );
+    return r.map((x) => ({ day: num(x.day), accounts: num(x.accounts), seen1: num(x.seen1), seen7: num(x.seen7), seen30: num(x.seen30), payers7: num(x.payers7), cents7: num(x.cents7) }));
+  }
+
+  async revenueByMarket(from: number, to: number): Promise<{ store: string; storefront: string | null; purchases: number; payers: number; cents: number }[]> {
+    const r = await this.rows(
+      `select store, upper(storefront) as storefront, count(*) as purchases, count(distinct player_id) as payers, sum(cents) as cents
+         from purchases where status = 'credited' and environment = 'Production' and at >= $1 and at < $2
+        group by 1, 2 order by sum(cents) desc`,
+      [from, to],
+    );
+    return r.map((x) => ({ store: String(x.store), storefront: x.storefront === null ? null : String(x.storefront), purchases: num(x.purchases), payers: num(x.payers), cents: num(x.cents) }));
   }
 
   async noteStoreNotification(n: { id: string; store: string; ref: string | null; type: string; signedAt: number; receivedAt: number }): Promise<{ duplicate: boolean; newerAt: number | null }> {

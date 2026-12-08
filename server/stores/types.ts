@@ -581,6 +581,17 @@ export interface TokenRotation {
   at: number;
 }
 
+/** Money audit G-01: one creation day's accounts (`cohortsByDay`). */
+export interface CohortRow {
+  day: number;
+  accounts: number;
+  seen1: number;
+  seen7: number;
+  seen30: number;
+  payers7: number;
+  cents7: number;
+}
+
 /** A store purchase the server checked (roadmap steps 35-37): each store transaction once. */
 export interface PurchaseRow {
   store: 'apple' | 'google' | 'web';

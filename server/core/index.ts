@@ -55,6 +55,7 @@ export function createCore(ctx: ServerContext) {
     rollupStats: () => statsLocal.rollupIncremental(ctx),
     rollupStatsFull: () => stats.rollupStats(ctx),
     statsReport: (days: unknown) => stats.statsReport(ctx, days),
+    revenueReport: (days: unknown) => stats.revenueReport(ctx, days),
     register: (name: unknown) => identity.register(ctx, name),
     authenticate: (token: string | undefined) => identity.authenticate(ctx, token),
     me: (p: Parameters<typeof identity.playerView>[0]) => identity.playerView(p, ctx.now()),

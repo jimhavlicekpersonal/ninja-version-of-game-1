@@ -43,6 +43,7 @@ import type {
   PlayerNotice,
   TokenRotation,
   PurchaseRow,
+  CohortRow,
   PurchaseIntent,
   ImportHold,
   Complaint,
@@ -203,6 +204,14 @@ export interface PurchaseStore {
   linkedPurchases(playerId: string, devices: string[], since: number): Promise<PurchaseRow[]>;
   /** Backend A24: cents of Sandbox/test purchases (environment other than Production) credited since `since`, all players. */
   testCentsSince(since: number): Promise<number>;
+  /**
+   * Money audit M-32 (G-01): accounts created in [from, to) by UTC creation day, with how many were seen again at
+   * least 1, 7 and 30 days after creation (rolling retention from `last_seen_at`), and how many paid (credited
+   * Production purchases, refunded ones excluded) within 7 days, with those cents. Aggregates only.
+   */
+  cohortsByDay(from: number, to: number): Promise<CohortRow[]>;
+  /** G-01: credited Production purchases in [from, to) by store and storefront country (null: not reported). */
+  revenueByMarket(from: number, to: number): Promise<{ store: string; storefront: string | null; purchases: number; payers: number; cents: number }[]>;
   /**
    * Backend A29: note a store notification (`id` unique per store). `duplicate`: seen before (skip it).
    * `newerAt`: the latest signed time of another refund-state notification (REFUND, REVOKE,

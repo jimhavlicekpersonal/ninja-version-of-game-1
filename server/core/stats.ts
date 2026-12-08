@@ -111,3 +111,39 @@ export async function statsReport(ctx: ServerContext, days: unknown): Promise<{ 
   }));
   return { rows: rows.sort((a, b) => b.day - a.day || a.arm.localeCompare(b.arm)), today: new Date(today * DAY_MS).toISOString().slice(0, 10) };
 }
+
+/**
+ * Money audit M-32 (G-01): retention and revenue from what the server already holds about every account, not
+ * only the adults who share statistics: accounts by creation day, rolling day-1/7/30 retention (seen again at
+ * least that long after creating the account, from `last_seen_at`; an approximation, since a player who came
+ * back on day 3 only counts as day-1 retained), payer share and revenue within 7 days, and revenue per market
+ * (store and storefront country). Aggregates only, no player ids. Production purchases only; refunds excluded.
+ * `GET /admin/v1/revenue?days=`.
+ */
+export async function revenueReport(ctx: ServerContext, days: unknown) {
+  const n = Math.min(400, Math.max(1, Math.floor(Number(days) || 60)));
+  const now = ctx.now();
+  const today = utcDay(now);
+  const from = (today - n) * DAY_MS;
+  const share = (k: number, of: number, after: number, day: number) => (day + after <= today && of > 0 ? Math.round((k / of) * 1000) / 1000 : null);
+  const cohorts = (await ctx.repo.cohortsByDay(from, (today + 1) * DAY_MS)).map((c) => ({
+    date: new Date(c.day * DAY_MS).toISOString().slice(0, 10),
+    accounts: c.accounts,
+    d1: share(c.seen1, c.accounts, 1, c.day),
+    d7: share(c.seen7, c.accounts, 7, c.day),
+    d30: share(c.seen30, c.accounts, 30, c.day),
+    payerShare7: share(c.payers7, c.accounts, 7, c.day),
+    revenue7Usd: c.cents7 / 100,
+    revenuePerAccount7Usd: c.day + 7 <= today && c.accounts ? Math.round(c.cents7 / c.accounts) / 100 : null,
+  }));
+  const markets = (await ctx.repo.revenueByMarket(from, now + 1)).map(({ cents, ...m }) => ({ ...m, usd: cents / 100 }));
+  const total = markets.reduce((s, m) => s + m.usd, 0);
+  return {
+    today: new Date(today * DAY_MS).toISOString().slice(0, 10),
+    days: n,
+    note: 'Rolling retention from last-seen time (an approximation); purchases are Production, credited, refunds excluded; US dollars as counted (GLOBAL-007).',
+    totalUsd: Math.round(total * 100) / 100,
+    cohorts: cohorts.reverse(),
+    markets,
+  };
+}

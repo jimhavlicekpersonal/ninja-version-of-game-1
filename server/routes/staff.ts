@@ -45,6 +45,8 @@ export function staffRoutes(staff: StaffRoute, core: ServerCore, ip: (input: Rou
   staff('GET', '/admin/v1/complaints', { query: status }, async (_a, { query }) => core.admin.complaintQueue(queue(query)));
   staff('POST', '/admin/v1/complaints/:id', { params: id, body: body(fields<{ resolution: string }>()({ resolution: string() })) }, async (actor, { params, body }) => core.admin.resolveComplaint(actor, params.id, body));
   staff('GET', '/admin/v1/stats', { query: query('days') }, async (_a, { query }) => core.statsReport(query.days));
+  // Money audit M-32 (G-01): retention and revenue from every account (no opt-in sample), aggregates only.
+  staff('GET', '/admin/v1/revenue', { query: query('days') }, async (_a, { query }) => core.revenueReport(query.days));
   // Backend A31: what this server sees as the caller's address, to check TRUST_PROXY after a deploy.
   staff('GET', '/admin/v1/ip', {}, async (_a, input) => ip(input));
 }

@@ -1,6 +1,6 @@
 /** In-memory purchases, refunds, push tokens and the power leaderboards (`PurchaseStore`). */
 import { STATE_NOTICES } from '../notices';
-import type { BoardFilter, Player, PurchaseRow, PushToken } from '../types';
+import type { BoardFilter, CohortRow, Player, PurchaseRow, PushToken } from '../types';
 import type { PurchaseStore } from '../ports';
 import { MemoryBase, clone } from './base';
 
@@ -60,6 +60,42 @@ export class MemoryPurchases extends MemoryBase implements PurchaseStore {
   async testCentsSince(since: number): Promise<number> {
     return this.purchaseRows.filter((p) => p.environment !== 'Production' && p.at >= since).reduce((s, p) => s + p.cents, 0);
   }
+  async cohortsByDay(from: number, to: number): Promise<CohortRow[]> {
+    const DAY = 86_400_000;
+    const out = new Map<number, CohortRow>();
+    for (const p of this.players.values()) {
+      if (p.createdAt < from || p.createdAt >= to) continue;
+      const day = Math.floor(p.createdAt / DAY);
+      const row = out.get(day) ?? { day, accounts: 0, seen1: 0, seen7: 0, seen30: 0, payers7: 0, cents7: 0 };
+      row.accounts++;
+      if (p.lastSeenAt >= p.createdAt + DAY) row.seen1++;
+      if (p.lastSeenAt >= p.createdAt + 7 * DAY) row.seen7++;
+      if (p.lastSeenAt >= p.createdAt + 30 * DAY) row.seen30++;
+      const cents = this.purchaseRows.filter((u) => u.playerId === p.id && u.status === 'credited' && u.environment === 'Production' && u.at < p.createdAt + 7 * DAY).reduce((s, u) => s + u.cents, 0);
+      if (cents > 0) {
+        row.payers7++;
+        row.cents7 += cents;
+      }
+      out.set(day, row);
+    }
+    return [...out.values()].sort((a, b) => a.day - b.day);
+  }
+
+  async revenueByMarket(from: number, to: number): Promise<{ store: string; storefront: string | null; purchases: number; payers: number; cents: number }[]> {
+    const groups = new Map<string, { store: string; storefront: string | null; purchases: number; payers: Set<string>; cents: number }>();
+    for (const u of this.purchaseRows) {
+      if (u.status !== 'credited' || u.environment !== 'Production' || u.at < from || u.at >= to) continue;
+      const storefront = u.storefront ? u.storefront.toUpperCase() : null;
+      const key = `${u.store}|${storefront}`;
+      const g = groups.get(key) ?? { store: u.store, storefront, purchases: 0, payers: new Set<string>(), cents: 0 };
+      g.purchases++;
+      g.payers.add(u.playerId);
+      g.cents += u.cents;
+      groups.set(key, g);
+    }
+    return [...groups.values()].map((g) => ({ store: g.store, storefront: g.storefront, purchases: g.purchases, payers: g.payers.size, cents: g.cents })).sort((a, b) => b.cents - a.cents);
+  }
+
   async noteStoreNotification(n: { id: string; store: string; ref: string | null; type: string; signedAt: number; receivedAt: number }): Promise<{ duplicate: boolean; newerAt: number | null }> {
     if (this.storeNoticeRows.some((x) => x.id === n.id)) return { duplicate: true, newerAt: null };
     const others = n.ref ? this.storeNoticeRows.filter((x) => x.store === n.store && x.ref === n.ref && STATE_NOTICES.has(x.type)).map((x) => x.signedAt) : [];
