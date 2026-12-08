@@ -1,0 +1,22 @@
+const { chromium, devices } = require('playwright');
+(async()=>{
+const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'] }); const p = await ctx.newPage();
+const logs=[]; p.on('pageerror',e=>logs.push('PAGEERR '+e.message.slice(0,300)));
+await p.goto('http://localhost:4173/'); await p.waitForTimeout(6000);
+const t0=Date.now(); let last='', n=0, stuck=0;
+for(let i=0;i<260;i++){
+  const s=await p.evaluate(()=>{ const bub=document.querySelector('.tut-bubble, .tutorial, [class*=tut-b]'); const ring=document.querySelector('.tut-ring'); const r=ring&&!ring.hidden?ring.getBoundingClientRect():null; const step=document.querySelector('.tut-step')?.textContent||''; const txt=[...document.querySelectorAll('.tut-step ~ *, .tut-head ~ p')].map(e=>e.textContent).join(' ')||''; const para=document.querySelector('.tut-head')?.parentElement?.innerText||''; const btn=document.querySelector('.tut-head')?.parentElement?.querySelector('button.primary'); const dlg=[...document.querySelectorAll('dialog[open], .modal:not([hidden])')].map(d=>d.innerText.slice(0,200).replace(/\n+/g,' | ')); return {step, para:para.replace(/\n+/g,' | '), ring:r?{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height}:null, hasBtn:!!btn, dlg}; });
+  const key=s.step+s.para;
+  if(key!==last){ last=key; stuck=0; console.log(`[${((Date.now()-t0)/1000).toFixed(0)}s] ${s.para.slice(0,330)} ${s.dlg.length?'DLG:'+s.dlg.join(' // ').slice(0,200):''}`); await p.screenshot({path:`tut_${String(n++).padStart(2,'0')}.png`}); }
+  else stuck++;
+  if(!s.step && !s.para){ console.log('tutorial gone'); break; }
+  if(s.hasBtn){ await p.locator('.tut-head').locator('xpath=..').locator('button.primary').click({timeout:2000}).catch(()=>{}); }
+  else if(s.ring){ await p.touchscreen.tap(s.ring.x,s.ring.y); }
+  if(stuck===25){ console.log('STUCK 25 iters; ring=',JSON.stringify(s.ring)); await p.screenshot({path:`tut_stuck${n}.png`}); }
+  await p.waitForTimeout(1000);
+}
+console.log('total s',(Date.now()-t0)/1000);
+const fin=await p.evaluate(()=>document.body.innerText.replace(/\n+/g,' | ').replace(/(\| \d{4} ){5,}/g,'|years|').slice(0,900)); console.log(fin);
+await p.screenshot({path:'tut_end.png'});
+console.log(logs.join('\n')); await b.close();
+})();
