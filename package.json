@@ -35,6 +35,7 @@
     "brand": "node tools/brand/brand.mjs",
     "store:screenshots": "node tools/store/screenshots.mjs",
     "store:storekit": "node tools/store/storekit.mjs",
+    "prices:regional": "node --experimental-strip-types --no-warnings tools/store/regional-prices.mjs",
     "release:preflight": "node tools/release/check-store-ready.mjs",
     "docs:progression": "node tools/progression/generate.mjs",
     "balance:armies": "node tools/balance/generate.mjs",

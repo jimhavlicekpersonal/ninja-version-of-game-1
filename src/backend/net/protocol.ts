@@ -177,6 +177,17 @@ export const Routes = {
   appleNotifications: '/v1/webhooks/apple',
   /** POST, no token: Google Play Real-time Developer Notifications (Pub/Sub push, OIDC-signed). */
   googleNotifications: '/v1/webhooks/google',
+  /**
+   * POST (WebCheckoutRequest): the web checkout for an open purchase intent (owner decision D-B, feature
+   * `purchases-web`). The server creates the payment provider's transaction; the game opens its checkout.
+   */
+  webCheckout: '/v1/purchases/web/checkout',
+  /** GET (?transaction=): whether a web checkout this player opened was paid (WebCheckoutStatusResponse). */
+  webCheckoutStatus: '/v1/purchases/web/status',
+  /** GET (?country=, optional): the web checkout's price for every product in this country (WebPricesResponse). */
+  webPrices: '/v1/purchases/web/prices',
+  /** POST, no token: Paddle Billing notifications (HMAC-signed `Paddle-Signature`; the raw body is checked). */
+  paddleNotifications: '/v1/webhooks/paddle',
   /** PUT: this device's push token and choices; DELETE (?token=): stop pushing to it. */
   pushTokens: '/v1/push/tokens',
   /** GET, no token: the signed balance bundle for this game's rules, if any (step 76; feature `balance-bundles`). */
@@ -1147,7 +1158,8 @@ export interface RaidClaimResponse {
 
 // ---------------------------------------------------------------- purchases (roadmap Phase 4)
 
-export type PurchaseStore = 'apple' | 'google';
+/** `web`: the web build's checkout (Paddle Billing, a merchant of record; owner decision D-B, 2026-12-08). */
+export type PurchaseStore = 'apple' | 'google' | 'web';
 
 export interface PurchaseIntentRequest {
   store: PurchaseStore;
@@ -1193,8 +1205,31 @@ export interface RedeemRequest {
   store: PurchaseStore;
   /** The product's id in that store (Google needs it to look the token up). */
   storeProductId: string;
-  /** Apple: the transaction's JWS (jwsRepresentation). Google: the purchase token. */
+  /** Apple: the transaction's JWS (jwsRepresentation). Google: the purchase token. Web: the checkout's transaction id (`txn_…`). */
   receipt: string;
+}
+
+/** POST /v1/purchases/web/checkout: open the web checkout for the intent `accountToken` (from purchaseIntent with store `web`). */
+export interface WebCheckoutRequest {
+  accountToken: string;
+}
+export interface WebCheckoutResponse {
+  /** The payment provider's transaction (`txn_…`): the receipt the game redeems once it is paid. */
+  transactionId: string;
+  /** Always `paddle` today. */
+  provider: 'paddle';
+  /** Public values for the provider's checkout script (Paddle.js `Initialize` token and environment). */
+  clientToken: string;
+  environment: 'sandbox' | 'production';
+}
+/** GET /v1/purchases/web/status?transaction=: `paid` (redeem it), `open` (not paid yet) or `closed` (cancelled, or not this player's). */
+export interface WebCheckoutStatusResponse {
+  status: 'paid' | 'open' | 'closed';
+}
+/** GET /v1/purchases/web/prices: what the web checkout asks for each store product id, in US dollars, for `country`. */
+export interface WebPricesResponse {
+  country: string | null;
+  usd: Record<string, number>;
 }
 export interface RedeemResponse {
   /** The id the village records the purchase under ("apple:…", "google:…"). */

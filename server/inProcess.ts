@@ -7,7 +7,7 @@
 import { ComplianceRoutes } from '../src/backend/net/compliance';
 import { messageParts } from '../locales/runtime';
 import { ServerError, type ServerPort } from '../src/backend/net/ports';
-import type { AgeRequest, RulesRequest, BattleSubmission, CommandBatch, DonateRequest, DuelLayoutRequest, DuelTicketRequest, FriendRequestBody, GangWarTicketRequest, IntentReleaseRequest, PlatformFriendsRequest, PrivacyRequest, LinkCredential, LinkProvider, PurchaseIntentRequest, PushTokenRequest, RedeemRequest, ReportRequest, UploadBaseRequest } from '../src/backend/net/protocol';
+import type { AgeRequest, RulesRequest, BattleSubmission, CommandBatch, DonateRequest, DuelLayoutRequest, DuelTicketRequest, FriendRequestBody, GangWarTicketRequest, IntentReleaseRequest, PlatformFriendsRequest, PrivacyRequest, LinkCredential, LinkProvider, PurchaseIntentRequest, PushTokenRequest, RedeemRequest, ReportRequest, UploadBaseRequest, WebCheckoutRequest } from '../src/backend/net/protocol';
 import { ApiError, type ServerCore } from './core';
 
 const wire = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
@@ -327,6 +327,15 @@ export class InProcessServerAdapter implements ServerPort {
   }
   purchaseHistory() {
     return this.authed((me) => this.core.purchaseHistory(me));
+  }
+  webCheckout(req: WebCheckoutRequest) {
+    return this.authed((me) => this.core.webCheckout(me, wire(req)));
+  }
+  webCheckoutStatus(transactionId: string) {
+    return this.authed((me) => this.core.webCheckoutStatus(me, transactionId));
+  }
+  webPrices() {
+    return this.authed(() => this.core.webPrices(null));
   }
   async putPushToken(req: PushTokenRequest) {
     await this.authed((me) => this.core.putPushToken(me, wire(req)));

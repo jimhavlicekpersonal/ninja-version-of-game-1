@@ -151,7 +151,7 @@ export interface ServerContext {
    * `testCreditCapUsd`: on production, the most Sandbox/test purchases (which cost nothing)
    * a player is credited in all (re-audit); absent = no cap (staging, tests).
    */
-  payments: { apple: AppleVerifier | null; google: GoogleVerifier | null; testCreditCapUsd?: number };
+  payments: { apple: AppleVerifier | null; google: GoogleVerifier | null; web?: import('../payments/paddle').PaddleVerifier | null; testCreditCapUsd?: number };
   /** App Store Server API (compliance switches 2026-11-14: consumption information); absent without its key. */
   appleApi?: import('../payments/appleServerApi').AppleServerApi | null;
   /** Server-sent push (roadmap step 40); a no-op without APNs/FCM keys. */

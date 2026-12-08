@@ -28,7 +28,7 @@ if (id) add('App id', id, true);
 for (const [name, label] of [['ANDROID_KEYSTORE_BASE64', 'Android upload key'], ['ASC_KEY_ID', 'App Store Connect API key']]) {
   if (!process.env[name]) add(label, `${name} not given to this job`);
 }
-if (!process.env.VITE_SERVER_URL) add('Server URL', 'VITE_SERVER_URL not set: the build plays offline only');
+if (!process.env.VITE_SERVER_URL) add('Server URL', 'VITE_SERVER_URL not set: the build plays offline only and cannot sell anything (every purchase is checked by the server; money audit M-02)', store);
 // Beast Mode OPS-12: the launch variables RELEASE.md "Before submitting" names. `--platform=android|ios` says
 // which store job runs this (Sign in with Google is required on Android only).
 const platform = /^--platform=(\w+)$/.exec(process.argv.find((a) => a.startsWith('--platform=')) ?? '')?.[1];

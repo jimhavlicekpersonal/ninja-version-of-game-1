@@ -20,6 +20,8 @@
 import { answerConsumptionRequest } from './compliance';
 import type { IntentReleaseResponse, PurchaseHistoryResponse, PurchaseIntentResponse, PurchaseStore, RedeemResponse } from '../../src/backend/net/protocol';
 import { canPurchase, monthStart, productForStoreId, productInfo, storeProductId } from '../../src/gameplay/sim/monetization';
+import type { WebCheckoutResponse, WebCheckoutStatusResponse, WebPricesResponse } from '../../src/backend/net/protocol';
+import { webPriceFor } from '../payments/paddle';
 import { advance } from '../../src/gameplay/sim/village';
 import { deserialize } from '../../src/gameplay/sim/save';
 import type { VillageState } from '../../src/gameplay/sim/types';
@@ -42,12 +44,12 @@ export const PENDING_HOLD_MS = 7 * 24 * HOUR;
 /** Refunds in this window that pause new purchases (re-audit: refund abuse). */
 export const REFUND_WINDOW_MS = 90 * 24 * HOUR;
 export const REFUNDS_BEFORE_PAUSE = 3;
-const STORES: readonly PurchaseStore[] = ['apple', 'google'];
+const STORES: readonly PurchaseStore[] = ['apple', 'google', 'web'];
 
 const cents = (usd: number) => Math.round(usd * 100);
 const villageId = (store: PurchaseStore, transactionId: string) => `${store}:${transactionId}`;
 
-/** The stores this server checks receipts for (listed in /v1/hello as `purchases-apple`, `purchases-google`). */
+/** The stores this server checks receipts for (listed in /v1/hello as `purchases-apple`, `purchases-google`, `purchases-web`). */
 export function purchaseFeatures(ctx: ServerContext): string[] {
   return STORES.filter((s) => ctx.payments[s]).map((s) => `purchases-${s}`);
 }
@@ -294,6 +296,13 @@ async function check(ctx: ServerContext, store: PurchaseStore, storeProductId: s
       const t = ctx.payments.apple!.transaction(receipt);
       if (t.revocationDate !== null) throw new PurchaseError('This purchase was refunded.');
       return { store, transactionId: t.transactionId, storeProductId: t.productId, environment: t.environment, accountToken: t.appAccountToken, ref: t.originalTransactionId, storefront: t.storefront, currency: t.currency, priceMicros: t.priceMicros, finish: null, consumed: false, quantity: 1 };
+    }
+    if (store === 'web') {
+      // Owner decision D-B: the web checkout's transaction, read from Paddle. Only a paid one is credited.
+      const t = await ctx.payments.web!.transaction(receipt);
+      if (!t.paid) throw new PurchaseError('This web purchase has not been paid.');
+      if (!t.storeProductId) throw new PurchaseError('This web purchase was not made by this game.');
+      return { store, transactionId: t.id, storeProductId: t.storeProductId, environment: t.environment, accountToken: t.accountToken, ref: t.id, storefront: t.country, currency: t.currency, priceMicros: t.priceMicros, finish: null, consumed: false, quantity: 1 };
     }
     const google = ctx.payments.google!;
     const p = await google.purchase(storeProductId, receipt);
@@ -615,6 +624,92 @@ async function rescindConsent(ctx: ServerContext, t: { transactionId: string; ap
   await ctx.repo.setAgeGroup(player.id, true, now);
   await ctx.repo.addStaffAction({ id: ctx.uuid(), at: now, actor: 'app-store', action: 'consent_rescinded', playerId: player.id, detail: { transactionId: t?.transactionId ?? null } });
   await notify(ctx, player.id, 'account', [msg('account.consent_withdrawn')]);
+}
+
+/**
+ * POST /v1/purchases/web/checkout (owner decision D-B): the web checkout for one of this player's open intents
+ * (made by `purchaseIntent` with store `web`, so the age cap, offer checks and one-open-intent rule already ran).
+ * The server creates the provider's transaction at the catalog price with regional overrides; the game opens it.
+ */
+export async function webCheckout(ctx: ServerContext, me: Player, body: { accountToken?: unknown } | undefined): Promise<WebCheckoutResponse> {
+  const web = ctx.payments.web;
+  if (!web) throw fail(403, 'purchase_refused', 'purchase.not_set_up');
+  const id = typeof body?.accountToken === 'string' ? body.accountToken.toLowerCase() : '';
+  const intent = id ? await ctx.repo.getIntent(id) : null;
+  if (!intent || intent.playerId !== me.id || intent.used || intent.holdUntil <= ctx.now()) throw fail(400, 'bad_request', 'purchase.unavailable');
+  const product = productInfo(ctx.data, intent.productId);
+  if (!product) throw fail(400, 'bad_request', 'purchase.unavailable');
+  const { transactionId } = await web.createTransaction({ accountToken: id, playerId: me.id, productName: product.name, storeProductId: storeProductId(ctx.data, product.id), usd: product.usd });
+  ctx.metrics.count('tk_web_checkouts_total', {});
+  return { transactionId, provider: 'paddle', clientToken: web.client.token, environment: web.client.environment };
+}
+
+/** GET /v1/purchases/web/status: whether a web checkout of this player's was paid (the game redeems only then). */
+export async function webCheckoutStatus(ctx: ServerContext, me: Player, transactionId: unknown): Promise<WebCheckoutStatusResponse> {
+  const web = ctx.payments.web;
+  if (!web) throw fail(403, 'purchase_refused', 'purchase.not_set_up');
+  let t;
+  try {
+    t = await web.transaction(transactionId);
+  } catch (e) {
+    if (e instanceof PurchaseError) return { status: 'closed' };
+    throw e;
+  }
+  const intent = t.accountToken ? await ctx.repo.getIntent(t.accountToken) : null;
+  if (!intent || intent.playerId !== me.id) return { status: 'closed' };
+  if (t.paid) return { status: 'paid' };
+  return { status: t.status === 'canceled' ? 'closed' : 'open' };
+}
+
+/** GET /v1/purchases/web/prices: the web checkout's US-dollar price of every product for a country (regional tiers). */
+export function webPrices(ctx: ServerContext, country: string | null): WebPricesResponse {
+  const c = country && /^[A-Za-z]{2}$/.test(country) ? country.toUpperCase() : null;
+  const usd: Record<string, number> = {};
+  for (const [gameId, storeId] of Object.entries(ctx.data.store.storeProductIds ?? {})) {
+    const p = productInfo(ctx.data, gameId);
+    if (p) usd[storeId] = webPriceFor(p.usd, c);
+  }
+  return { country: c, usd };
+}
+
+/**
+ * Paddle Billing notifications (`POST /v1/webhooks/paddle`). A paid transaction is credited to the player who
+ * opened it even if the game never comes back to redeem it (the page was closed): a server-held village gets it
+ * now, a device village when the game next sends its receipt. An approved refund or chargeback takes it back.
+ */
+export async function paddleNotification(ctx: ServerContext, signature: string | undefined, rawBody: string): Promise<void> {
+  const web = ctx.payments.web;
+  if (!web) throw fail(404, 'not_found', 'purchase.not_set_up');
+  let n;
+  try {
+    n = web.event(signature, rawBody);
+  } catch (e) {
+    if (e instanceof PurchaseError || e instanceof SyntaxError) throw staffError(401, 'unauthorized', (e as Error).message);
+    throw e;
+  }
+  const seen = await ctx.repo.noteStoreNotification({ id: `web:${n.eventId}`, store: 'web', ref: n.kind === 'paid' ? n.transaction.id : n.kind === 'refunded' ? n.transactionId : null, type: n.kind === 'ignored' ? n.type : n.kind, signedAt: ctx.now(), receivedAt: ctx.now() });
+  if (seen.duplicate) {
+    ctx.metrics.count('tk_store_notifications_total', { store: 'web', result: 'duplicate' });
+    return;
+  }
+  ctx.metrics.count('tk_store_notifications_total', { store: 'web', result: 'applied' });
+  if (n.kind === 'refunded') {
+    await revoke(ctx, 'web', { transactionId: n.transactionId }, n.at, n.why);
+    return;
+  }
+  if (n.kind !== 'paid' || !n.transaction.paid || !n.transaction.playerId || !n.transaction.storeProductId) return;
+  if (await ctx.repo.getPurchase('web', n.transaction.id)) return;
+  const player = await ctx.repo.getPlayer(n.transaction.playerId);
+  if (!player) {
+    ctx.log('warn', 'web purchase paid by an account that no longer exists', { transactionId: n.transaction.id });
+    return;
+  }
+  try {
+    await redeem(ctx, player, { store: 'web', storeProductId: n.transaction.storeProductId, receipt: n.transaction.id });
+  } catch (e) {
+    // Refused (the under-18 cap at redeem, a paused account): the record waits for the game or support.
+    ctx.log('warn', 'web purchase not credited from its notification', { transactionId: n.transaction.id, error: (e as Error).message });
+  }
 }
 
 /** Google Play Real-time Developer Notifications (Pub/Sub push). */

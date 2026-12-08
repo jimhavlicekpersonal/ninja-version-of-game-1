@@ -483,6 +483,18 @@ Closure record: `docs/store/WORLDWIDE_AUDIT.md` "2026-11-20 security audit". Tes
 - **Reported heroes (`checkArmy`).** `BattleReport.hero` may name any live hero the attacker's Keep (plus one, the existing slack) has unlocked, at no more than its level at that Keep (`heroLevelAllowed`): the Shadow Captain, the Iron Matriarch (Keep 9) or the Sky Admiral (Keep 11). Like warriors, this is a legality check, not an inventory: the server does not know whether a device village built a Hero Hall. Anything else is `400 army.bad_hero` as before.
 - **New building types in bases.** `steam_vent`, `lightning_rod_pagoda`, `mirror_screen` and `hero_shrine` are live (`buildings.json`, `hall.json` limits), so `validateBase` accepts them at the counts and levels the Keep allows; an older server refuses a base holding one (`unknown building`).
 
+## Web purchases 2026-12-08 (additive, no protocol bump; owner decision D-B, `docs/DECISIONS.md`)
+
+The web build is a full paid game. It sells the same products through Paddle Billing, a merchant of record, and every web purchase is checked by the server. Hello lists `purchases-web` when the server has its Paddle keys (`PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN`, `PADDLE_WEBHOOK_SECRET`).
+
+- `PurchaseStore` adds `web`. `POST /v1/purchases/intent` with `store: 'web'` works as for the stores (age cap, offer checks, one open intent per one-time product); `storeProductId` is the same store id (`jade_bag`, …).
+- `POST /v1/purchases/web/checkout` `{ accountToken }` → `{ transactionId: 'txn_…', provider: 'paddle', clientToken, environment }`: the server creates the Paddle transaction for that open intent of this player (catalog price, regional overrides from `src/backend/payments/regionalPrices.ts`, the intent in `custom_data`). Refused `400 bad_request` for an intent that is not this player's, used or lapsed; `403 purchase_refused` without Paddle keys.
+- `GET /v1/purchases/web/status?transaction=txn_…` → `{ status: 'paid' | 'open' | 'closed' }` (`closed`: cancelled, unknown or another player's).
+- `GET /v1/purchases/web/prices` → `{ country, usd: { <store id>: price } }`: the checkout's price for the country the edge reports (`cf-ipcountry`, `cloudfront-viewer-country`, `x-country`); display only, Paddle charges by its own reading of the buyer's country.
+- `POST /v1/purchases` `{ store: 'web', storeProductId, receipt: 'txn_…' }`: redeemed like a store receipt, only when Paddle says `paid` or `completed` (else `400 bad_request`); recorded once as `web:<txn>`; `409 conflict` for another player's.
+- `POST /v1/webhooks/paddle` (no token): `Paddle-Signature: ts=…;h1=…`, HMAC-SHA256 of `ts:<raw body>` with `PADDLE_WEBHOOK_SECRET`, at most 5 minutes old (`401` otherwise); each `event_id` once (`store_notifications`). `transaction.completed` / `transaction.paid` credit a paid checkout to the player who opened it (a server-held village gets it at once; a device village when the game next redeems); an approved `refund` or `chargeback` adjustment revokes it like an App Store refund (ledger `refund:web`).
+- The game never trusts a web receipt on the device: `Connection.purchaseVerifier('web')` always goes through the server, and the web provider is available only while the server is online and lists `purchases-web`.
+
 ## Server-owned village (beta)
 
 | | request | response |

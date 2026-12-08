@@ -583,7 +583,7 @@ export interface TokenRotation {
 
 /** A store purchase the server checked (roadmap steps 35-37): each store transaction once. */
 export interface PurchaseRow {
-  store: 'apple' | 'google';
+  store: 'apple' | 'google' | 'web';
   /** Apple's transactionId, Google's order id (or a hash of the token). */
   transactionId: string;
   playerId: string;

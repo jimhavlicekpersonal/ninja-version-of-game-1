@@ -223,7 +223,7 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
   // Blueprint DB-5: counters that alerts compare with zero exist from boot. A counter that never moved since a restart
   // has no series, and `sum(...) == 0` over no series never fires (RetentionStalled, PurchasesStalled).
   metrics.count('tk_retention_runs_total', {}, 0);
-  for (const store of ['apple', 'google']) metrics.count('tk_purchases_total', { store, environment: 'Production' }, 0);
+  for (const store of ['apple', 'google', 'web']) metrics.count('tk_purchases_total', { store, environment: 'Production' }, 0);
   for (const result of ['ok', 'error']) metrics.count('tk_account_deletions_total', { result }, 0);
   const level = opts.logger === true ? 'info' : opts.logger || null;
   // Small bodies by default; base uploads and battle reports raise it per route.
@@ -605,6 +605,17 @@ export function buildServer(opts: ServerOptions): FastifyInstance & { core: Serv
   battleRoutes(kit);
   socialRoutes(kit);
   growthRoutes(kit); // growth batch 2026-11-14: referrals, shared replays
+  // Owner decision D-B: Paddle signs the exact bytes it sent (HMAC over `ts:body`), so this one route keeps the
+  // body as text (its own scope's JSON parser); the core checks the signature before reading it.
+  void app.register(async (scope) => {
+    scope.removeContentTypeParser('application/json');
+    scope.addContentTypeParser('application/json', { parseAs: 'string', bodyLimit: BODY_LIMITS.base }, (_req, raw, done) => done(null, raw));
+    scope.post(Routes.paddleNotifications, { bodyLimit: BODY_LIMITS.base }, async (req, reply) => {
+      const sig = req.headers['paddle-signature'];
+      await core.paddleNotification(typeof sig === 'string' ? sig : undefined, typeof req.body === 'string' ? req.body : '');
+      return reply.code(200).send({ ok: true });
+    });
+  });
 
   // Staff API: only with strong tokens, compared in constant time. Per-staff tokens (ADMIN_TOKENS) name
   // their holder in the staff log; the legacy shared ADMIN_TOKEN takes the name from x-staff-name.

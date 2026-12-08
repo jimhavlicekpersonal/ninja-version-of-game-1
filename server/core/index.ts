@@ -142,6 +142,10 @@ export function createCore(ctx: ServerContext) {
     purchaseHistory: purchases.purchaseHistory.bind(null, ctx),
     appleNotification: purchases.appleNotification.bind(null, ctx),
     googleNotification: purchases.googleNotification.bind(null, ctx),
+    webCheckout: purchases.webCheckout.bind(null, ctx),
+    webCheckoutStatus: purchases.webCheckoutStatus.bind(null, ctx),
+    webPrices: purchases.webPrices.bind(null, ctx),
+    paddleNotification: purchases.paddleNotification.bind(null, ctx),
     /** Hourly: Google's Voided Purchases API since `since`. */
     pollVoided: purchases.pollVoided.bind(null, ctx),
     putPushToken: pushTokens.putPushToken.bind(null, ctx),

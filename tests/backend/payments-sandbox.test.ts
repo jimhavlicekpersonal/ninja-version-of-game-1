@@ -15,8 +15,16 @@ describe('testing sandbox and store selection', () => {
     expect(SANDBOX_SAVE_KEY).not.toBe('village');
   });
 
-  it('the instant mock store exists only in the sandbox; the public web build has none', () => {
-    expect(paymentPath('web', false)).toBe('unavailable');
+  it('C-08: the public build ignores ?sandbox and ?debug; dev builds and VITE_ALLOW_SANDBOX builds keep them', () => {
+    const publicBuild = { dev: false, allowSandbox: false };
+    expect(isSandbox('?sandbox', publicBuild)).toBe(false);
+    expect(isSandbox('?debug', publicBuild)).toBe(false);
+    expect(isSandbox('?sandbox', { dev: true, allowSandbox: false })).toBe(true);
+    expect(isSandbox('?debug', { dev: false, allowSandbox: true })).toBe(true);
+  });
+
+  it('the instant mock store exists only in the sandbox; the public web build uses its checkout', () => {
+    expect(paymentPath('web', false)).toBe('web'); // owner decision D-B: the web build sells through its checkout
     expect(paymentPath('android', false)).toBe('unavailable');
     expect(paymentPath('ios', false)).toBe('storekit');
     expect(paymentPath('web', true)).toBe('mock');

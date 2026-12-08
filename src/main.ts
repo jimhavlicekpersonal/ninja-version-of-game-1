@@ -53,6 +53,7 @@ import { NativeReminders, isNative, platform } from './backend/platform/native';
 import { MockPaymentProvider, type PaymentProvider } from './backend/payments/provider';
 import { StoreKitPaymentProvider, UnavailablePaymentProvider } from './backend/payments/storekit';
 import { PlayBillingPaymentProvider } from './backend/payments/playBilling';
+import { paddleCheckout, WebCheckoutPaymentProvider, type WebCheckoutServer } from './backend/payments/web';
 import { pushDevice } from './backend/platform/push';
 import { installSecureTokens } from './backend/platform/secureTokens';
 import { choosePaymentProvider, isSandbox, paymentPath, previewAllowed } from './backend/payments/select';
@@ -325,7 +326,8 @@ async function boot(): Promise<void> {
   // testing sandbox: ?sandbox (or ?debug) in the address. The sandbox has its
   // own save and never goes online, so neither its clock nor its free
   // purchases can reach a real village or a shared economy.
-  const sandbox = isSandbox(location.search);
+  // Money audit M-06 (C-08): only a dev build or a VITE_ALLOW_SANDBOX=1 build honours ?sandbox / ?debug.
+  const sandbox = isSandbox(location.search, { dev: import.meta.env.DEV, allowSandbox: import.meta.env.VITE_ALLOW_SANDBOX === '1' });
   // Crash reports (VITE_SENTRY_DSN builds only; Settings can switch them off; never from the sandbox).
   // Compliance switches 2026-11-14 (C04): set once the village is loaded (below).
   let crashBand: () => string | null = () => null;
@@ -377,9 +379,13 @@ async function boot(): Promise<void> {
   const path = paymentPath(platform(), sandbox, import.meta.env.VITE_PLAY_BILLING === '1');
   const storeKit = path === 'storekit' ? new StoreKitPaymentProvider() : null;
   const play = path === 'play' ? new PlayBillingPaymentProvider() : null;
+  // Owner decision D-B: the web build sells through Paddle's checkout, always checked by the server. The
+  // connection exists only after the village loads; until then (and offline) nothing can be bought.
+  let webServer: () => WebCheckoutServer | null = () => null;
   const payments: PaymentProvider = choosePaymentProvider(path, {
     storekit: () => storeKit!,
     play: () => play!,
+    web: () => new WebCheckoutPaymentProvider(() => webServer(), paddleCheckout(), browserKeyValue, () => Date.now(), () => document.documentElement.lang || undefined),
     mock: () => new MockPaymentProvider(() => clock.now()),
     unavailable: () => new UnavailablePaymentProvider(),
   });
@@ -403,7 +409,7 @@ async function boot(): Promise<void> {
   // heroes, Hero Hall and Warrior Mastery for playtesting (sim/plannedContent.ts). Only in the sandbox, which has
   // its own save and never goes online. Third verification fixes 2026-11-14: only in a dev build, or `?debug&preview`
   // in a build with VITE_ALLOW_PREVIEW=1 (never set by the deploy workflow), so the public build always plays the shipped data.
-  const gameData = previewAllowed(location.search, { dev: import.meta.env.DEV, allowPreview: import.meta.env.VITE_ALLOW_PREVIEW === '1' }) ? withPreview(defaultData) : defaultData;
+  const gameData = previewAllowed(location.search, { dev: import.meta.env.DEV, allowPreview: import.meta.env.VITE_ALLOW_PREVIEW === '1', allowSandbox: import.meta.env.VITE_ALLOW_SANDBOX === '1' }) ? withPreview(defaultData) : defaultData;
   const { controller, offline, isNew, loadError, kept, restoredFrom } = await GameController.start({ clock, store, analytics, data: gameData, payments, botRaids: !serverUrl, sandbox });
   // "Update Kagemura" (roadmap step 75) opens the store listing in the apps; the web build reloads.
   const env = import.meta.env as Record<string, string | undefined>;
@@ -413,6 +419,7 @@ async function boot(): Promise<void> {
   // Beast Mode SEC-11: iOS keeps sign-in tokens in the Keychain (this device only), read once before the connection.
   if (isNative() && platform() === 'ios') await installSecureTokens().catch(() => false);
   const connection = new Connection({ game: controller, builtInUrl, offline: sandbox || failure === 'failed', allowServerChoice, build: `${__APP_VERSION__}+${isNative() ? platform() : 'web'}`, keepVillageOnServer: store.persistent, updateUrl, rulesAccepted: acceptedRulesVersion, ...(balance ? { balance, dataVersion: () => balance.dataVersion() } : {}), ...(eventSchedule ? { events: eventSchedule } : {}) });
+  webServer = () => connection.webCheckout();
   onCommunityRulesAccepted(() => void connection.acceptRules());
   const growth = new GrowthClient(connection);
   const statsTz = (import.meta.env.VITE_STATS_TZ as string | undefined) === '1';

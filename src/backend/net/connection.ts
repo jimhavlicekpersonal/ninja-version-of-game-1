@@ -15,7 +15,7 @@ import type { Command, CommandResult } from '../../gameplay/sim/village';
 import type { GameData, VillageState } from '../../gameplay/sim/types';
 import { HttpServerAdapter, normalizeServerUrl } from './httpAdapter';
 import { ServerError, type ServerPort } from './ports';
-import type { BattleSubmission, GangWarResponse, ChallengesResponse, ChallengeView, ChatResponse, ChatView, DuelReportResponse, DuelsResponse, DuelTicketRequest, DuelTicketResponse, RequestsResponse, RequestView, SquadResponse, FriendRequestBody, FriendRequestResult, FriendsResponse, HelloResponse, LinkCredential, LinkProvider, PlayerCard, PlayerView, PrivacyRequest, PurchaseStore, ReportReason } from './protocol';
+import type { BattleSubmission, GangWarResponse, ChallengesResponse, ChallengeView, ChatResponse, ChatView, DuelReportResponse, DuelsResponse, DuelTicketRequest, DuelTicketResponse, RequestsResponse, RequestView, SquadResponse, FriendRequestBody, FriendRequestResult, FriendsResponse, HelloResponse, LinkCredential, LinkProvider, PlayerCard, PlayerView, PrivacyRequest, PurchaseStore, ReportReason, WebCheckoutResponse, WebCheckoutStatusResponse, WebPricesResponse } from './protocol';
 import { normalizeFriendCode } from './names';
 import { troopLevels } from '../../gameplay/sim/research';
 import { reinforcementCapacity, reinforcementHousing } from '../../gameplay/sim/social/grove';
@@ -300,7 +300,9 @@ export class Connection {
     // The last hello this device heard from this server stands in for them; with none, the server may check this
     // store (and keep a held receipt over the under-18 cap unfinished), so nothing is trusted: the receipt waits.
     const features = this.server?.features ?? this.lastHelloFeatures();
-    if (features && !features.includes(`purchases-${store}`) && !this.serverVillage) return null;
+    // Owner decision D-B: a web purchase is never trusted on the device (its receipt is only an id), so the web
+    // store always goes through the server, and is refused where the server does not check it.
+    if (store !== 'web' && features && !features.includes(`purchases-${store}`) && !this.serverVillage) return null;
     const ready = async () => {
       const now = this.server?.features ?? this.lastHelloFeatures();
       if (now && !now.includes(`purchases-${store}`)) throw new ServerError(403, 'purchase_refused', 'Purchases are not set up on this server yet. Nothing was charged.');
@@ -319,6 +321,20 @@ export class Connection {
       release: async (accountToken, outcome) => {
         if (this.checksNow(store) && this.port && this.online) await this.port.releaseIntent({ accountToken, outcome });
       },
+    };
+  }
+
+  /**
+   * The web checkout's server calls (owner decision D-B), or null when this connection cannot buy on the web
+   * now: no server, offline, or a server that does not list `purchases-web`.
+   */
+  webCheckout(): { open(accountToken: string): Promise<WebCheckoutResponse>; status(transactionId: string): Promise<WebCheckoutStatusResponse['status']>; prices(): Promise<WebPricesResponse> } | null {
+    const port = this.port;
+    if (!port?.webCheckout || !port.webCheckoutStatus || !this.online || !this.checksNow('web')) return null;
+    return {
+      open: (accountToken) => port.webCheckout!({ accountToken }),
+      status: async (transactionId) => (await port.webCheckoutStatus!(transactionId)).status,
+      prices: () => (port.webPrices ? port.webPrices() : Promise.resolve({ country: null, usd: {} })),
     };
   }
 

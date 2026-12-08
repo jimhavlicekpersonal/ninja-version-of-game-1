@@ -152,7 +152,7 @@ describe('checked purchases: the game side', () => {
   it('Google Play Billing is used only in builds that turn it on', () => {
     expect(paymentPath('android', false)).toBe('unavailable');
     expect(paymentPath('android', false, true)).toBe('play');
-    expect(paymentPath('web', false, true)).toBe('unavailable');
+    expect(paymentPath('web', false, true)).toBe('web'); // owner decision D-B: the web checkout, never Play
     expect(paymentPath('android', true, true)).toBe('mock');
   });
 });

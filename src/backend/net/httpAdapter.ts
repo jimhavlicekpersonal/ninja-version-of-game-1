@@ -27,6 +27,10 @@ import {
   type CommandBatchResponse,
   type LedgerResponse,
   type PurchaseHistoryResponse,
+  type WebCheckoutRequest,
+  type WebCheckoutResponse,
+  type WebCheckoutStatusResponse,
+  type WebPricesResponse,
   type IntentReleaseRequest,
   type IntentReleaseResponse,
   type PurchaseIntentRequest,
@@ -722,6 +726,18 @@ export class HttpServerAdapter implements ServerPort {
 
   purchaseHistory(): Promise<PurchaseHistoryResponse> {
     return this.req('GET', Routes.purchases);
+  }
+
+  webCheckout(req: WebCheckoutRequest): Promise<WebCheckoutResponse> {
+    return this.req('POST', Routes.webCheckout, req);
+  }
+
+  webCheckoutStatus(transactionId: string): Promise<WebCheckoutStatusResponse> {
+    return this.req('GET', `${Routes.webCheckoutStatus}?transaction=${encodeURIComponent(transactionId)}`);
+  }
+
+  webPrices(): Promise<WebPricesResponse> {
+    return this.req('GET', Routes.webPrices);
   }
 
   async putPushToken(req: PushTokenRequest): Promise<void> {

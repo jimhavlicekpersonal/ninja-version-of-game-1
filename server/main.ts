@@ -236,6 +236,8 @@ async function main(): Promise<void> {
     return points;
   });
   const payments = paymentsFromEnv(process.env, fetchFn, Date.now);
+  // Money audit M-25 (C-07): a half-configured store refuses every purchase; say so loudly at start.
+  for (const p of payments.problems) console.error(JSON.stringify({ level: 'error', msg: p }));
   // Compliance switches 2026-11-14 (A5): App Store Server API for CONSUMPTION_REQUEST answers (APPLE_IAP_*).
   const appleApi = appleServerApiFromEnv(process.env, fetchFn, Date.now);
   const transport = pushTransportFromEnv(process.env, fetchFn, Date.now);

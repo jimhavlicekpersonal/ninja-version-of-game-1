@@ -91,6 +91,8 @@ jobs:
         run: node tools/release/check-server-rules.mjs
         env:
           SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+          # Money audit M-25 (C-07): the paid web game needs a server that checks web purchases.
+          REQUIRE_PURCHASES: web
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:

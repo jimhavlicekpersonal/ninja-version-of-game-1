@@ -22,7 +22,7 @@ export interface SharedStores {
   locks?: MatchLocks;
   metrics?: Metrics;
   identity?: IdentityVerifier;
-  payments?: { apple?: AppleVerifier | null; google?: GoogleVerifier | null; testCreditCapUsd?: number };
+  payments?: { apple?: AppleVerifier | null; google?: GoogleVerifier | null; web?: import('./payments/paddle').PaddleVerifier | null; testCreditCapUsd?: number };
   push?: Pusher;
   log?: (level: 'info' | 'warn' | 'error', msg: string, fields?: Record<string, unknown>) => void;
   /** Battle-rule versions (step 73); defaults to today's rules only. */
@@ -64,7 +64,7 @@ export function nodeContext(repo: Repo, data: GameData, now: () => number = () =
     metrics: shared.metrics ?? noMetrics,
     identity: shared.identity ?? noIdentity,
     account: shared.account ?? {},
-    payments: { apple: shared.payments?.apple ?? null, google: shared.payments?.google ?? null, ...(shared.payments?.testCreditCapUsd !== undefined ? { testCreditCapUsd: shared.payments.testCreditCapUsd } : {}) },
+    payments: { apple: shared.payments?.apple ?? null, google: shared.payments?.google ?? null, web: shared.payments?.web ?? null, ...(shared.payments?.testCreditCapUsd !== undefined ? { testCreditCapUsd: shared.payments.testCreditCapUsd } : {}) },
     push: shared.push ?? noPush,
     appleApi: shared.appleApi ?? null,
     log: shared.log ?? (() => undefined),

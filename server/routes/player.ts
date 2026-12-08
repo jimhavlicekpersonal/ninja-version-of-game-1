@@ -18,6 +18,7 @@ import type {
   RulesRequest,
   SignInRequest,
   CommandBatch,
+  WebCheckoutRequest,
 } from '../../src/backend/net/protocol';
 import { Routes } from '../../src/backend/net/protocol';
 import type { StatsBatch } from '../../src/backend/net/stats';
@@ -92,6 +93,14 @@ export function playerRoutes({ open, player, core }: RouteKit): void {
   open('POST', Routes.appleNotifications, { body: body(fields<{ signedPayload: string }>()({ signedPayload: string() })), bodyLimit: BODY_LIMITS.base }, async ({ body }) => {
     await core.appleNotification(body);
     return { ok: true };
+  });
+  // Web checkout (owner decision D-B, feature `purchases-web`); Paddle's notifications are in app.ts (raw body).
+  player('POST', Routes.webCheckout, { body: body(fields<WebCheckoutRequest>()({ accountToken: string() })), rate: 'purchase' }, async (me, { body }) => core.webCheckout(me, body));
+  player('GET', Routes.webCheckoutStatus, { query: query('transaction'), rate: 'purchase' }, async (me, { query }) => core.webCheckoutStatus(me, query.transaction));
+  // The country comes from the edge in front of the server (Cloudflare, CloudFront); display only: Paddle charges by its own.
+  player('GET', Routes.webPrices, { rate: 'purchase' }, async (_me, { req }) => {
+    const h = req.headers['cf-ipcountry'] ?? req.headers['cloudfront-viewer-country'] ?? req.headers['x-country'];
+    return core.webPrices(typeof h === 'string' ? h : null);
   });
   // Google's push body is checked by its OIDC token and then by the core (it is Google's, not the game's).
   open('POST', Routes.googleNotifications, { bodyLimit: BODY_LIMITS.base }, async ({ req, reply }) => {

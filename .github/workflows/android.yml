@@ -190,6 +190,8 @@ jobs:
         run: node tools/release/check-server-rules.mjs
         env:
           SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+          # Money audit M-25 (C-07): the signed release sells through Play: its server must check Play purchases.
+          REQUIRE_PURCHASES: google
       # Beast Mode STB-01: push needs the owner's Firebase file. Without it the game never registers for push on
       # Android (registering without Firebase crashes the app natively); with it, VITE_ANDROID_PUSH=1 turns push on.
       - name: Firebase configuration (push)

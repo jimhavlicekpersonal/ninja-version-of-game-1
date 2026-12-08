@@ -150,10 +150,12 @@ describe('build gates (8f, 8g)', () => {
     expect(previewAllowed('?preview', { dev: true, allowPreview: true })).toBe(false);
     expect(previewAllowed('?debug', { dev: true, allowPreview: true })).toBe(false);
     const main = read('src/main.ts');
-    expect(main).toMatch(/const gameData = previewAllowed\(location\.search, \{ dev: import\.meta\.env\.DEV, allowPreview: import\.meta\.env\.VITE_ALLOW_PREVIEW === '1' \}\) \? withPreview\(defaultData\) : defaultData;/);
+    expect(main).toMatch(/const gameData = previewAllowed\(location\.search, \{ dev: import\.meta\.env\.DEV, allowPreview: import\.meta\.env\.VITE_ALLOW_PREVIEW === '1', allowSandbox: import\.meta\.env\.VITE_ALLOW_SANDBOX === '1' \}\) \? withPreview\(defaultData\) : defaultData;/);
     expect(main.match(/withPreview\(/g)).toHaveLength(1);
     // The public web build never sets the flag.
     expect(read('.github/workflows/deploy.yml')).not.toMatch(/VITE_ALLOW_PREVIEW/);
+    // Money audit M-06 (C-08): the public build never honours ?sandbox / ?debug.
+    expect(read('.github/workflows/deploy.yml')).not.toMatch(/VITE_ALLOW_SANDBOX/);
   });
 
   it('crash reports never for an under-13 band, and only when switched on', () => {

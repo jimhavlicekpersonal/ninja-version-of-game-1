@@ -68,6 +68,8 @@ jobs:
         run: node tools/release/check-server-rules.mjs
         env:
           SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+          # Money audit M-25 (C-07): the TestFlight build sells through the App Store: its server must check it.
+          REQUIRE_PURCHASES: apple
       - run: npm run build
         env:
           VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}

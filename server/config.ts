@@ -17,6 +17,7 @@ import type { ConnectionOptions } from 'node:tls';
 import { APPLE_ROOT_CA_G3_SHA256, AppleVerifier } from './payments/apple';
 import { parseCidrs } from './rateLimit';
 import { GoogleVerifier, type Fetch, type ServiceAccount } from './payments/google';
+import { PaddleVerifier } from './payments/paddle';
 import { parseUnder13Mode } from '../src/backend/net/compliance';
 import { DEFAULT_POLICY as DEFAULT_POLICY_FOR_LOG } from './core/context';
 
@@ -251,6 +252,9 @@ export function securitySwitches(env: Record<string, string | undefined>): Recor
   };
 }
 
+/** Money audit M-26 (C-10): one of every product at the 2026-12-08 prices ($147.37), rounded up. */
+export const DEFAULT_SANDBOX_CREDIT_CAP_USD = 150;
+
 /**
  * The store receipt checkers this deployment is set up for.
  * Apple: APPLE_BUNDLE_IDS (default: GAMECENTER_BUNDLE_IDS), optional
@@ -259,8 +263,14 @@ export function securitySwitches(env: Record<string, string | undefined>): Recor
  * Google: GOOGLE_PLAY_PACKAGE + GOOGLE_SERVICE_ACCOUNT_JSON (+ GOOGLE_RTDN_AUDIENCE
  * and GOOGLE_RTDN_SERVICE_ACCOUNT for notifications); test purchases on staging,
  * or with GOOGLE_PLAY_ALLOW_TEST=1.
+ * Web (owner decision D-B): PADDLE_API_KEY + PADDLE_CLIENT_TOKEN + PADDLE_WEBHOOK_SECRET, optional
+ * PADDLE_ENVIRONMENT (`sandbox` | `production`, default production) and PADDLE_TAX_CATEGORY.
+ *
+ * Money audit M-25 (C-07): a store set up with only some of its variables is a deployment that will refuse
+ * every purchase of that store, so it is reported in `problems` (the server logs each as an error at start).
  */
-export function paymentsFromEnv(env: Record<string, string | undefined>, fetch: Fetch, now: () => number): { apple: AppleVerifier | null; google: GoogleVerifier | null; testCreditCapUsd?: number } {
+export function paymentsFromEnv(env: Record<string, string | undefined>, fetch: Fetch, now: () => number): { apple: AppleVerifier | null; google: GoogleVerifier | null; web: PaddleVerifier | null; testCreditCapUsd?: number; problems: string[] } {
+  const problems: string[] = [];
   const deploy = deployEnv(env);
   const bundles = list(env.APPLE_BUNDLE_IDS ?? env.GAMECENTER_BUNDLE_IDS);
   const apple = bundles.length ? new AppleVerifier({ bundleIds: bundles, rootFingerprints: list(env.APPLE_ROOT_CA_SHA256), environments: list(env.APPLE_ENVIRONMENTS), now }) : null;
@@ -274,11 +284,26 @@ export function paymentsFromEnv(env: Record<string, string | undefined>, fetch: 
       allowTest: deploy !== 'production' || env.GOOGLE_PLAY_ALLOW_TEST === '1',
       rtdn: env.GOOGLE_RTDN_AUDIENCE && env.GOOGLE_RTDN_SERVICE_ACCOUNT ? { audience: env.GOOGLE_RTDN_AUDIENCE, serviceAccount: env.GOOGLE_RTDN_SERVICE_ACCOUNT } : null,
     });
+  } else if (env.GOOGLE_PLAY_PACKAGE || env.GOOGLE_SERVICE_ACCOUNT_JSON) {
+    problems.push(`Google Play purchases are half set up: ${env.GOOGLE_PLAY_PACKAGE ? 'GOOGLE_SERVICE_ACCOUNT_JSON' : 'GOOGLE_PLAY_PACKAGE'} is missing, so every Play purchase is refused.`);
+  }
+  const paddleVars = ['PADDLE_API_KEY', 'PADDLE_CLIENT_TOKEN', 'PADDLE_WEBHOOK_SECRET'] as const;
+  const paddleSet = paddleVars.filter((k) => env[k]);
+  let web: PaddleVerifier | null = null;
+  if (paddleSet.length === paddleVars.length) {
+    const environment = env.PADDLE_ENVIRONMENT === 'sandbox' ? 'sandbox' : 'production';
+    if (env.PADDLE_ENVIRONMENT && env.PADDLE_ENVIRONMENT !== 'sandbox' && env.PADDLE_ENVIRONMENT !== 'production') problems.push('PADDLE_ENVIRONMENT must be sandbox or production.');
+    if (deploy === 'production' && environment === 'sandbox') problems.push('PADDLE_ENVIRONMENT is sandbox on production: web purchases would cost nothing.');
+    web = new PaddleVerifier({ apiKey: env.PADDLE_API_KEY!, clientToken: env.PADDLE_CLIENT_TOKEN!, webhookSecret: env.PADDLE_WEBHOOK_SECRET!, environment, taxCategory: env.PADDLE_TAX_CATEGORY || undefined, fetch, now });
+  } else if (paddleSet.length) {
+    problems.push(`Web purchases are half set up: ${paddleVars.filter((k) => !env[k]).join(', ')} missing, so every web purchase is refused.`);
   }
   // Re-audit: Sandbox/test purchases cost nothing (TestFlight, licence testers). On production they are
-  // credited (App Review buys in the sandbox) only up to SANDBOX_CREDIT_CAP_USD per player (default $10).
-  const cap = Number(env.SANDBOX_CREDIT_CAP_USD ?? 10);
-  return { apple, google, ...(deploy === 'production' ? { testCreditCapUsd: Number.isFinite(cap) && cap >= 0 ? cap : 10 } : {}) };
+  // credited (App Review buys in the sandbox) only up to SANDBOX_CREDIT_CAP_USD per player.
+  // Money audit M-26 (C-10): the default covers one of every product ($150 at the 2026-12-08 prices), so a reviewer
+  // who buys each product once is never refused; the server-wide daily cap (SANDBOX_CREDIT_DAILY_CAP_USD) still holds.
+  const cap = Number(env.SANDBOX_CREDIT_CAP_USD ?? DEFAULT_SANDBOX_CREDIT_CAP_USD);
+  return { apple, google, web, problems, ...(deploy === 'production' ? { testCreditCapUsd: Number.isFinite(cap) && cap >= 0 ? cap : DEFAULT_SANDBOX_CREDIT_CAP_USD } : {}) };
 }
 
 /**

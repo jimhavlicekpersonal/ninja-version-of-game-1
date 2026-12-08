@@ -42,3 +42,14 @@ if (!hello.supportedRules.includes(rules)) {
   process.exit(1);
 }
 console.log(`${url} checks battle rules ${hello.supportedRules.join(', ')}: this build (rules ${rules}) can ship.`);
+// Money audit M-25 (C-07): a build that sells must reach a server that checks its store's purchases.
+// REQUIRE_PURCHASES names the stores (apple, google, web): the iOS, Android and web jobs each set theirs.
+const needed = (process.env.REQUIRE_PURCHASES ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+const features = Array.isArray(hello.features) ? hello.features : [];
+const unchecked = needed.filter((s) => !features.includes(`purchases-${s}`));
+if (unchecked.length) {
+  console.error(`${url} does not check ${unchecked.map((s) => `purchases-${s}`).join(', ')}: every purchase from this build would be refused.`);
+  console.error('Set the store keys on the server (docs/SHIPPING.md 3b), deploy it, then release the game.');
+  process.exit(1);
+}
+if (needed.length) console.log(`${url} checks ${needed.map((s) => `purchases-${s}`).join(', ')}.`);

@@ -22,16 +22,19 @@ export function cspContent(html, env) {
   // A VITE_ALLOW_SERVER_CHOICE=1 test build lets testers type a server address (main.ts, SEC-03): any https server,
   // or http on a LAN. Store and web release builds never set it, so their policy stays the fixed list.
   const chosen = env.VITE_ALLOW_SERVER_CHOICE === '1' ? ['https:', 'http:'] : [];
-  const connect = ["'self'", origin(env.VITE_SERVER_URL), ...chosen, sentry, 'https://oauth2.googleapis.com', 'https://accounts.google.com', 'https://appleid.apple.com'].filter(Boolean);
+  // Owner decision D-B (2026-12-08): the web checkout is Paddle's overlay (Paddle.js from its CDN, the checkout in
+  // a frame on its buy domains; sandbox-* for the sandbox environment). Loaded only when a player buys.
+  const paddle = ['https://cdn.paddle.com', 'https://*.paddle.com'];
+  const connect = ["'self'", origin(env.VITE_SERVER_URL), ...chosen, sentry, 'https://oauth2.googleapis.com', 'https://accounts.google.com', 'https://appleid.apple.com', ...paddle].filter(Boolean);
   return [
     "default-src 'self'",
-    `script-src 'self' ${[...new Set(hashes)].join(' ')} https://accounts.google.com/gsi/client https://appleid.cdn-apple.com`,
+    `script-src 'self' ${[...new Set(hashes)].join(' ')} https://accounts.google.com/gsi/client https://appleid.cdn-apple.com https://cdn.paddle.com`,
     `connect-src ${[...new Set(connect)].join(' ')}`,
     "img-src 'self' data: blob: https://*.googleusercontent.com",
-    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://cdn.paddle.com",
     "font-src 'self' data:",
     "worker-src 'self' blob:",
-    'frame-src https://accounts.google.com https://appleid.apple.com',
+    'frame-src https://accounts.google.com https://appleid.apple.com https://*.paddle.com',
     "media-src 'self' data: blob:",
     "base-uri 'none'",
     "object-src 'none'",
