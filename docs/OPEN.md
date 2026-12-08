@@ -43,7 +43,7 @@ Sources: `docs/audit/bulletproof-2026-11-21/PROGRESS.md`, `docs/audit/blueprint-
 | OPS-09 | MEDIUM | partial | code | ServerPolicy productsOff/featuresOff (PRODUCTS_OFF, FEATURES_OFF); purchaseIntent refuses a paused product (4… | `docs/audit/bulletproof-2026-11-21/PROGRESS.md` |
 | OPS-10 | MEDIUM | partial | code | manifest + pbxproj resources, matches PRIVACY.md; Xcode privacy report is owner (OWN-13) | `docs/audit/bulletproof-2026-11-21/PROGRESS.md` |
 | OPS-11 | MEDIUM | partial | code | SOFT_LAUNCH.md (waves, KPIs, pause and kill lines, sources, opt-in sample caveat), DEVICE_MATRIX.md (classes,… | `docs/audit/bulletproof-2026-11-21/PROGRESS.md` |
-| REQ-B | MEDIUM | open | code | Gauntlet board (P5-02); offline dependent-timer queue drop (`docs/backend/REQUESTS.md`) | `docs/audit/release-2026-12-06/PROGRESS.md` |
+| REQ-B | MEDIUM | partial | code | Gauntlet board (P5-02); offline dependent-timer queue drop (`docs/backend/REQUESTS.md`). 2026-12-08: the queu… | `docs/audit/release-2026-12-06/PROGRESS.md` |
 | SAV-08 | MEDIUM | partial | code | Folded into OPS-01's commit; previous-client-contract.mjs fails (not skips) without a tag once last-release.j… | `docs/audit/bulletproof-2026-11-21/PROGRESS.md` |
 | SAV-09 | MEDIUM | partial | code | tools/saves/make-fixture.mjs plays a scripted village with a given checkout's own simulation (loaded through… | `docs/audit/bulletproof-2026-11-21/PROGRESS.md` |
 | SEC-08 | MEDIUM | partial | code | --mix held-village sessions, 10x targets + pass criteria in SHIPPING 3h; staging run not recorded (owner) | `docs/audit/bulletproof-2026-11-21/PROGRESS.md` |
