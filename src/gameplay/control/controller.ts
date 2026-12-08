@@ -38,7 +38,45 @@ export interface ControllerDeps {
  * the purchase is delivered again on the next start if the save never lands
  * (GLOBAL-003); it is finished as soon as a save succeeds.
  */
-export type PurchaseOutcome = { ok: true; grants: Cost; unsaved?: boolean } | { ok: false; code: string; message: string };
+export type PurchaseOutcome = { ok: true; grants: Cost; unsaved?: boolean } | { ok: false; code: string; message: string; refused?: RefusedReceipt };
+
+/**
+ * Money audit 2026-12-08 M-29 (C-06): a paid store receipt the server refused for good (over the under-18 cap, a
+ * one-time product already owned, another player's receipt, a forged or unknown one). The player was charged, so
+ * they are told once, with the reason and where to get help, and the receipt is kept here for support instead of
+ * being sent again, silently, at every start.
+ */
+export interface RefusedReceipt {
+  /** The id the village records a store purchase under (`apple:…`, `google:…`): the reference support asks for. */
+  reference: string;
+  storeProductId: string;
+  /** The server's error code (`conflict`, `purchase_refused`, `bad_request`, …). */
+  code: string;
+  /** The server's reason, in its canonical English (the display boundary translates it). */
+  message: string;
+  at: number;
+}
+
+/** Where refused receipts are kept (main.ts gives a device-stored one; tests and tools keep them in memory). */
+export interface RefusedReceiptLog {
+  has(reference: string): boolean;
+  add(entry: RefusedReceipt): void;
+  list(): RefusedReceipt[];
+}
+
+export function memoryRefusedLog(): RefusedReceiptLog {
+  const entries: RefusedReceipt[] = [];
+  return {
+    has: (ref) => entries.some((e) => e.reference === ref),
+    add: (e) => {
+      if (!entries.some((x) => x.reference === e.reference)) entries.push(e);
+    },
+    list: () => [...entries],
+  };
+}
+
+/** C-04: how long a War Supplies offer that could not be shown waits before the next try (no command per tick). */
+const PREP_OFFER_RETRY_MS = 60_000;
 
 export interface StartResult {
   controller: GameController;
@@ -88,6 +126,13 @@ export class GameController {
    * village kept on the device). Set by main.ts from the Connection.
    */
   purchaseVerifier: () => PurchaseVerifier | null = () => null;
+  /** C-06: paid receipts the server refused for good; main.ts gives one stored on the device. */
+  refusedReceipts: RefusedReceiptLog = memoryRefusedLog();
+  private refusedListeners = new Set<(r: RefusedReceipt) => void>();
+  /** C-03: a Keep level finished during the offline catch-up at start; the Keep Celebration is tried at the first tick. */
+  private keepOfferDue = false;
+  /** C-04: no War Supplies retry before this time (the last try could not show it). */
+  private prepRetryAt = 0;
   private saveChain: Promise<void> = Promise.resolve();
   /**
    * Store receipts delivered into the village but not yet in a save that
@@ -171,6 +216,9 @@ export class GameController {
     const { state: caughtUp, summary } = computeOfflineProgress(state, now, deps.data, { botRaids: deps.botRaids });
     const controller = new GameController(session, GameController.marked(caughtUp, deps));
     for (const raid of summary.raids) controller.logDefense(raid);
+    // Money audit M-13 (C-03): a Keep that finished while the player was away reached its level too. Raised at the
+    // first tick, once the HUD listens for offers (start() returns before anyone can).
+    if (summary.finished.some((f) => deps.data.buildings[f.type]?.category === 'hall')) controller.keepOfferDue = true;
     await controller.save();
     if (loadError) {
       return { controller, offline: null, isNew: false, loadError, restoredFrom: restoredFrom ?? 0, ...(overwrite ? {} : { kept: false }) };
@@ -238,6 +286,8 @@ export class GameController {
     for (const fn of this.commandListeners) fn(cmd, now);
     for (const fn of this.eventListeners) fn(result.events);
     for (const e of result.events) if (e.kind === 'trigger') this.triggerOffer(e.trigger);
+    // Money audit M-13 (C-03): a Keep finished with Jade reached its level as surely as one whose timer ran out.
+    if (cmd.type === 'skip' && result.events.some((e) => e.kind === 'skip_used' && this.deps.data.buildings[e.what]?.category === 'hall')) this.triggerOffer('keep_reached');
     return result;
   }
 
@@ -294,13 +344,20 @@ export class GameController {
     if (p.phase === 'live') return;
     const week = p.phase === 'upcoming' ? p.week : p.week + 1;
     if (g.prepOfferWeek === week || p.nextStart - now > this.deps.data.social.groveRaid.prepOfferHours * 3_600_000) return;
+    // Money audit M-15 (C-04): the week is marked only once the offer was really shown. A try the rules refused (the
+    // session's offer already used, no age yet, no store) comes back on a later tick, at most once a minute.
+    if (now < this.prepRetryAt) return;
+    if (!this.triggerOffer('grove_raid_soon')) {
+      this.prepRetryAt = now + PREP_OFFER_RETRY_MS;
+      return;
+    }
     const r = applyCommand(this.state, { type: 'markPrepOffer', week }, now, this.deps.data);
     if (r.ok) {
       const scrollBefore = this.state.pass.lastSeason;
       this.state = r.state;
       this.tellScrollEnd(scrollBefore);
+      void this.save();
     }
-    this.triggerOffer('grove_raid_soon');
   }
 
   /** Bank an Alliance War attack (offline Alliance). `at` is when the attack began. */
@@ -347,6 +404,9 @@ export class GameController {
   /** Show an offer for this trigger, at most once per session. */
   triggerOffer(trigger: OfferTrigger): OfferRule | null {
     if (this.offersThisSession >= this.deps.data.offers.maxPerSession) return null;
+    // Money audit M-14 (C-02): never raise an offer where nothing can be bought (the web build has no store): the
+    // once-per-account Starter Pack would be spent on an offer the player could not take.
+    if (!this.payments.available()) return null;
     const r = applyCommand(this.state, { type: 'triggerOffer', trigger }, this.now(), this.deps.data);
     if (!r.ok) return null;
     const scrollBefore = this.state.pass.lastSeason;
@@ -402,8 +462,11 @@ export class GameController {
     const pay = await this.payments.purchase({ productId, name: check.product.name, usd: check.product.usd, storeProductId: ask.storeProductId, accountToken: ask.accountToken });
     if (!pay.ok) {
       // GLOBAL-005: a cancelled purchase frees its share of the under-18 cap now; a pending one holds it until approved.
-      if (verifier?.release && ask.accountToken && (pay.reason === 'cancelled' || pay.reason === 'pending')) {
-        await verifier.release(ask.accountToken, pay.reason).catch(() => undefined);
+      // Money audit M-27 (C-05): every other failed attempt is released too (the store said it did not charge), or the
+      // one-open-intent rule refuses the retry of an offer, the Scroll or the Stipend for the whole intent hold.
+      if (verifier?.release && ask.accountToken) {
+        const outcome = pay.reason === 'pending' ? 'pending' : pay.reason === 'cancelled' ? 'cancelled' : 'failed';
+        await verifier.release(ask.accountToken, outcome).catch(() => undefined);
       }
       return { ok: false, code: pay.reason, message: pay.reason === 'pending' ? 'The purchase is waiting for approval. It will be delivered once it is approved.' : pay.message };
     }
@@ -441,7 +504,10 @@ export class GameController {
       const err = e as Error & { retryable?: boolean };
       // Paid, but not confirmed yet: the store keeps it unfinished and it is delivered later.
       if (err.retryable !== false) return { ok: false, code: 'PENDING', message: 'Your purchase went through. It will be delivered as soon as the server can be reached.' };
-      return { ok: false, code: 'REFUSED', message: err.message };
+      // Money audit M-29 (C-06): paid and refused for good. Kept for support and told once; not retried at every start.
+      const refused: RefusedReceipt = { reference: receiptId(receipt), storeProductId: receipt.storeProductId, code: String((err as { code?: unknown }).code ?? 'refused'), message: err.message, at: this.now() };
+      this.noteRefused(refused);
+      return { ok: false, code: 'REFUSED', message: err.message, refused };
     }
     const product = productInfo(this.deps.data, r.productId);
     if (!product) return { ok: false, code: 'UNKNOWN_PRODUCT', message: 'That item is not available.' };
@@ -459,6 +525,19 @@ export class GameController {
     }
     // Delivered on this device only: finish once it is saved here (GLOBAL-003).
     return this.settleReceipt(receipt, product.grants);
+  }
+
+  /** C-06: hear about a paid receipt the server refused for good (once per receipt on this device). */
+  onPurchaseRefused(fn: (r: RefusedReceipt) => void): () => void {
+    this.refusedListeners.add(fn);
+    return () => this.refusedListeners.delete(fn);
+  }
+
+  private noteRefused(r: RefusedReceipt): void {
+    const known = this.refusedReceipts.has(r.reference);
+    this.refusedReceipts.add(r);
+    console.warn(`Purchase ${r.reference} (${r.storeProductId}) was refused by the server: ${r.code}`);
+    if (!known) for (const fn of this.refusedListeners) fn(r);
   }
 
   /** Deliver one receipt the store gave outside a purchase call (Ask to Buy approved, a pending payment completed). */
@@ -481,8 +560,8 @@ export class GameController {
   }
 
   /** Deliver purchases the store says are paid but not finished (call at start and from Restore purchases). Returns how many were delivered. */
-  async deliverUnfinished(): Promise<number> {
-    return (await this.deliverUnfinishedReport()).delivered;
+  async deliverUnfinished(opts: { retryRefused?: boolean } = {}): Promise<number> {
+    return (await this.deliverUnfinishedReport(opts)).delivered;
   }
 
   /**
@@ -490,10 +569,12 @@ export class GameController {
    * yet (server unreachable, not saved): main.ts tries again on the next
    * reconnection with a bounded backoff (GLOBAL-013).
    */
-  async deliverUnfinishedReport(): Promise<{ delivered: number; left: number }> {
+  async deliverUnfinishedReport(opts: { retryRefused?: boolean } = {}): Promise<{ delivered: number; left: number }> {
     let delivered = 0;
     let left = 0;
     for (const receipt of (await this.payments.unfinished?.().catch(() => [])) ?? []) {
+      // C-06: a receipt the server refused for good waits for support (or the player's own Restore purchases).
+      if (!opts.retryRefused && this.refusedReceipts.has(receiptId(receipt))) continue;
       const r = await this.deliverReceipt(receipt);
       if (r.ok && !r.unsaved) delivered++;
       else if (!r.ok && r.code === 'PENDING') left++;
@@ -508,7 +589,7 @@ export class GameController {
    * back if the server says this player bought it (a new device, a new village).
    */
   async restorePurchases(): Promise<{ delivered: number; restored: number }> {
-    const delivered = await this.deliverUnfinished();
+    const delivered = await this.deliverUnfinished({ retryRefused: true });
     let restored = 0;
     const verifier = this.purchaseVerifier();
     if (verifier) {
@@ -556,6 +637,11 @@ export class GameController {
   tick(): FinishedUpgrade[] {
     const now = this.now();
     const data = this.deps.data;
+    // C-03: the Keep Celebration for a Keep that finished during the offline catch-up (start()).
+    if (this.keepOfferDue) {
+      this.keepOfferDue = false;
+      this.triggerOffer('keep_reached');
+    }
     const s = this.state;
     const trainingDone = trainingReady(s, now, data);
     const researchDone = s.research.active.some((a) => a.endsAt <= now);

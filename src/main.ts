@@ -33,6 +33,7 @@ import { installWebBack } from './presentation/ui/webBack';
 import { guardLoop, type GuardableLoop } from './presentation/render/frameGuard';
 import { watchContext, type ContextEvents } from './presentation/render/contextLoss';
 import { browserKeyValue, Connection, forgetChosenServer, resolveServerUrl, serverChoiceAllowed } from './backend/net/connection';
+import { storedRefusedLog } from './backend/payments/refusedReceipts';
 import { BalanceLoader } from './backend/net/balance';
 import { EventScheduleLoader } from './backend/net/eventScheduleLoader';
 import { fetchSharedReplay, GrowthClient } from './backend/net/growthClient';
@@ -405,6 +406,8 @@ async function boot(): Promise<void> {
   // in a build with VITE_ALLOW_PREVIEW=1 (never set by the deploy workflow), so the public build always plays the shipped data.
   const gameData = previewAllowed(location.search, { dev: import.meta.env.DEV, allowPreview: import.meta.env.VITE_ALLOW_PREVIEW === '1' }) ? withPreview(defaultData) : defaultData;
   const { controller, offline, isNew, loadError, kept, restoredFrom } = await GameController.start({ clock, store, analytics, data: gameData, payments, botRaids: !serverUrl, sandbox });
+  // Money audit M-29 (C-06): paid receipts the server refused for good are kept on this device (not retried at every start).
+  controller.refusedReceipts = storedRefusedLog(browserKeyValue);
   // "Update Kagemura" (roadmap step 75) opens the store listing in the apps; the web build reloads.
   const env = import.meta.env as Record<string, string | undefined>;
   const updateUrl = isNative() ? (platform() === 'ios' ? env.VITE_APP_STORE_URL : platform() === 'android' ? env.VITE_PLAY_STORE_URL : undefined) : undefined;
@@ -963,7 +966,7 @@ async function boot(): Promise<void> {
     showBanner('tk-banner-save', i18nText("ui.this_browser_can_t_save_your_village_p_2206e03480"), [{ label: i18nText("ui.hide_ac20a57bfd"), onClick: (close) => close() }]);
   } else if (loadError) hud.toast(i18nText("ui.a_backup_was_kept_and_a_new_village_st_6cb7ba05bd", { arg1: loadError }), 'error');
   // P6-09: skipping the tutorial asks once, through the HUD's own dialog.
-  tutorial = new Tutorial(controller, analytics, document.body, (title, text, label) => hud.confirm(title, text, label));
+  tutorial = new Tutorial(controller, analytics, document.body, (title, text, label) => hud.confirm(title, text, label), () => hud.closeSheet());
   tutorial.start();
   // A village kept after a failed load, further along than this one: offer it back.
   void hud.offerRecovery().catch((e) => console.warn(i18nText("ui.could_not_check_for_kept_villages_1d0aca4f81"), e));
