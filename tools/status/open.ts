@@ -74,6 +74,11 @@ function whoFor(kind: string, status: string, notes: string): string {
   if (k.includes('device')) return 'device';
   if (/\b(rules bump|sim_rules)\b/i.test(notes)) return 'code (rules bump)';
   if (/\bowner\b/i.test(notes) && /\b(decision|decide|D\d)\b/.test(notes)) return 'owner';
+  // 2026-12-10: a row whose code is done and whose notes leave only an owner or device step ("Open (OWNER): …",
+  // "DEVICE: …", "owner (OWN-13)") is that one's to close, whatever its Kind column says.
+  if (/\bDEVICE\b|\bdevice (check|kill test)\b/.test(notes)) return 'device';
+  if (/\bOWNER\b|\bOWN-\d+|\(owner\)|\bare owner\b|\bowner \(|\bOwner cells\b|\bowner rehearsal\b/.test(notes)) return 'owner';
+  if (/\bNEEDS-PLAYERS\b/.test(notes)) return 'live players';
   return 'code';
 }
 
@@ -126,7 +131,7 @@ export function openMarkdown(): string {
     '',
     `Sources: \`${PROGRESS}\`, \`${BLUEPRINT}/FINDINGS.md\` with \`${BLUEPRINT}/closure/\`, \`${UNDERSTAND}\`, \`${RELEASE}\` (its \`carried\` rows are listed from their own ledger). Not parsed: the older passes in \`docs/store/WORLDWIDE_AUDIT.md\` (GLOBAL-001, 006, 007, 008, 015, 017 and R01-R10 stay open there).`,
     '',
-    `${items.length} open: ${count('code')} code, ${count('code (rules bump)')} code needing a battle-rules bump, ${count('owner')} owner, ${count('device')} device.`,
+    `${items.length} open: ${count('code')} code, ${count('code (rules bump)')} code needing a battle-rules bump, ${count('owner')} owner, ${count('device')} device, ${count('live players')} needing live players.`,
     '',
     '| ID | Sev | Status | Who can close it | What | Ledger |',
     '|---|---|---|---|---|---|',
