@@ -31,6 +31,11 @@ export function passSeason(t: number, data: GameData): number {
   return Math.floor((t - data.pass.epoch) / (data.pass.seasonDays * DAY));
 }
 
+/** When Season Scroll season `season` ends (the next one's start). */
+export function passSeasonEnd(season: number, data: GameData): number {
+  return data.pass.epoch + (season + 1) * data.pass.seasonDays * DAY;
+}
+
 export function passSeasonEndsAt(t: number, data: GameData): number {
   return data.pass.epoch + (passSeason(t, data) + 1) * data.pass.seasonDays * DAY;
 }

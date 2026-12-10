@@ -26,7 +26,7 @@ import { scatterObstacles } from './obstacles';
 import { offerCanStillShow, triggerOffer } from './offers';
 import { claimCalendarDay, emptyCalendar, localDayIndex, setLocalTime } from './calendar';
 import { drillArmy, drillLevels } from './drill';
-import { buildTimeFactor, currentTasks, dayIndex, passBonusCount, passSeason, passSeasonSkin, rollPeriods, unlockedTier } from './pass';
+import { buildTimeFactor, currentTasks, dayIndex, passBonusCount, passSeason, passSeasonSkin, passSeasonEnd, rollPeriods, unlockedTier } from './pass';
 import { emptyStats, type OfferTrigger } from './types';
 import { advanceGrove, canRequest, donate as donateTroops, emptyGrove, joinGrove, requestTroops, sendChat } from './social/grove';
 import { attacksLeft, enemyGrove, ensureRaid, raidPhase, settleRaids } from './social/groveRaid';
@@ -392,19 +392,35 @@ export function advance(state: VillageState, now: number, data: GameData): { sta
   for (const r of next.research?.active ?? []) if (r.endsAt <= now) timeline.push({ at: r.endsAt, seq: seq++, run: () => finishResearch(next, r.endsAt) });
   timeline.sort((a, b) => a.at - b.at || a.seq - b.seq);
   for (const e of timeline) {
-    settleSeasons(next, e.at, data);
-    claimSeasonLeftovers(next, e.at, data);
+    settleSeasonEnds(next, e.at, data);
     rollPeriods(next, e.at, data);
     e.run();
   }
   if (cleared.size) next.buildings = next.buildings.filter((b) => !cleared.has(b.id));
   finished.sort((a, b) => a.at - b.at);
-  settleSeasons(next, now, data);
-  claimSeasonLeftovers(next, now, data);
+  settleSeasonEnds(next, now, data);
   rollPeriods(next, now, data);
   advanceGrove(next, now, data);
   settleRaids(next, now, hallLevel(next, data), data);
   return { state: next, finished };
+}
+
+/**
+ * The league season's and the Season Scroll's ends crossed by `at`, paid in the order they happened (SCR-05, 2026-11-17
+ * review): one advance across both used to pay the league chest first, so what the Scroll's leftovers fitted into
+ * storage (and what a later refund takes back) depended on whether the game ticked in between. A tie keeps the
+ * league first, as before. Mutates.
+ */
+function settleSeasonEnds(s: VillageState, at: number, data: GameData): void {
+  const scrollEnd = passSeason(at, data) > s.pass.season ? passSeasonEnd(s.pass.season, data) : Infinity;
+  const leagueEnd = seasonOf(at) > s.season ? Date.UTC(Math.floor(s.season / 12), (s.season % 12) + 1, 1) : Infinity;
+  if (scrollEnd < leagueEnd) {
+    claimSeasonLeftovers(s, at, data);
+    settleSeasons(s, at, data);
+  } else {
+    settleSeasons(s, at, data);
+    claimSeasonLeftovers(s, at, data);
+  }
 }
 
 /**
