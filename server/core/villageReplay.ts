@@ -12,7 +12,7 @@
 import { deserialize, serialize, type SaveFile } from '../../src/gameplay/sim/save';
 import { economyHash, economyOf, type Economy } from '../../src/gameplay/sim/serverEconomy';
 import type { GameData, Resources, VillageState } from '../../src/gameplay/sim/types';
-import { applyCommand, type Command } from '../../src/gameplay/sim/village';
+import { advance, applyCommand, type Command } from '../../src/gameplay/sim/village';
 
 export interface ReplayStep {
   /** The device's (or village's) number for the command. */
@@ -99,6 +99,31 @@ export function resourceDiff(before: Resources, after: Resources, at: number, re
   return out;
 }
 
+/**
+ * SCR-09 (2026-11-17 review, done 2026-12-10): the ledger lines of one applied command, split by where the change
+ * came from. What finishing time did before the command (`advance` to its moment) is written first: the Season
+ * Scroll's end-of-season payout as `pass_end:<season>` (what `pass.lastSeason` says it granted), the rest of it
+ * (a league chest, an obstacle's Jade) as `settle`; then the command's own change as `command:<type>`. The lines
+ * add up to the same difference as one `command:<type>` line per resource did. Ledger only: the village state is
+ * still the one `applyCommand` returns.
+ */
+export function commandLedger(before: VillageState, after: VillageState, when: number, type: string, ref: string, data: GameData): ReplayLedgerLine[] {
+  const settled = advance(before, when, data).state;
+  const lines: ReplayLedgerLine[] = [];
+  const last = settled.pass.lastSeason;
+  let fromSettle: Resources = before.resources;
+  if (last && last.season !== before.pass.lastSeason?.season) {
+    const paid = { ...before.resources };
+    for (const [k, v] of Object.entries(last.granted) as [keyof Resources, number][]) if (v > 0 && k in paid) paid[k] += v;
+    lines.push(...resourceDiff(before.resources, paid, when, `pass_end:${last.season}`, ref));
+    fromSettle = paid;
+  }
+  lines.push(...resourceDiff(fromSettle, settled.resources, when, 'settle', ref));
+  lines.push(...resourceDiff(settled.resources, after.resources, when, `command:${type}`, ref));
+  // A line's balance is the running balance after it; the last line of a resource ends at the command's result.
+  return lines;
+}
+
 export function replayVillage(job: VillageReplayJob, data: GameData): VillageReplayOutcome {
   const t0 = performance.now();
   let state = deserialize(job.file, data);
@@ -133,7 +158,7 @@ export function replayVillage(job: VillageReplayJob, data: GameData): VillageRep
         }
       }
       if (r.ok) {
-        ledger.push(...resourceDiff(state.resources, r.state.resources, when, `command:${s.command.type}`, String(s.seq)));
+        ledger.push(...commandLedger(state, r.state, when, s.command.type, String(s.seq), data));
         state = r.state;
         applied++;
         at = when;
