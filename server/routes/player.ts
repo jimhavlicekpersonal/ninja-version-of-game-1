@@ -24,7 +24,7 @@ import type { StatsBatch } from '../../src/backend/net/stats';
 import { COMPLAINT_PAGE_CSP, complaintPage } from '../complaintPage';
 import { DELETION_PAGE_CSP, deletionPage } from '../accountPage';
 import { BODY_LIMITS, type RateLimits } from '../rateLimit';
-import type { RouteKit } from './kit';
+import { client, type RouteKit } from './kit';
 import { array, body, boolean, fields, nullable, number, object, params, query, string } from './schema';
 
 /** Lookups and friend requests are rate limited per minute and per day. */
@@ -81,7 +81,7 @@ export function playerRoutes({ open, player, core }: RouteKit): void {
   player('POST', Routes.village, {}, async (me) => core.startVillage(me));
   player('POST', Routes.villageImport, { body: body(fields<{ file: object }>()({ file: object() })), rate: 'villageImport', bodyLimit: BODY_LIMITS.battle * 4 }, async (me, { body }) => core.importVillage(me, body));
   // Each command stays an object here: the core refuses a malformed one by itself and applies the rest.
-  player('POST', Routes.villageCommands, { body: body(fields<CommandBatch>()({ stateHash: string(), commands: array(object()), device: string(), holdBattles: boolean() })), rate: 'commands', bodyLimit: BODY_LIMITS.battle }, async (me, { body }) => core.villageCommands(me, body));
+  player('POST', Routes.villageCommands, { body: body(fields<CommandBatch>()({ stateHash: string(), commands: array(object()), device: string(), holdBattles: boolean() })), rate: 'commands', bodyLimit: BODY_LIMITS.battle }, async (me, { body, req }) => core.villageCommands(me, body, client(req)));
   player('GET', Routes.villageLedger, { query: query('limit') }, async (me, { query }) => core.ledger(me, query.limit));
 
   // Purchases (roadmap Phase 4): ask, redeem once, history; store notifications carry their own signatures.

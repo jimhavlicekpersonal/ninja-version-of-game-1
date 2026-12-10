@@ -22,6 +22,8 @@ import { applyCommand, createNewVillage, type Command } from '../../src/gameplay
 import type { CommandBatch, CommandBatchResponse, CommandOutcome, LedgerResponse, VillageResponse } from '../../src/backend/net/protocol';
 import type { CommandLogRow, LedgerEntry, Player, Repo, VillageRow } from '../repo';
 import { ApiError, HOUR, MIN, type ServerContext } from './context';
+import { rulesLabel } from '../observability';
+import type { ClientInfo } from '../rules/registry';
 import { BATTLE_COMMANDS_PER_MINUTE, MemoryRateLimiter, type RateLimiter } from '../rateLimit';
 import { ResimBusyError } from '../resim/resim';
 import { replayVillage, type ReplayStep, type VillageReplayJob, type VillageReplayOutcome } from './villageReplay';
@@ -175,7 +177,15 @@ function badBatch(message: string): ApiError {
  * cannot be told apart from the village's own, so it would be acknowledged
  * and silently dropped.
  */
-export async function applyCommands(ctx: ServerContext, me: Player, body: Partial<CommandBatch> | undefined): Promise<CommandBatchResponse> {
+export async function applyCommands(ctx: ServerContext, me: Player, body: Partial<CommandBatch> | undefined, client?: ClientInfo): Promise<CommandBatchResponse> {
+  // R3-15 (2026-11-17 review, done 2026-12-10): the server replays a held village's commands with its live rules and
+  // data only. A game on older battle rules plays its village by other rules (a Trial clear the server no longer
+  // counts), so it would drift a tier ahead and have later commands refused: it is asked to update instead. A
+  // request without the header (tools, tests, very old games already refused by the protocol check) is unchanged.
+  if (client?.rules !== undefined && client.rules < ctx.rules.live.rules) {
+    ctx.metrics.count('tk_refused_total', { reason: 'village_rules_older', rules: rulesLabel(client.rules, ctx.rules.supportedRules()) });
+    throw fail(426, 'version_mismatch', 'version.too_old');
+  }
   const list = Array.isArray(body?.commands) ? body!.commands : null;
   if (!list) throw badBatch('commands must be a list');
   if (list.length > MAX_BATCH) throw badBatch(`At most ${MAX_BATCH} commands at a time.`);
