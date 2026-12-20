@@ -34,4 +34,16 @@ describe('docs/OPEN.md', () => {
     expect(release.some((i) => i.id === 'ECO-03')).toBe(false); // carried: listed from the bulletproof ledger
     expect(openItems().some((i) => i.id === 'ECO-03' && i.source.includes('bulletproof'))).toBe(true);
   });
+
+  it('lists the exploit audit 2026-12-20 ledger', () => {
+    const rows = tables(readFileSync(join(__dirname, '../../docs/audit/exploits-2026-12-20/PROGRESS.md'), 'utf8')).flat();
+    expect(rows.length).toBeGreaterThan(20);
+    const listed = openItems().filter((i) => i.source === 'docs/audit/exploits-2026-12-20/PROGRESS.md');
+    // Every row is either listed as open or carries a closing status; none is dropped by a malformed line.
+    for (const r of rows) {
+      const closed = ['done', 'no change needed', 'skipped-not-reproduced', 'withdrawn'].includes(r.status.toLowerCase());
+      expect(listed.some((i) => i.id === r.id), r.id).toBe(!closed);
+      expect(['HIGH', 'MEDIUM-HIGH', 'MEDIUM', 'LOW-MEDIUM', 'LOW'], r.id).toContain(r.sev);
+    }
+  });
 });
