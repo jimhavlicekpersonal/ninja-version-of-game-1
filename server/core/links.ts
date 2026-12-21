@@ -78,8 +78,15 @@ export async function link(ctx: ServerContext, me: Player, body: { provider?: un
     throw fail(409, 'conflict', 'signin.already_linked');
   }
   await keepAppleToken(ctx, id, body?.credential);
+  // Exploit audit 2026-12-20 (risk list): linking a sign-in is a way into the account from any device, so the
+  // owner's other devices are told (a stolen or shared device could otherwise add one without anyone seeing it).
+  if (!owner) await notify(ctx, me.id, 'account', [msg('account.signin_linked', { provider: providerName(id.provider) })]);
   return links(ctx, me);
 }
+
+/** The sign-in services by their own names (brands: never translated). */
+const PROVIDER_NAMES: Record<string, string> = { apple: 'Apple', google: 'Google', gamecenter: 'Game Center', playgames: 'Play Games' };
+const providerName = (provider: string) => PROVIDER_NAMES[provider] ?? provider;
 
 /**
  * Unlink a provider: its stored Apple refresh token is revoked (best effort),
@@ -89,7 +96,10 @@ export async function link(ctx: ServerContext, me: Player, body: { provider?: un
  */
 export async function unlink(ctx: ServerContext, me: Player, provider: string): Promise<LinksResponse> {
   const tokens = (await ctx.repo.linkTokensOf(me.id)).filter((t) => t.provider === provider);
+  const wasLinked = (await ctx.repo.linksOf(me.id)).some((l) => l.provider === provider);
   await ctx.repo.removeLink(me.id, provider);
+  // Exploit audit 2026-12-20 (risk list): unlinking signs the other devices of that sign-in out; the owner is told.
+  if (wasLinked) await notify(ctx, me.id, 'account', [msg('account.signin_unlinked', { provider: providerName(provider) })]);
   const n = await ctx.repo.revokeTokens(me.id, provider, me.session);
   if (n) ctx.metrics.count('tk_sessions_revoked_total', { reason: 'unlink' }, n);
   await revokeAppleTokens(ctx, tokens, 'unlink');

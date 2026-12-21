@@ -151,3 +151,12 @@ Findings EXP-01, 03, 04, 06, 07, 08, 12, 13 and 16 (`docs/audit/exploits-2026-12
 - **Raid base now (EXP-12).** `match` rebuilds a server-held defender's base from its village settled to now (`currentBase`) without writing the player row (no defender lock is held there); ordering still uses the stored base.
 - **Village refusals count (EXP-13).** A `village.says` refusal (`villageRefusal`) thrown inside the settlement transaction is counted with `burnAfterFailures` after the transaction rolls back (pvp, Gang War, Alliance War); duels never apply a village command.
 - **Deleted defender (EXP-16).** Tickets record `versus: 'player'` at match (`tickets.versus`); a report whose player is gone settles as `defender_protected` (practice). Tickets from before 0052 keep the old reading.
+
+## Exploit audit 2026-12-20: the risks beside the 24 findings (2026-12-21)
+
+The audit's "Risks" list (`docs/audit/exploits-2026-12-20/README.md`). Protocol notes: `docs/PROTOCOL.md`, "Exploit audit 2026-12-20, risks follow-up".
+
+- **One shield per attacker and defender a day (R-A).** Chosen over "no shield when the raid took nothing": the attacker controls how much its first raid takes, so a loot rule can be steered, a pair rule cannot. The price: a defender raided twice in a day by the same real player, who broke its own shield in between, is not re-shielded by that player (others still shield it).
+- **No rematch for three Alliance Wars (R-C).** Deterministic, so pairing quality for real Alliances is unchanged in the usual case; a pair of Alliances can still be drawn together when nobody else is free, which only a busy pool prevents. Random draws among the closest were not added: two Alliances alone in their band would still meet.
+- **Debt blocks every purchase (N1): not changed.** Whether a refund's debt in one resource should freeze spending the others is a fraud-policy decision (owner): freezing is the deterrent against buy, spend, refund; not freezing makes the debt bite only on the refunded resource.
+- **Not done here:** an "owner is online" guard in matchmaking (EXP-07 already stops it creating loot; keeping online players out of the pool is a game-design change), a second check for a missed App Store refund notice (needs the App Store Server API's refund lookup with production keys: owner), padding of the anonymous statistics (`POST /v1/stats` takes any install id by design: it is not an account), longer friend codes (the 6-character format is checked by released clients; the codes are now unpredictable, and lookups stay at 300 a day).

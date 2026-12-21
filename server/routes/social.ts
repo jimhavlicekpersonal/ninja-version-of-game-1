@@ -13,7 +13,7 @@ const idParam = params('id');
 
 export function socialRoutes({ player, core }: RouteKit): void {
   // Groves
-  player('GET', Routes.groves, { query: query('q') }, async (me, { query }) => core.listGroves(me, query.q ?? ''));
+  player('GET', Routes.groves, { query: query('q'), rate: 'groveList' }, async (me, { query }) => core.listGroves(me, query.q ?? ''));
   player('POST', Routes.groves, { body: nameBody, rate: 'moderation' }, async (me, { body, reply }) => reply.code(201).send(await core.createGrove(me, body?.name)));
   player('POST', '/v1/groves/:id/join', { params: idParam, rate: 'moderation' }, async (me, { params }) => core.joinGrove(me, params.id));
   player('GET', Routes.grove, {}, async (me): Promise<MyGroveResponse> => ({ grove: await core.myGrove(me) }));

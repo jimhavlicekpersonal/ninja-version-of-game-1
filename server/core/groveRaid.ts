@@ -55,7 +55,10 @@ async function sideInfo(ctx: ServerContext, groveId: string): Promise<{ size: nu
   return { size: Math.max(1, members.length), hall: Math.max(1, Math.round(halls / Math.max(1, members.length))) };
 }
 
-/** Pair a Grove for the week: the closest active unpaired Grove, or a bot Grove. */
+/** Alliance Wars in which an opponent is not drawn again while another Alliance is free (exploit audit 2026-12-20, R-C). */
+export const REMATCH_WEEKS = 3;
+
+/** Pair a Grove for the week: the closest active unpaired Grove not met in the last REMATCH_WEEKS wars, or a bot Grove. */
 async function ensurePairing(ctx: ServerContext, groveId: string, week: number): Promise<RaidPairing> {
   const existing = await ctx.repo.getPairing(week, groveId);
   if (existing) return existing;
@@ -66,6 +69,15 @@ async function ensurePairing(ctx: ServerContext, groveId: string, week: number):
   const candidates = (await ctx.repo.unpairedGroves(week, t - ACTIVE_WINDOW_MS, 200)).filter((g) => g.id !== groveId && Math.abs(g.members - mine.size) <= 5);
   const avg = me?.averageTrophies ?? 0;
   candidates.sort((a: GroveSummaryRow, b: GroveSummaryRow) => Math.abs(a.averageTrophies - avg) - Math.abs(b.averageTrophies - avg));
+  // Exploit audit 2026-12-20 (risk R-C): two Alliances that keep to an honor band of their own and open the war at
+  // its start were paired every week and could hand each other the win chest in turn. An opponent met in the last
+  // REMATCH_WEEKS wars is skipped while anyone else is free (it stays a last choice before a generated Alliance).
+  const metRecently = new Set<string>();
+  for (let w = week - 1; w >= week - REMATCH_WEEKS && w >= 0; w--) {
+    const past = await ctx.repo.getPairing(w, groveId);
+    if (past?.opponentGroveId) metRecently.add(past.opponentGroveId);
+  }
+  candidates.sort((a, b) => Number(metRecently.has(a.id)) - Number(metRecently.has(b.id)));
   for (const rival of candidates.slice(0, 5)) {
     const theirs = await sideInfo(ctx, rival.id);
     // Equal rosters: both sides field the same number of bases (their strongest

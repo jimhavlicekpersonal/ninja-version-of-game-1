@@ -132,10 +132,27 @@ const URL_RE = /\b(?:https?:\/\/|www\.)/u;
 const NUMBER_WORDS = 'zero|oh|one|two|three|four|five|six|seven|eight|nine|ten|cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|um|dois|quatro|sete|oito|nove|eins|zwei|drei|vier|funf|sechs|sieben|acht|neun|un|deux|trois|quatre|cinq|sept|huit|neuf';
 const SPELLED_PHONE_RE = new RegExp(`(?:(?<![\\p{L}])(?:${NUMBER_WORDS}|\\d)(?![\\p{L}])[\\s.,()+-]*){7,}`, 'u');
 
+/**
+ * Exploit audit 2026-12-20 (risk list, chat filter): the short names players give the apps ("snap: tommiller",
+ * "tg tomm_09", "add me on sc", "the bird app"). An abbreviation on its own is left alone ("oh snap", "ig" in a
+ * sentence, "dc" for a dropped connection, "my tele"): it counts only with a handle mark (":", "@", "="), before a
+ * handle holding a letter and a digit or an underscore, or after "add me on" / "my" / "hmu on".
+ */
+const APP_SHORT = 'snap|sc|tg|ig|fb|wa|insta|tele';
+/** A handle after a bare abbreviation: three or more characters with a letter and a digit or an underscore. */
+const HANDLE_TOKEN = '(?=[\\p{L}\\p{N}_.]*\\p{L})(?=[\\p{L}\\p{N}_.]*[\\p{N}_])[\\p{L}\\p{N}_.]{3,}';
+const SHORT_HANDLE_RE = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${APP_SHORT})(?:\\s*[:@=]\\s*@?|\\s+@)[\\p{L}\\p{N}_.#]{2,}` +
+    `|(?<![\\p{L}\\p{N}])(?:snap|sc|tg|ig)\\s+@?${HANDLE_TOKEN}` +
+    `|(?<![\\p{L}\\p{N}])(?:add me on|find me on|hmu on|dm me on|my)\\s+(?:snap|sc|tg|ig|insta|fb)(?![\\p{L}\\p{N}])` +
+    `|(?<![\\p{L}\\p{N}])(?:the\\s+)?bird\\s*(?:app|site)(?![\\p{L}\\p{N}])`,
+  'u',
+);
+
 /** The stronger patterns on folded text (no digit-run rule: chat may say "1000000 coins"). */
 export function strongerMatch(text: string): boolean {
   const f = foldForContact(text);
-  return f !== stripBasicContacts(f) || URL_RE.test(f) || EMAIL_RE.test(f) || DOMAIN_RE.test(f) || SHORT_LINK_RE.test(f) || APP_RE.test(f) || SPELLED_PHONE_RE.test(f);
+  return f !== stripBasicContacts(f) || URL_RE.test(f) || EMAIL_RE.test(f) || DOMAIN_RE.test(f) || SHORT_LINK_RE.test(f) || APP_RE.test(f) || SPELLED_PHONE_RE.test(f) || SHORT_HANDLE_RE.test(f);
 }
 
 /** Does the text, read the way a filter-dodger writes it, carry a way to reach someone off the game (names)? */

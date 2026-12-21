@@ -49,7 +49,16 @@ export interface SharedStores {
   appleApi?: import('./payments/appleServerApi').AppleServerApi | null;
 }
 
-export function nodeContext(repo: Repo, data: GameData, now: () => number = () => Date.now(), random: () => number = Math.random, shared: SharedStores = {}): ServerContext {
+/**
+ * Exploit audit 2026-12-20 (risk list): a number in [0, 1) from the system's secure generator, 48 bits. `Math.random`
+ * can be reconstructed from a handful of its outputs, and friend codes, generated names and match draws come from
+ * here: a player who saw a few of them could predict the next friend codes handed out.
+ */
+export function secureRandom(): number {
+  return randomBytes(6).readUIntBE(0, 6) / 2 ** 48;
+}
+
+export function nodeContext(repo: Repo, data: GameData, now: () => number = () => Date.now(), random: () => number = secureRandom, shared: SharedStores = {}): ServerContext {
   const ctx: ServerContext = {
     repo,
     data,

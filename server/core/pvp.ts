@@ -980,7 +980,10 @@ export async function attack(ctx: ServerContext, me: Player, sub: BattleReport):
     }
     // XPL-12 (P1-20): a raid that took nothing (a missed stake) gives no shield: an alternate account declaring
     // three stars and stopping at two used to shield a main for 14 to 16 hours at no cost.
-    const shield = kept ? 0 : shieldHoursFor(result.destruction, data);
+    // Exploit audit 2026-12-20 (risk R-A): one attacker gives one defender at most one shield per UTC day. An alternate
+    // account raiding its main again after the main's own attack broke the shield (the pair cap leaving the raid
+    // nothing to take) shielded it anew each time: two accounts kept one village out of reach for good.
+    const shield = kept || todayFromMe.length > 0 ? 0 : shieldHoursFor(result.destruction, data);
     if (defender && shield > 0) defPatch.shieldUntil = Math.max(defender.shieldUntil, t + shield * HOUR);
     const lootFrom = !defender ? 'generated-base' : (await hasServerVillage(tx, defender.id)) ? 'server-village' : 'uploaded-base';
     // Exploit audit 2026-11-20 #7: a base the device uploaded holds whatever loot it claims (within the storage cap),

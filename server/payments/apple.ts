@@ -42,6 +42,8 @@ export interface AppleTransaction {
   storefront: string | null;
   currency: string | null;
   priceMicros: number | null;
+  /** Units bought in one transaction (StoreKit's purchase quantity; the game asks for 1). */
+  quantity: number;
 }
 
 export interface AppleNotification {
@@ -211,5 +213,6 @@ function toTransaction(t: Record<string, unknown>): AppleTransaction {
     currency: typeof t.currency === 'string' ? t.currency : null,
     // Apple's `price` is in milli-units of the currency.
     priceMicros: Number.isFinite(Number(t.price)) && t.price != null ? Math.round(Number(t.price) * 1000) : null,
+    quantity: Math.max(1, Math.floor(Number(t.quantity) || 1)),
   };
 }

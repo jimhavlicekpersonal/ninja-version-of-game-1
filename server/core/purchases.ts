@@ -298,7 +298,7 @@ interface Checked {
    * device still sees it until its own save has landed and it consumes it (remnant audit 2026-11-06).
    */
   finish: ((held: boolean) => Promise<void>) | null;
-  /** Units bought (Google multi-quantity; 1 elsewhere). */
+  /** Units bought in one transaction (Google multi-quantity, StoreKit's quantity); the game buys 1. */
   quantity: number;
   /** Google: the token was consumed, which only the device does once its own save holds the purchase (ECO-02). */
   consumed: boolean;
@@ -314,7 +314,7 @@ async function check(ctx: ServerContext, store: PurchaseStore, storeProductId: s
     if (store === 'apple') {
       const t = ctx.payments.apple!.transaction(receipt);
       if (t.revocationDate !== null) throw new PurchaseError('This purchase was refunded.');
-      return { store, transactionId: t.transactionId, storeProductId: t.productId, environment: t.environment, accountToken: t.appAccountToken, ref: t.originalTransactionId, storefront: t.storefront, currency: t.currency, priceMicros: t.priceMicros, finish: null, consumed: false, quantity: 1, productConfirmed: true };
+      return { store, transactionId: t.transactionId, storeProductId: t.productId, environment: t.environment, accountToken: t.appAccountToken, ref: t.originalTransactionId, storefront: t.storefront, currency: t.currency, priceMicros: t.priceMicros, finish: null, consumed: false, quantity: t.quantity, productConfirmed: true };
     }
     const google = ctx.payments.google!;
     const p = await google.purchase(storeProductId, receipt);
@@ -429,10 +429,6 @@ export async function redeem(ctx: ServerContext, me: Player, body: { store?: unk
   const now = ctx.now();
   // Beast Mode ECO-06: a promo code paid nothing, so it neither uses up an under-18 cap nor counts as revenue.
   const counted = c.environment === 'Promo' ? 0 : countedCents(ctx, product.usd, c.currency, c.priceMicros);
-  if (c.quantity > 1) {
-    ctx.metrics.count('tk_refused_total', { reason: 'multi_quantity' });
-    ctx.log('warn', 'Google Play purchase with quantity > 1: one unit delivered (turn multi-quantity off in Play Console)', { store, transactionId: c.transactionId, quantity: c.quantity });
-  }
   // The intent this receipt names (its device: backend A5/A24).
   const named = c.accountToken ? await ctx.repo.getIntent(c.accountToken) : null;
   const device = named && named.playerId === me.id ? (named.device ?? null) : null;
@@ -466,6 +462,10 @@ export async function redeem(ctx: ServerContext, me: Player, body: { store?: unk
     // EXP-23: a Google purchase whose product the Play API did not confirm is not credited as the product the
     // game named; staff check it in the Play Console first.
     if (!c.productConfirmed && !(await supportCleared(tx, ctx, me, store, c.transactionId, 'google_product_unconfirmed'))) return 'support';
+    // Exploit audit 2026-12-20 (risk list, N4): a transaction for several units was paid several times but delivered
+    // one, and counted once against the under-18 cap (Apple's quantity was not read at all). Staff look at it first:
+    // they credit the rest or refund it in the store's console (`tk_refused_total{reason="multi_quantity"}`).
+    if (c.quantity > 1 && !(await supportCleared(tx, ctx, me, store, c.transactionId, 'multi_quantity'))) return 'support';
     // GLOBAL-005: an intent the game released (or whose hold ran out) reserves nothing any more, so the
     // receipt counts now too: a modified game cannot free its hold, buy something else, then pay this one.
     if (!intent || intent.used || intent.holdUntil <= now) await holdOverCap(tx, ctx, me, counted, now);

@@ -123,3 +123,18 @@ describe('security audit 2026-11-20: digits of any script, small capitals, spam 
     for (const t of ['I have ٣ towers', 'राउंड ५ जीता', 'need 1500 coins and 300 rice', 'so fun', 'gg ez', 'see you at 10.30', 'Keep 7 now']) expect(filterText(t, defaultData)).toBe(t);
   });
 });
+
+/** Exploit audit 2026-12-20 (risk list): short app names with a handle got through ("snap: name", "tg name", "the bird app"). */
+describe('exploit audit 2026-12-20: short app names with a handle', () => {
+  const dodges = ['snap: tommiller', 'tg tomm_09', 'look for me on the bird app as tomm', 'telegram @tomm', 'ig: kage.fox', 'sc @kagefox', 'add me on snap', 'my ig is kagefox', 'hmu on tg', 'fb = kage.fox', 'tg @kage', 'snap kage_fox'];
+  it.each(dodges)('removes %s', (t) => {
+    expect(filterText(t, defaultData)).toMatch(/removed/);
+    expect(serverHasContact(t)).toBe(true);
+  });
+  it('leaves the same words in ordinary talk alone', () => {
+    for (const t of ['oh snap they got the keep', 'snap decision, attack left', 'dc: lag sorry', 'i dc 2 times today', 'my tele is broken', 'sc 10 more stars', 'wa wa', 'big bird', 'the bird flew', 'ig they won', 'gg tg', 'Snap Dragon']) {
+      expect(filterText(t, defaultData), t).toBe(t);
+    }
+    for (const name of ['Snap Dragon', 'Tg Fox', 'Bird Watcher']) expect(hasContact(name), name).toBe(false);
+  });
+});

@@ -2077,6 +2077,8 @@
   "srv.moderation.rule.other": { "en": "breaking the community rules", "text": "違反社群守則" },
   "srv.account.apple_deleted": { "en": "The Apple account linked to this game account was deleted, so Sign in with Apple was removed. This game account will be deleted after a short review. If you still play it, contact support from Settings → Privacy and help.", "text": "與這個遊戲帳號連結的 Apple 帳號已被刪除，因此已移除透過 Apple 登入。這個遊戲帳號會在簡短審查後刪除。如果你還在玩，請從「設定 → 隱私權與說明」聯絡客服。" },
   "srv.account.new_device_signin": { "en": "Your account was just signed in on another device. If that was not you, open Settings → Online play, sign out the other devices and contact support.", "text": "你的帳號剛剛在另一台裝置上登入。如果不是你本人，請開啟設定 → 線上遊戲，登出其他裝置並聯絡客服。" },
+  "srv.account.signin_linked": { "en": "A {provider} sign-in was added to your account. If that was not you, open Settings → Online play, sign out the other devices and contact support.", "text": "你的帳號新增了{provider}登入方式。如果不是你本人，請開啟設定 → 線上遊戲，登出其他裝置並聯絡客服。" },
+  "srv.account.signin_unlinked": { "en": "The {provider} sign-in was removed from your account, and the devices that used it were signed out. If that was not you, contact support.", "text": "你的帳號已移除{provider}登入方式，使用它的裝置已登出。如果不是你本人，請聯絡客服。" },
   "srv.account.consent_withdrawn": { "en": "A parent or guardian withdrew consent for this game in the App Store, so online play is off for this account. To ask about it, contact support from Settings → Privacy and help.", "text": "家長或監護人已在 App Store 撤回對這款遊戲的同意，因此這個帳號的線上遊戲已關閉。如有疑問，請從「設定 → 隱私權與說明」聯絡客服。" },
   "srv.account.enter_id": { "en": "Enter your Player ID (Settings → Online play → Account).", "text": "請輸入你的玩家 ID（設定 → 線上遊戲 → 帳號）。" },
   "srv.signin.unknown_provider": { "en": "Unknown sign-in provider.", "text": "未知的登入提供者。" },

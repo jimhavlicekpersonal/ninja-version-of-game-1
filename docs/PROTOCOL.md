@@ -511,6 +511,18 @@ Tests: `tests/backend/server/exploits-2026-12-20-pvp.test.ts`. Database: migrati
 - **Village refusals (EXP-13).** A report the attacker's server-held village refuses after the re-simulation (`400 bad_request` `village.says`) counts against the ticket like a refused re-simulation (`MAX_TICKET_FAILURES`; a started raid is then forfeited and further reports answer `410 expired` `pvp.forfeit`).
 - **Deleted defender (EXP-16).** A raid ticket issued for a real player whose account was deleted before the report answers `409 defender_protected` (`pvp.opponent_gone`): practice, no loot, no honor, as for a protected defender.
 
+## Exploit audit 2026-12-20, risks follow-up (2026-12-21; additive: new message codes and one route rate rule, no protocol bump)
+
+Tests: `tests/backend/server/exploits-2026-12-20-risks.test.ts`, and the "Risk" blocks in the pvp, social and purchases files of the same date; `tests/backend/server/links.test.ts`; `tests/gameplay/social/chat-contacts.test.ts`.
+
+- **Shields (R-A).** A raid by an attacker who already raided this defender since the UTC day began gives the defender no new shield (it still pays loot under the pair cap and moves honor and ratings as before).
+- **Alliance War pairing (R-C).** An opponent met in the last three wars (`REMATCH_WEEKS`) is drawn only when no other active Alliance in range is free; before a generated opponent, as before.
+- **Alliance list.** `GET /v1/groves?q=` has the route rule `groveList` (60 a minute per player by default, `RATE_LIMITS` overrides it); above it `429 rate_limited` (`rate.other`). The game's own poll uses 15 a minute.
+- **Sign-in notices.** `POST /v1/links` that adds a sign-in writes an `account` notice `account.signin_linked` `{ provider }`; `DELETE /v1/links/:provider` that removes one writes `account.signin_unlinked` `{ provider }` (`provider` is the service's own name: Apple, Google, Game Center, Play Games). Linking the same sign-in again, or unlinking one that is not there, writes nothing.
+- **Purchases for several units (N4).** A Google or App Store transaction whose `quantity` is above 1 (Apple's is now read from the signed transaction) answers `409 conflict` `purchase.needs_support` and is held for staff (`tk_refused_total{reason="multi_quantity"}`), as an EXP-23 hold. It used to be credited as one unit.
+- **Server randomness.** Friend codes, generated names and match draws come from the system's secure generator (`secureRandom`), not `Math.random`. Codes keep their format.
+- **Chat.** The contact filter also replaces messages with an app's short name and a handle (`snap: name`, `tg name_09`, `add me on snap`, "the bird app"); a short name alone, in ordinary talk, passes.
+
 ## SIM_RULES 11 and the first live content (written 2026-11-25 as rules 10, merged as rules 11 on 2026-12-06, additive, no protocol bump)
 
 - **Battle rules 11.** Rules 10 (wreck chains) is archived in `server/rules/v10` (`npm run rules:snapshot` before the bump; fixture `tests/backend/fixtures/rules/v11.json`). Records carry their rules; replays of other rules show as unavailable. Deploy the server before the game.

@@ -97,6 +97,9 @@ for (const [label, makeRepo] of repoFactories) {
       expect((await ann.links()).providers).toEqual(['apple']);
       expect((await ann.link('apple', cred)).links.map((l) => l.provider)).toEqual(['apple']);
       expect(await ann.link('apple', cred)).toBeTruthy(); // linking again is fine
+      // Exploit audit 2026-12-20 (risk list): the owner's other devices are told about a new sign-in, once.
+      const noticesOf = async (key: string) => (await ann.notices()).notices.filter((n) => n.parts?.some((x) => x.key === `srv.${key}` || x.key === key));
+      expect((await noticesOf('account.signin_linked')).map((n) => [n.kind, n.text])).toEqual([['account', expect.stringMatching(/An? Apple sign-in was added/)]]);
       expect(await err(ben.link('apple', cred))).toMatch(/another player/);
       expect(await err(ann.link('google', { idToken: 'x' }))).toMatch(/not set up/);
       // A new device: same player, its own token; the first device keeps working.
@@ -112,6 +115,9 @@ for (const [label, makeRepo] of repoFactories) {
       expect(await err(new InProcessServerAdapter(w.core).signIn('apple', { idToken: p.token({ sub: 'nobody' }) }))).toMatch(/No player is linked/);
       await ann.unlink('apple');
       expect((await ann.links()).links).toEqual([]);
+      expect((await noticesOf('account.signin_unlinked')).map((n) => n.text)).toEqual([expect.stringMatching(/The Apple sign-in was removed/)]);
+      await ann.unlink('apple'); // nothing left to unlink: no second notice
+      expect(await noticesOf('account.signin_unlinked')).toHaveLength(1);
       // Deleting the account ends every device's access.
       await ann.link('apple', cred);
       await ann.deleteAccount();

@@ -75,6 +75,8 @@ export interface RateLimits {
   complaintWide: RateRule;
   /** Blueprint audit 2026-11-27 (API-10): "wants to be friends" pushes per sender and recipient (cancel and re-send pushes once). */
   friendRequestPush: RateRule;
+  /** Exploit audit 2026-12-20 (risk list): the Alliance list and search (`GET /v1/groves?q=`, a substring scan) per player. */
+  groveList: RateRule;
 }
 
 const MIN = 60_000;
@@ -119,6 +121,8 @@ export const DEFAULT_RATE_LIMITS: RateLimits = {
   complaintWide: { limit: 200, windowMs: HOUR },
   // A request lasts 14 days (FRIEND_REQUEST_DAYS): one push per pair for that long.
   friendRequestPush: { limit: 1, windowMs: 14 * 24 * HOUR },
+  // The Alliance panel polls the list every 4 seconds while the player has none (15 a minute); searches fit beside it.
+  groveList: { limit: 60, windowMs: MIN },
 };
 
 /**
