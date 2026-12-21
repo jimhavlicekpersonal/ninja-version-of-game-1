@@ -19,7 +19,8 @@ import { fail, detailError, utcDate, appeal } from './errors';
  */
 export const MIN_PROTOCOL = 7;
 
-export const FEATURES = ['pvp', 'leaderboard', 'groves', 'grove-chat', 'donations', 'grove-raid'];
+// `alliance-remove`: exploit audit 2026-12-20 (EXP-05), the leader's POST /v1/grove/members/:id/remove.
+export const FEATURES = ['pvp', 'leaderboard', 'groves', 'grove-chat', 'donations', 'grove-raid', 'alliance-remove'];
 
 export function hello(ctx: ServerContext): HelloResponse {
   return { name: 'toadstool-kingdoms', protocol: PROTOCOL_VERSION, minProtocol: MIN_PROTOCOL, serverTime: ctx.now(), ...(ctx.policy.productsOff.length ? { pausedProducts: [...ctx.policy.productsOff] } : {}), features: [...FEATURES, 'warriors-50', 'defense-counters', 'server-seed', 'account-deletion', 'reports', 'blocks', 'server-economy', 'village-import', 'links', 'power-ranking', 'rules-versions', 'friends', 'unique-names', 'platform-friends', 'duels', 'gangs', 'gang-wars', 'age-bands', 'deletion-codes', 'notices', 'sessions', 'attack-commit', 'seed-at-start', 'stats', 'rules-acceptance', 'tempering', 'stakes', 'signin-nonce', 'session-control', 'complaints', 'referrals', 'shared-replays', 'event-schedule', 'chest-entropy', 'gzip-requests', ...complianceFeatures(ctx), ...(ctx.balance ? ['balance-bundles'] : []), ...purchaseFeatures(ctx), ...(ctx.push.enabled ? ['push', ...(ctx.push.platforms ?? []).map((x) => `push-${x}`)] : [])].filter((f) => !ctx.policy.featuresOff.includes(f)), supportedRules: ctx.rules.supportedRules(), dataVersion: ctx.rules.live.dataVersion, ...(ctx.rules.minClientBuild ? { minClientBuild: ctx.rules.minClientBuild } : {}), ...(ctx.eventSchedule ? { events: ctx.eventSchedule } : {}), ...(ctx.policy.significantUpdateBuild ? { significantUpdateBuild: ctx.policy.significantUpdateBuild } : {}) };

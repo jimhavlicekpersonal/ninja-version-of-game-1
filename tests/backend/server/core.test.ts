@@ -383,6 +383,9 @@ for (const [label, makeRepo] of repoFactories) {
 
         expect(await code(ann.claimRaid(week))).toBe('raid_not_ended');
         w.setTime(w.raidEnd(week) + 1);
+        // Exploit audit 2026-12-20 EXP-08: the chest waits for the report window (10 minutes) and a minute's margin.
+        expect(await code(ann.claimRaid(week))).toBe('raid_not_ended');
+        w.setTime(w.raidEnd(week) + 11 * 60_000 + 1);
         const done = await ann.raid();
         // Equal stars are decided by destruction (audit F34), so 0 stars with some destruction still wins.
         expect(done.result).toMatchObject({ ours: best, theirs: 0, outcome: best > 0 || Math.max(...destruction) > 0 ? 'win' : 'draw' });
@@ -424,7 +427,7 @@ for (const [label, makeRepo] of repoFactories) {
         const v = await eve.raid();
         expect(v).toMatchObject({ eligible: false, attacksLeft: 0 });
         expect(await code(eve.raidTicket(0))).toBe('no_attacks_left');
-        w.setTime(w.raidEnd(week) + 1);
+        w.setTime(w.raidEnd(week) + 11 * 60_000 + 1); // EXP-08: past the report window
         expect((await eve.raid()).chests).toEqual([]);
         expect(await code(eve.claimRaid(week))).toBe('not_found');
         // Ann did not attack either (E14): no chest for her.

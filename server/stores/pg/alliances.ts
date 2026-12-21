@@ -12,7 +12,7 @@ export class PgAlliances extends PgBase {
   }
 
   async createGrove(g: Grove): Promise<void> {
-    await this.db.query('insert into groves (id, name, color, created_at) values ($1,$2,$3,$4)', [g.id, g.name, g.color, g.createdAt]);
+    await this.db.query('insert into groves (id, name, color, created_at, name_key) values ($1,$2,$3,$4,$5)', [g.id, g.name, g.color, g.createdAt, g.nameKey ?? null]);
   }
 
   async getGrove(id: string): Promise<Grove | null> {
@@ -69,6 +69,25 @@ export class PgAlliances extends PgBase {
     if (!sets.length) return;
     vals.push(groveId, playerId);
     await this.db.query(`update grove_members set ${sets.join(', ')} where grove_id = $${vals.length - 1} and player_id = $${vals.length}`, vals);
+  }
+
+  async groveNameTaken(nameKey: string, name: string): Promise<boolean> {
+    // Migration 0053: keyed rows by groves_name_key_idx, older keyless rows by groves_legacy_name_idx.
+    const r = await this.rows(
+      `select 1 from groves g where (g.name_key = $1 or (g.name_key is null and lower(g.name) = lower($2)))
+         and exists (select 1 from grove_members m where m.grove_id = g.id) limit 1`,
+      [nameKey, name],
+    );
+    return r.length > 0;
+  }
+
+  async banFromGrove(groveId: string, playerId: string, until: number): Promise<void> {
+    await this.db.query('insert into grove_bans (grove_id, player_id, until) values ($1,$2,$3) on conflict (grove_id, player_id) do update set until = excluded.until', [groveId, playerId, until]);
+  }
+
+  async groveBanUntil(groveId: string, playerId: string): Promise<number> {
+    const r = await this.rows('select until from grove_bans where grove_id = $1 and player_id = $2', [groveId, playerId]);
+    return r[0] ? num(r[0].until) : 0;
   }
 
   async addChat(row: Omit<ChatRow, 'seq'>): Promise<ChatRow> {

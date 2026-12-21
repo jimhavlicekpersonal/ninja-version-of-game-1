@@ -17,7 +17,7 @@ import type { BaseLayout } from '../../src/gameplay/sim/battle/types';
 import type { DuelChallenge, DuelTally, Player, Ticket } from '../repo';
 import type { ClientInfo } from '../rules/registry';
 import { HOUR, type ServerContext } from './context';
-import { battleSeed, burnAfterFailures, capBaseLoot, checkArmy, engineForClient, engineForTicket, normalizeBase, requireArmyOnServer, resimulate, takeTicket, TICKET_TTL_MS, type BattleReport } from './pvp';
+import { battleSeed, burnAfterFailures, capBaseLoot, checkArmy, engineForClient, engineForPlayer, engineForTicket, normalizeBase, requireArmyOnServer, resimulate, takeTicket, TICKET_TTL_MS, type BattleReport } from './pvp';
 import { fail, detailError, requireFeature } from './errors';
 import { requireHeldVillage } from './village';
 
@@ -89,7 +89,7 @@ function challengeView(ctx: ServerContext, me: Player, c: DuelChallenge, names: 
 export async function duelTicket(ctx: ServerContext, me: Player, req: Partial<DuelTicketRequest> | undefined, client?: ClientInfo): Promise<DuelTicketResponse> {
   requireFeature(ctx, 'duels'); // Beast Mode OPS-09
   await requireHeldVillage(ctx, me.id); // Beast Mode SEC-01
-  const engine = engineForClient(ctx, client);
+  const engine = await engineForPlayer(ctx, me, client); // EXP-03: never older rules than this account already used
   const friend = await requireFriend(ctx, me, req?.friendId);
   let challengeId: string | undefined;
   if (req?.challengeId) {

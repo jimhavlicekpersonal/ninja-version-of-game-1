@@ -55,6 +55,12 @@ export const ClientHeaders = {
   idempotencyKey: 'idempotency-key',
 } as const;
 
+/**
+ * Exploit audit 2026-12-20 (EXP-05): a member the Alliance's leader removed may not join that Alliance again for
+ * this many days (any other Alliance at once). Shared so the game's confirm step names the same wait.
+ */
+export const ALLIANCE_REMOVE_BAN_DAYS = 7;
+
 export type ErrorCode =
   | 'unauthorized'
   | 'bad_request'
@@ -136,6 +142,8 @@ export const Routes = {
   powerLeaderboard: '/v1/leaderboard/power',
   groves: '/v1/groves',
   groveJoin: (id: string) => `/v1/groves/${encodeURIComponent(id)}/join`,
+  /** Exploit audit 2026-12-20 (EXP-05): the leader removes a member (POST, no body; `ALLIANCE_REMOVE_BAN_DAYS`). */
+  groveRemoveMember: (id: string) => `/v1/grove/members/${encodeURIComponent(id)}/remove`,
   grove: '/v1/grove',
   groveLeave: '/v1/grove/leave',
   groveChat: '/v1/grove/chat',

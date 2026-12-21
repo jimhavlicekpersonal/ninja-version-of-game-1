@@ -367,6 +367,9 @@
   "srv.gang.join_cooldown": {
     "date": "utc"
   },
+  "srv.alliance.removed_wait": {
+    "date": "utc"
+  },
   "srv.auth.banned": {
     "until": "utc"
   },

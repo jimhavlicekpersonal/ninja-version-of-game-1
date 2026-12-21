@@ -31,7 +31,7 @@ import { troopLevelCapAt } from '../../src/gameplay/sim/research';
 import { capacity } from '../../src/gameplay/sim/resources';
 import { deserialize, serialize } from '../../src/gameplay/sim/save';
 import { economyHash } from '../../src/gameplay/sim/serverEconomy';
-import { reinforcementHousing } from '../../src/gameplay/sim/social/grove';
+import { reinforcementCapacity, reinforcementHousing } from '../../src/gameplay/sim/social/grove';
 import type { Cost, GameData, PurchaseRecord, VillageState } from '../../src/gameplay/sim/types';
 import { bindPlayer } from '../../src/gameplay/sim/net';
 import { hallLevel, limitFor } from '../../src/gameplay/sim/village';
@@ -289,16 +289,20 @@ export function importProblem(s: VillageState, now: number, data: GameData): str
   let housing = 0;
   const queued = s.training.map((t) => t.troop);
   for (const [t, n] of [...Object.entries(s.army), ...queued.map((q) => [q, 1] as [string, number])]) {
-    const def = data.troops[t];
+    // EXP-19 class: an own key only ("constructor" is not a warrior).
+    const def = Object.hasOwn(data.troops, t) ? data.troops[t] : undefined;
     if (!def || !(n >= 0)) return 'Unknown warriors.';
     if (n > 0 && troopEarliestKeep(t, data) > keep) return `Warriors this Keep cannot train (${def.name}).`;
     housing += def.housing * n;
   }
   // Ready warriors and the queue together fit the camps plus one more army (the next-army queue).
   if (housing > 2 * maxHousingAtHall(keep, data)) return 'A bigger army than this Keep can house.';
-  if (reinforcementHousing(s, data) > maxReinforcementAt(keep, data)) return 'More donated warriors than this Keep’s Lodge holds.';
+  // Exploit audit 2026-12-20 (EXP-18 / SOC-7): donated warriors fit the Lodge this file has (none without a Lodge),
+  // not only the largest Lodge of its Keep.
+  const lodgeHousing = reinforcementHousing(s, data);
+  if (lodgeHousing > maxReinforcementAt(keep, data) || lodgeHousing > reinforcementCapacity(s, data)) return 'More donated warriors than this Keep’s Lodge holds.';
   for (const [t, lvl] of Object.entries(s.research.levels)) {
-    if (!data.troops[t] || lvl > Math.min(troopLevelCapAt(keep, data, t), data.troops[t].levels.length)) return 'Research beyond what this Keep allows.';
+    if (!Object.hasOwn(data.troops, t) || lvl > Math.min(troopLevelCapAt(keep, data, t), data.troops[t].levels.length)) return 'Research beyond what this Keep allows.';
   }
   // Research in progress leads to a level too (six timers to level 20 passed at Keep 1: R3-06).
   const lanes = data.hall.levels[keep - 1]?.researchLanes ?? 1;

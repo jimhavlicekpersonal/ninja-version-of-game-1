@@ -279,7 +279,10 @@ async function main(): Promise<void> {
     console.log(`Event schedule ${s.id}: ${s.entries.length} events every ${s.periodDays} days.`);
   }
   // Battle rules (step 73): today's, plus archived versions still in use by older games.
-  const rules = new RulesRegistry(liveEngine(data), { archived: ARCHIVED_ENGINES.map((e) => e()), retired: parseRetired(process.env.RETIRED_RULES), minClientBuild: process.env.MIN_CLIENT_BUILD });
+  // Exploit audit 2026-12-20 EXP-03: production offers an archived engine for new battles only when RELEASED_RULES lists
+  // it (a released store build still plays it); the others only check tickets already issued and replays.
+  const released = config.deploy === 'production' || process.env.RELEASED_RULES !== undefined ? parseRetired(process.env.RELEASED_RULES) : undefined;
+  const rules = new RulesRegistry(liveEngine(data), { archived: ARCHIVED_ENGINES.map((e) => e()), retired: parseRetired(process.env.RETIRED_RULES), minClientBuild: process.env.MIN_CLIENT_BUILD, ...(released ? { released } : {}) });
   // Re-simulation off the main thread (step 57): the same engines in each worker.
   const workers = process.env.RESIM_WORKERS !== undefined ? Math.max(0, Number(process.env.RESIM_WORKERS) || 0) : Math.max(1, availableParallelism() - 1);
   let resim: Resimulator | undefined;

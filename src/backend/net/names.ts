@@ -84,7 +84,9 @@ function lookalike(name: string): string {
  * and a Latin word already covers the languages that share it ("admin" in "Administrateur", "oficial" in "Oficiální").
  */
 export const RESERVED_BY_LANGUAGE: Readonly<Record<string, readonly string[]>> = {
-  en: ['admin', 'kagemura', 'moderator', 'support', 'official', 'staff', 'toadstool'],
+  // Exploit audit 2026-12-20 (EXP-15 / SOC-5): staff-sounding stems ("Moderation Team", "Game Master", "Helpdesk").
+  // Separators are removed before the match, so a stem may span words. New names and renames only.
+  en: ['admin', 'kagemura', 'moderator', 'support', 'official', 'staff', 'toadstool', 'moderat', 'gamemaster', 'develop', 'devteam', 'modteam', 'helpdesk', 'customercare', 'customerservice', 'communitymanag', 'securityteam', 'trustandsafety', 'trustsafety', 'gamepolice', 'banteam', 'teamkage', 'sysmessage', 'sysmsg'],
   es: ['moderador', 'soporte', 'oficial', 'administrador'],
   pt: ['suporte', 'oficial', 'moderador'],
   fr: ['moderateur', 'officiel', 'assistance'],
@@ -136,7 +138,9 @@ export const RESERVED_BY_LANGUAGE: Readonly<Record<string, readonly string[]>> =
   or: ['ଆଡମିନ', 'ପରିଚାଳକ', 'କାଗେମୁରା'],
 };
 /** Short words blocked only as a whole word of the name ("Mod Bob", not "Modest"). */
-const RESERVED_WORDS = ['mod', 'gm', 'dev', 'system', 'server', 'ruler'];
+const RESERVED_WORDS = ['mod', 'mods', 'gm', 'gms', 'dev', 'devs', 'system', 'systems', 'sys', 'server', 'ruler', 'staf'];
+/** EXP-15: dots, apostrophes and middle dots a name may carry between letters ("S.t.a.f.f", "G.M", "Mod.Team"). */
+const NAME_DOTS = /[.'\u2019\u02BC\u00B7\u2027\u30FB]/g;
 
 /**
  * The folded lists, made on first use: only the server checks reserved names, and a list built when the module loads
@@ -154,11 +158,14 @@ function reservedLists(): { anywhere: string[]; words: Set<string> } {
 /** Is the name (or a digit look-alike of it) reserved? */
 export function isReservedName(name: string): boolean {
   const { anywhere, words } = reservedLists();
-  const whole = lookalike(name);
+  // EXP-15: dots and apostrophes are folded away for the anywhere match and split words for the word match (the
+  // name skeleton, `lookalike`, is unchanged so stored skeletons stay valid).
+  const whole = lookalike(name.replace(NAME_DOTS, ''));
   if (anywhere.some((w) => whole.includes(w))) return true;
-  return tidyName(name)
-    .split(/[ _-]+/)
-    .some((part) => words.has(lookalike(part)));
+  const parts = tidyName(name).split(/[ _-]+/);
+  const dotted = tidyName(name).replace(NAME_DOTS, ' ').split(/[ _-]+/);
+  // "G.M" is the word "gm" once its dots go; "Mod.Team" holds the word "mod".
+  return [...parts, ...dotted, ...parts.map((p) => p.replace(NAME_DOTS, ''))].some((part) => part && words.has(lookalike(part)));
 }
 
 /** Who may find a player by typing their name. Friend codes always work. */

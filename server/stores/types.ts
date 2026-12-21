@@ -73,11 +73,16 @@ export interface Player {
   lateReportAt?: number;
   /** SEC-04: start of the current online session (requests no more than ONLINE_GAP_MS apart; migration 0043). */
   onlineSince?: number;
+  /**
+   * Exploit audit 2026-12-20 EXP-03 (migration 0052): the newest battle rules (SIM_RULES) this account has been
+   * issued a ticket under; a game asking for older rules is told to update (426). 0 or absent: none yet.
+   */
+  maxRules?: number;
   /** Runtime only, never stored: the token hash this request came with (set by `authenticate`). */
   session?: string;
 }
 
-export type PlayerPatch = Partial<Pick<Player, 'name' | 'trophies' | 'hallLevel' | 'shieldUntil' | 'base' | 'groveId' | 'updatedAt' | 'lastSeenAt' | 'mutedUntil' | 'muteReason' | 'ratings' | 'honorLoss' | 'honorGain' | 'moveRefused' | 'bannedUntil' | 'banReason' | 'nameKey' | 'previousName' | 'nameChangedAt' | 'freeRenames' | 'findable' | 'showOnline' | 'friendCode' | 'staff' | 'duelBase' | 'squadLeftAt' | 'groveLeftAt' | 'rulesVersion' | 'rulesAcceptedAt' | 'lateReports' | 'lateReportAt' | 'onlineSince'>>;
+export type PlayerPatch = Partial<Pick<Player, 'name' | 'trophies' | 'hallLevel' | 'shieldUntil' | 'base' | 'groveId' | 'updatedAt' | 'lastSeenAt' | 'mutedUntil' | 'muteReason' | 'ratings' | 'honorLoss' | 'honorGain' | 'moveRefused' | 'bannedUntil' | 'banReason' | 'nameKey' | 'previousName' | 'nameChangedAt' | 'freeRenames' | 'findable' | 'showOnline' | 'friendCode' | 'staff' | 'duelBase' | 'squadLeftAt' | 'groveLeftAt' | 'rulesVersion' | 'rulesAcceptedAt' | 'lateReports' | 'lateReportAt' | 'onlineSince' | 'maxRules'>>;
 
 /** Two players asked to change to the same name at once: the second one gets this (the store's unique key said no). */
 export class NameTakenError extends Error {
@@ -284,6 +289,16 @@ export interface Ticket {
   stake?: number;
   /** Reports refused after a re-simulation; the ticket is burned after MAX_TICKET_FAILURES. */
   failures?: number;
+  /**
+   * Exploit audit 2026-12-20 EXP-06 (migration 0052): a server-held attacker's warriors (own and Lodge) when the raid
+   * started; a forfeit spends them, as a reported lost raid would have.
+   */
+  startArmy?: Record<string, number>;
+  /**
+   * Exploit audit 2026-12-20 EXP-16 (migration 0052): `player` when the ticket was issued for a real player's base.
+   * A ticket whose player was deleted since (its `defenderId` cleared) settles as practice, never as a generated base.
+   */
+  versus?: 'player';
 }
 
 export interface AttackRecord {
@@ -326,6 +341,8 @@ export interface Grove {
   name: string;
   color: string;
   createdAt: number;
+  /** Exploit audit 2026-12-20 (EXP-20): the name skeleton; absent for Alliances named before migration 0053. */
+  nameKey?: string;
 }
 
 export interface GroveSummaryRow extends Grove {

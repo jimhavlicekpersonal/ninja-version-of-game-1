@@ -70,6 +70,12 @@ export interface GooglePurchase {
   acknowledged: boolean;
   /** Billing country (ISO 3166-1 alpha-2) when Google sends it. */
   regionCode: string | null;
+  /**
+   * Exploit audit 2026-12-20 (EXP-23): Google itself named `productId` for this token (the products.get answer, or
+   * the token-only productsv2 lookup when that answer names none). False: the product is only the game's word, so
+   * the server holds the purchase for support instead of crediting it.
+   */
+  productConfirmed: boolean;
 }
 
 export interface VoidedPurchase {
@@ -133,6 +139,10 @@ export class GoogleVerifier {
     if (p.purchaseState !== undefined && p.purchaseState !== null && Number(p.purchaseState) !== 0) throw new PurchaseError('This purchase is not complete.');
     const test = Number(p.purchaseType) === 0;
     if (test && !this.o.allowTest) throw new PurchaseError('Test purchases are not accepted here.');
+    // Exploit audit 2026-12-20 (EXP-23): the field above "may not be present" (Google's reference). Then the
+    // token-only lookup says which product the token bought; another product is refused, no answer leaves it
+    // unconfirmed (the server holds it for support rather than credit the product the game named).
+    const productConfirmed = typeof p.productId === 'string' && p.productId ? true : await this.confirmProduct(productId, token);
     return {
       transactionId: typeof p.orderId === 'string' && p.orderId ? p.orderId : tokenId(token),
       purchaseToken: token,
@@ -144,7 +154,26 @@ export class GoogleVerifier {
       consumed: Number(p.consumptionState ?? 0) === 1,
       acknowledged: Number(p.acknowledgementState ?? 0) === 1,
       regionCode: typeof p.regionCode === 'string' ? p.regionCode : null,
+      productConfirmed,
     };
+  }
+
+  /**
+   * EXP-23: `purchases.productsv2.getproductpurchasev2` (GET .../purchases/productsv2/tokens/{token}) takes only the
+   * token and lists the purchase's line items (`productLineItem[].productId`). True when one is `productId`; throws
+   * when the items name only other products; false when Google refused the lookup or named none. A Google outage
+   * (5xx, 429, no answer) throws like the first lookup's, so the game retries instead of the purchase going to
+   * support. Written from Google's reference; never called against the real Play API here.
+   */
+  private async confirmProduct(productId: string, token: string): Promise<boolean> {
+    const r = await this.call(`${API}/${encodeURIComponent(this.o.packageName)}/purchases/productsv2/tokens/${encodeURIComponent(token)}`);
+    if (r.status >= 500 || r.status === 429) throw new Error(`Google Play did not answer (${r.status}).`);
+    if (!r.ok) return false;
+    const items = r.body.productLineItem ?? r.body.productLineItems;
+    const ids = (Array.isArray(items) ? items : []).map((i) => (i as { productId?: unknown } | null)?.productId).filter((x): x is string => typeof x === 'string' && x.length > 0);
+    if (ids.includes(productId)) return true;
+    if (ids.length) throw new PurchaseError('This purchase is for another product.');
+    return false;
   }
 
   /**

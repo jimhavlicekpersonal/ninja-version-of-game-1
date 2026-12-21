@@ -116,9 +116,9 @@ async function devicesOf(ctx: ServerContext, me: Player, asking: string | null, 
  * device (by its purchase intent, or the device ids of a server-held village) counts too, so a new account
  * on the same phone does not start the count again.
  */
-async function recentRefunds(ctx: ServerContext, me: Player, devices: string[]): Promise<number> {
+async function recentRefunds(ctx: ServerContext, me: Player, devices: string[], repo: Repo = ctx.repo): Promise<number> {
   const since = ctx.now() - REFUND_WINDOW_MS;
-  return (await ctx.repo.linkedPurchases(me.id, devices, since - REFUND_WINDOW_MS)).filter((p) => p.status === 'refunded' && (p.refundedAt ?? p.at) >= since).length;
+  return (await repo.linkedPurchases(me.id, devices, since - REFUND_WINDOW_MS)).filter((p) => p.status === 'refunded' && (p.refundedAt ?? p.at) >= since).length;
 }
 
 /**
@@ -133,12 +133,28 @@ export function countedCents(ctx: ServerContext, catalogUsd: number, currency: s
 }
 
 /** Beast Mode ECO-02: a purchase the server cannot safely deliver again goes to staff (an import hold), once. */
-async function needsSupport(tx: Repo, ctx: ServerContext, me: Player, store: PurchaseStore, transactionId: string): Promise<void> {
+async function needsSupport(tx: Repo, ctx: ServerContext, me: Player, store: PurchaseStore, transactionId: string, reason = 'replay_needs_support'): Promise<void> {
   const id = `${store}:${transactionId}`;
-  ctx.metrics.count('tk_refused_total', { reason: 'replay_needs_support' });
+  ctx.metrics.count('tk_refused_total', { reason });
   if ((await tx.importHoldsOf(me.id)).some((h) => h.status === 'held' && h.purchases.includes(id))) return;
   await tx.addImportHold({ id: ctx.uuid(), playerId: me.id, at: ctx.now(), jade: 0, premium: false, purchases: [id], status: 'held' });
-  ctx.log('warn', 'purchase replay held for support', { player: me.id, store, transactionId });
+  ctx.log('warn', 'purchase held for support', { player: me.id, store, transactionId, reason });
+}
+
+/**
+ * Exploit audit 2026-12-20 (EXP-21, EXP-23): a new receipt the server will not credit on its own (purchases paused
+ * after refunds, a Google product it could not confirm). Staff look at it first: true once staff released the hold
+ * that names it (`releaseImportHold` after a support check), so the next redeem of the same receipt credits it;
+ * otherwise the hold is written (once) and false is returned. The store transaction stays unfinished either way
+ * until it is credited, so nothing paid is lost: the game offers it again at every start, Google Play refunds a
+ * purchase never acknowledged within 3 days, and support can refund an App Store one.
+ */
+async function supportCleared(tx: Repo, ctx: ServerContext, me: Player, store: PurchaseStore, transactionId: string, reason: string): Promise<boolean> {
+  const id = `${store}:${transactionId}`;
+  const holds = (await tx.importHoldsOf(me.id)).filter((h) => h.purchases.includes(id));
+  if (holds.some((h) => h.status === 'resolved') && !holds.some((h) => h.status === 'held')) return true;
+  await needsSupport(tx, ctx, me, store, transactionId, reason);
+  return false;
 }
 
 /**
@@ -286,6 +302,11 @@ interface Checked {
   quantity: number;
   /** Google: the token was consumed, which only the device does once its own save holds the purchase (ECO-02). */
   consumed: boolean;
+  /**
+   * Exploit audit 2026-12-20 (EXP-23): the store itself named this product (Apple: the signed transaction; Google:
+   * the purchase's own `productId`, or the token-only productsv2 lookup). False: only the game's word.
+   */
+  productConfirmed: boolean;
 }
 
 async function check(ctx: ServerContext, store: PurchaseStore, storeProductId: string, receipt: unknown): Promise<Checked> {
@@ -293,7 +314,7 @@ async function check(ctx: ServerContext, store: PurchaseStore, storeProductId: s
     if (store === 'apple') {
       const t = ctx.payments.apple!.transaction(receipt);
       if (t.revocationDate !== null) throw new PurchaseError('This purchase was refunded.');
-      return { store, transactionId: t.transactionId, storeProductId: t.productId, environment: t.environment, accountToken: t.appAccountToken, ref: t.originalTransactionId, storefront: t.storefront, currency: t.currency, priceMicros: t.priceMicros, finish: null, consumed: false, quantity: 1 };
+      return { store, transactionId: t.transactionId, storeProductId: t.productId, environment: t.environment, accountToken: t.appAccountToken, ref: t.originalTransactionId, storefront: t.storefront, currency: t.currency, priceMicros: t.priceMicros, finish: null, consumed: false, quantity: 1, productConfirmed: true };
     }
     const google = ctx.payments.google!;
     const p = await google.purchase(storeProductId, receipt);
@@ -309,6 +330,7 @@ async function check(ctx: ServerContext, store: PurchaseStore, storeProductId: s
       priceMicros: null,
       consumed: Boolean(p.consumed),
       quantity: p.quantity,
+      productConfirmed: p.productConfirmed,
       finish: p.consumed ? null : (held) => (held ? google.consume(p.productId, p.purchaseToken) : p.acknowledged ? Promise.resolve() : google.acknowledge(p.productId, p.purchaseToken)),
     };
   } catch (e) {
@@ -333,9 +355,15 @@ async function finish(ctx: ServerContext, c: Checked, held: boolean): Promise<vo
  * transaction is left unfinished: the game offers it again at every start (delivered once a new month
  * leaves room), Google Play refunds a purchase that is never acknowledged within 3 days, and an App
  * Store purchase can be refunded by Apple. Call inside the redeem transaction, after `lockPurchases`.
+ *
+ * Exploit audit 2026-12-20 (EXP-22): an account that never stated an age (no intent could be opened for it:
+ * `purchase.age_first`) gets the under-18 cap too, as age bands only get stricter. Only an account known to be
+ * adult skips it. Chosen over holding every such receipt until an age is stated: the redeem request carries no
+ * age, so a purchase that starts outside the game (a promoted purchase, an offer code) would wait with no way for
+ * the game to free it, while the cap credits it at once whenever it fits.
  */
 async function holdOverCap(tx: Repo, ctx: ServerContext, me: Player, counted: number, now: number): Promise<void> {
-  if (!(await ageGroupFor(tx, ctx, me.id, undefined))) return;
+  if ((await ageGroupFor(tx, ctx, me.id, undefined)) === false) return;
   const cap = cents(ctx.data.store.minorMonthlyCapUsd);
   if ((await tx.spentCents(me.id, monthStart(now), now)) + counted <= cap) return;
   ctx.metrics.count('tk_refused_total', { reason: 'minor_cap_at_redeem' });
@@ -408,7 +436,7 @@ export async function redeem(ctx: ServerContext, me: Player, body: { store?: unk
   // The intent this receipt names (its device: backend A5/A24).
   const named = c.accountToken ? await ctx.repo.getIntent(c.accountToken) : null;
   const device = named && named.playerId === me.id ? (named.device ?? null) : null;
-  const result = await ctx.repo.transaction(async (tx) => {
+  const result = await ctx.repo.transaction(async (tx): Promise<RedeemResponse | 'support'> => {
     // Ledger audit A4: the under-18 cap is checked here too, not only at the intent. A receipt with no
     // intent of this player still open (no token: a modified game, a purchase started from the store page;
     // a token already used by an earlier purchase; a pruned one) reserved nothing, so it counts now.
@@ -431,6 +459,13 @@ export async function redeem(ctx: ServerContext, me: Player, body: { store?: unk
     }
     const intent = c.accountToken ? await tx.getIntent(c.accountToken) : null;
     if (intent && intent.playerId !== me.id) throw fail(409, 'conflict', 'purchase.other_player');
+    // Exploit audit 2026-12-20 (EXP-21): the pause after several refunds holds here too, not only at the intent: a
+    // receipt with no intent (a modified game, a purchase started from the store page) was credited while paused.
+    // Never refused outright (it was paid): held for support, read under the same lock as the intent's check.
+    if ((await recentRefunds(ctx, me, await devicesOf(ctx, me, device, tx), tx)) >= REFUNDS_BEFORE_PAUSE && !(await supportCleared(tx, ctx, me, store, c.transactionId, 'refund_pause_at_redeem'))) return 'support';
+    // EXP-23: a Google purchase whose product the Play API did not confirm is not credited as the product the
+    // game named; staff check it in the Play Console first.
+    if (!c.productConfirmed && !(await supportCleared(tx, ctx, me, store, c.transactionId, 'google_product_unconfirmed'))) return 'support';
     // GLOBAL-005: an intent the game released (or whose hold ran out) reserves nothing any more, so the
     // receipt counts now too: a modified game cannot free its hold, buy something else, then pay this one.
     if (!intent || intent.used || intent.holdUntil <= now) await holdOverCap(tx, ctx, me, counted, now);
@@ -486,6 +521,8 @@ export async function redeem(ctx: ServerContext, me: Player, body: { store?: unk
     if (intent && !intent.used) await tx.useIntent(intent.id);
     return answer(row, false);
   });
+  // The hold is written (the transaction returned); the store transaction stays unfinished.
+  if (result === 'support') throw fail(409, 'conflict', 'purchase.needs_support');
   if (!result.already) ctx.metrics.count('tk_purchases_total', { store, environment: c.environment });
   await finish(ctx, c, result.heldOnServer);
   return result;
@@ -535,13 +572,29 @@ export async function reinstate(ctx: ServerContext, store: PurchaseStore, transa
     if (!player) return true;
     const reason = `refund-reversed:${store}`;
     const id = villageId(store, transactionId);
-    const r = await applyServerResult(tx, ctx, player, [{ cmd: { type: 'reinstatePurchase', transactionId: id }, reason }], id);
-    if (r && !r.ok) {
-      // The village never had this purchase (delivered before it moved here): give the catalog contents.
+    // The village never had this purchase (delivered before it moved here), or its record is only the moved file's
+    // word: give the catalog contents of the product this server credited (the server row), never the record's.
+    const catalog = async () => {
       const grants = productInfo(ctx.data, row.productId)?.grants ?? {};
       const resources = Object.fromEntries(Object.entries(grants).filter(([, v]) => (v ?? 0) > 0)) as Record<string, number>;
       if (Object.keys(resources).length) await applyServerResult(tx, ctx, player, [{ cmd: { type: 'staffAdjust', resources }, reason }], id);
+    };
+    // Exploit audit 2026-12-20 (EXP-24): a record with the `refund` mark was written by this server's own refund
+    // (`revokePurchase` on the village it holds), so `reinstatePurchase` gives back exactly what that refund took. A
+    // record without one pays its own product's catalog contents there; after a move that product is the file's
+    // word for a purchase this server never credited (`checkProvenance` keeps such a record with the file's
+    // product id), so a $0.99 purchase named as the $99.99 pack in the moved file was paid as that pack. When the
+    // record names another product than the server row, the server row's product is paid instead.
+    const vrow = await tx.getVillage(player.id);
+    const record = vrow ? deserialize(vrow.file, ctx.data).purchases.find((p) => p.id === id) : undefined;
+    if (record && !record.refund && record.productId !== row.productId) {
+      ctx.metrics.count('tk_refused_total', { reason: 'reinstate_record_product_mismatch' });
+      ctx.log('warn', 'reversed refund paid by the server row: the village record names another product', { store, transactionId, record: record.productId, row: row.productId });
+      await catalog();
+      return true;
     }
+    const r = await applyServerResult(tx, ctx, player, [{ cmd: { type: 'reinstatePurchase', transactionId: id }, reason }], id);
+    if (r && !r.ok) await catalog();
     return true;
   });
 }

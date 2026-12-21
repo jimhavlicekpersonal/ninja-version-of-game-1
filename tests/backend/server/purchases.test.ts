@@ -50,10 +50,22 @@ function fakeGoogle() {
   const consumed: string[] = [];
   const acknowledged: string[] = [];
   const voided: Record<string, unknown>[] = [];
+  /** The product each token was first asked about: an honest game asks about what it bought. */
+  const boughtAs = new Map<string, string>();
   const fetch: Fetch = async (url, init) => {
     const ok = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
     if (url.startsWith('https://oauth2.googleapis.com/token')) return ok({ access_token: 'test-access', expires_in: 3600 });
     if (url.includes('/voidedpurchases')) return ok({ voidedPurchases: voided });
+    // Exploit audit 2026-12-20 (EXP-23): products.get answers below name no productId (as Google's reference allows),
+    // so the server asks the token-only productsv2 lookup; these tokens were bought as the product the game asks for.
+    const v2 = /\/purchases\/productsv2\/tokens\/([^:/?]+)$/.exec(url);
+    if (v2) {
+      const token = decodeURIComponent(v2[1]);
+      const product = (tokens.get(token)?.productId as string | undefined) ?? boughtAs.get(token);
+      return product ? ok({ kind: 'androidpublisher#productPurchaseV2', productLineItem: [{ productId: product }] }) : ok({ error: { code: 404 } }, 404);
+    }
+    const asked = /\/products\/([^/]+)\/tokens\/([^:/?]+)$/.exec(url);
+    if (asked && !boughtAs.has(decodeURIComponent(asked[2]))) boughtAs.set(decodeURIComponent(asked[2]), decodeURIComponent(asked[1]));
     const m = /tokens\/([^:/?]+)(:consume|:acknowledge)?$/.exec(url);
     if (m) {
       const t = tokens.get(decodeURIComponent(m[1]));

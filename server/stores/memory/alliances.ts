@@ -56,6 +56,20 @@ export class MemoryAlliances extends MemoryBase {
     const m = this.memberRows.find((r) => r.groveId === groveId && r.playerId === playerId);
     if (m) Object.assign(m, patch);
   }
+  async groveNameTaken(nameKey: string, name: string): Promise<boolean> {
+    const lower = name.toLowerCase();
+    for (const g of this.groves.values()) {
+      if (!(g.nameKey === nameKey || (g.nameKey === undefined && g.name.toLowerCase() === lower))) continue;
+      if (this.memberRows.some((m) => m.groveId === g.id)) return true;
+    }
+    return false;
+  }
+  async banFromGrove(groveId: string, playerId: string, until: number): Promise<void> {
+    this.groveBans.set(`${groveId}\u0000${playerId}`, until);
+  }
+  async groveBanUntil(groveId: string, playerId: string): Promise<number> {
+    return this.groveBans.get(`${groveId}\u0000${playerId}`) ?? 0;
+  }
   async addChat(row: Omit<ChatRow, 'seq'>): Promise<ChatRow> {
     const full = { ...clone(row), seq: ++this.seq };
     this.chatRows.push(full);

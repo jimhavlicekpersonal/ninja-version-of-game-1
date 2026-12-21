@@ -157,6 +157,7 @@ export function createCore(ctx: ServerContext) {
     listGroves: groves.listGroves.bind(null, ctx),
     createGrove: groves.createGrove.bind(null, ctx),
     joinGrove: groves.joinGrove.bind(null, ctx),
+    removeGroveMember: groves.removeMember.bind(null, ctx),
     leaveGrove: groves.leaveGrove.bind(null, ctx),
     myGrove: groves.myGrove.bind(null, ctx),
     chat: groves.chat.bind(null, ctx),

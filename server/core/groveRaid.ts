@@ -10,7 +10,7 @@ import type { RaidAttackResponse, RaidClaimResponse, RaidTicketResponse, RaidVie
 import type { GroveSummaryRow, Player, RaidPairing, RosterEntry } from '../repo';
 import { HOUR, type ServerContext } from './context';
 import { requireGrove } from './groves';
-import { battleSeed, checkArmy, engineForClient, engineForTicket, lockPlayers, resimulate, takeTicket, TICKET_TTL_MS, burnAfterFailures, requireArmyOnServer, type BattleReport } from './pvp';
+import { battleSeed, checkArmy, countVillageRefusal, engineForPlayer, engineForTicket, lockPlayers, resimulate, takeTicket, TICKET_TTL_MS, burnAfterFailures, requireArmyOnServer, villageRefusal, WAR_REPORT_WINDOW_MS, WAR_SETTLE_MARGIN_MS, type BattleReport } from './pvp';
 import type { ClientInfo } from '../rules/registry';
 import { applyServerResult, requireHeldVillage } from './village';
 import { fail } from './errors';
@@ -177,7 +177,7 @@ export async function raid(ctx: ServerContext, me: Player): Promise<RaidView> {
   const ok = eligible(joinedAt, ph.week, ctx);
   const chests: RaidView['chests'] = [];
   for (const w of [ph.week - 1, ph.week]) {
-    if (w < 0 || raidWindow(w, ctx.data).end > t) continue;
+    if (w < 0 || raidSettlesAt(w, ctx) > t) continue;
     const claim = await ctx.repo.getClaim(w, me.id);
     if (claim) chests.push({ week: w, claimed: true });
     // Ledger audit E14: a chest waits only for a member who fought in that war.
@@ -203,6 +203,11 @@ export async function raid(ctx: ServerContext, me: Player): Promise<RaidView> {
   };
 }
 
+/** Exploit audit 2026-12-20 EXP-08: when a week's Alliance War result is final (reports are taken until the end plus the report window). */
+export function raidSettlesAt(week: number, ctx: ServerContext): number {
+  return raidWindow(week, ctx.data).end + WAR_REPORT_WINDOW_MS + WAR_SETTLE_MARGIN_MS;
+}
+
 /** The lock one Alliance's side of one week's war takes (an advisory-lock key, never a player id). */
 function warSideLock(groveId: string, week: number): string {
   return `war-side:${groveId}:${week}`;
@@ -210,7 +215,7 @@ function warSideLock(groveId: string, week: number): string {
 
 export async function raidTicket(ctx: ServerContext, me: Player, target: unknown, client?: ClientInfo): Promise<RaidTicketResponse> {
   await requireHeldVillage(ctx, me.id); // Beast Mode SEC-01
-  const engine = engineForClient(ctx, client);
+  const engine = await engineForPlayer(ctx, me, client);
   const { grove, joinedAt } = await requireGrove(ctx, me);
   const t = ctx.now();
   const ph = raidPhase(t, ctx.data);
@@ -220,7 +225,7 @@ export async function raidTicket(ctx: ServerContext, me: Player, target: unknown
   const idx = Math.floor(Number(target));
   const entry = pairing.roster[idx];
   if (!entry) throw fail(404, 'not_found', 'war.no_base');
-  const expiresAt = Math.min(t + TICKET_TTL_MS, ph.end + 10 * 60_000);
+  const expiresAt = Math.min(t + TICKET_TTL_MS, ph.end + WAR_REPORT_WINDOW_MS);
   const ticket = { id: ctx.uuid(), kind: 'raid' as const, attackerId: me.id, defenderId: entry.playerId, defenderName: entry.name, base: entry.base, defenderTrophies: entry.trophies, createdAt: t, expiresAt, used: false, week: ph.week, groveId: grove.id, target: idx, seed: ctx.newSeed(), rules: ctx.rules.ticketRules(engine, client), dataVersion: engine.dataVersion };
   // Exploit audit 2026-11-20 #11: the count and the new ticket happen under the player's and the side's locks, so
   // parallel requests wait for each other (six at once used to get six tickets where the limit is two).
@@ -265,14 +270,20 @@ export async function raidAttack(ctx: ServerContext, me: Player, sub: BattleRepo
   await ctx.repo.transaction(async (tx) => {
     // Exploit audit 2026-11-20 #11: counted again under the locks, so parallel reports cannot pass the limits together.
     await lockPlayers(tx, [me.id, warSideLock(ticket.groveId!, week)]);
+    // EXP-08: nothing is added once the report window has closed (the result is final from `raidSettlesAt`).
+    if (ctx.now() > raidWindow(week, ctx.data).end + WAR_REPORT_WINDOW_MS) throw fail(410, 'expired', 'pvp.too_late');
     const now = await tx.raidAttacks(week, ticket.groveId!);
     if (now.filter((a) => a.attackerId === me.id).length >= ctx.data.social.groveRaid.attacksPerMember || now.length >= sideAttackCap(pairing, ctx)) throw fail(409, 'no_attacks_left', 'raid.attacks_used');
     if (!(await tx.useTicket(ticket.id, { result }))) throw fail(409, 'conflict', 'battle.already_reported');
     // A village the server keeps spends the warriors who fought (roadmap step 22).
     const spent = await applyServerResult(tx, ctx, me, [{ cmd: { type: 'remoteGroveBattleEnd', target: ticket.target!, record: { at: ctx.now(), opponentName: ticket.defenderName, setup, deployments, endTick: sub.endTick }, known: result }, reason: 'war:troops' }], ticket.id);
-    if (spent && !spent.ok) throw fail(400, 'bad_request', 'village.says', { detail: spent.message });
+    if (spent && !spent.ok) throw villageRefusal(spent.message);
     const counts = warChestAttack(result.used, result.stars, me.hallLevel, ctx.data.social.groveRaid.chestMinDeployShare, ctx.data);
     await tx.addRaidAttack({ id: ctx.uuid(), week, groveId: ticket.groveId!, attackerId: me.id, target: ticket.target!, stars: result.stars, destruction: result.destruction, at: t, counts });
+  }).catch(async (e) => {
+    // EXP-13: a refusal by the village after the re-simulation counts against the ticket too.
+    await countVillageRefusal(ctx, ticket, e);
+    throw e;
   });
   const s = await scores(ctx, pairing, ctx.now());
   return { result, stars: result.stars, ours: s.ours, theirs: s.theirs };
@@ -291,7 +302,9 @@ export async function claimRaid(ctx: ServerContext, me: Player, week: unknown): 
     return { week: w, outcome: existing.outcome, ours: s.ours, theirs: s.theirs, alreadyClaimed: true };
   }
   const { grove, joinedAt } = await requireGrove(ctx, me);
-  if (ctx.now() < end) throw fail(409, 'raid_not_ended', 'raid.not_ended');
+  // EXP-08: the chest waits until no report can change the result any more (reports held past one side's claim used
+  // to flip it, so both Alliances were paid the win chest).
+  if (ctx.now() < raidSettlesAt(w, ctx)) throw fail(409, 'raid_not_ended', 'raid.not_ended');
   if (!eligible(joinedAt, w, ctx)) throw fail(404, 'not_found', 'raid.joined_after');
   const pairing = await ctx.repo.getPairing(w, grove.id);
   if (!pairing) throw fail(404, 'not_found', 'raid.not_paired');

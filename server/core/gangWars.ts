@@ -28,7 +28,7 @@ import type { GangWarAttackResponse, GangWarBaseView, GangWarClaimResponse, Gang
 import type { GangQueueEntry, GangRelay, GangWar, GangWarAttack, GangWarEntry, GangWarSide, Player, Squad, Ticket } from '../repo';
 import type { ClientInfo } from '../rules/registry';
 import { MIN, type ServerContext } from './context';
-import { battleSeed, checkArmy, engineForClient, engineForTicket, lockPlayers, resimulate, takeTicket, TICKET_TTL_MS, burnAfterFailures, requireArmyOnServer, type BattleReport } from './pvp';
+import { battleSeed, checkArmy, countVillageRefusal, engineForPlayer, engineForTicket, lockPlayers, resimulate, takeTicket, TICKET_TTL_MS, burnAfterFailures, requireArmyOnServer, villageRefusal, WAR_REPORT_WINDOW_MS, WAR_SETTLE_MARGIN_MS, type BattleReport } from './pvp';
 import { requireSquad, setRosterLock } from './squads';
 import { applyServerResult, requireHeldVillage } from './village';
 import { fail } from './errors';
@@ -91,9 +91,18 @@ async function totals(ctx: ServerContext, w: GangWar, side: 'a' | 'b', t: number
   return { ours: await bestOn(ctx, w, side, t, attacks), theirs: await bestOn(ctx, w, other(side), t, attacks) };
 }
 
+/**
+ * Exploit audit 2026-12-20 EXP-08: when a war's result is final. Reports are taken until `endsAt` plus the report
+ * window and never after it; the chests, the Gang Ratings and the outcome they read wait until then. The outcome used
+ * to be computed at each claim, so reports held until one side had claimed flipped it: both sides got the win chest.
+ */
+export function warSettlesAt(w: Pick<GangWar, 'endsAt'>): number {
+  return w.endsAt + WAR_REPORT_WINDOW_MS + WAR_SETTLE_MARGIN_MS;
+}
+
 /** Once a war between two real Gangs has ended: move both Gang Ratings (step 66), once. */
 async function rateIfEnded(ctx: ServerContext, w: GangWar): Promise<void> {
-  if (w.rated || ctx.now() < w.endsAt || w.a.bot || w.b.bot || !w.a.squadId || !w.b.squadId) return;
+  if (w.rated || ctx.now() < warSettlesAt(w) || w.a.bot || w.b.bot || !w.a.squadId || !w.b.squadId) return;
   const { ours, theirs } = await totals(ctx, w, 'a', w.endsAt);
   const outcome = gangWarOutcome(sideTotal(ours), sideTotal(theirs));
   const [sa, sb] = await Promise.all([ctx.repo.getSquad(w.a.squadId), ctx.repo.getSquad(w.b.squadId)]);
@@ -289,7 +298,7 @@ export async function refreshBase(ctx: ServerContext, me: Player): Promise<GangW
 /** POST /v1/squad/war/ticket { target, relay } */
 export async function warTicket(ctx: ServerContext, me: Player, req: Partial<GangWarTicketRequest> | undefined, client?: ClientInfo): Promise<GangWarTicketResponse> {
   await requireHeldVillage(ctx, me.id); // Beast Mode SEC-01
-  const engine = engineForClient(ctx, client);
+  const engine = await engineForPlayer(ctx, me, client);
   const { w, side, entry } = await myWar(ctx, me);
   const t = ctx.now();
   if (gangWarPhase(t, w) !== 'battle') throw fail(409, 'raid_not_live', 'war.not_battle_day');
@@ -315,7 +324,7 @@ export async function warTicket(ctx: ServerContext, me: Player, req: Partial<Gan
       const r = await tx.getRelay(w.id, side, target);
       startDamage = r?.damage ?? {};
     }
-    const issued: Ticket = { id: ctx.uuid(), kind: 'war', attackerId: me.id, defenderId: enemy.playerId, defenderName: enemy.name, base: enemy.base, defenderTrophies: 0, createdAt: t, expiresAt: Math.min(t + TICKET_TTL_MS, w.endsAt + 10 * MIN), used: false, seed: ctx.newSeed(), rules, dataVersion: engine.dataVersion, warId: w.id, target, relay, ...(startDamage ? { startDamage } : {}) };
+    const issued: Ticket = { id: ctx.uuid(), kind: 'war', attackerId: me.id, defenderId: enemy.playerId, defenderName: enemy.name, base: enemy.base, defenderTrophies: 0, createdAt: t, expiresAt: Math.min(t + TICKET_TTL_MS, w.endsAt + WAR_REPORT_WINDOW_MS), used: false, seed: ctx.newSeed(), rules, dataVersion: engine.dataVersion, warId: w.id, target, relay, ...(startDamage ? { startDamage } : {}) };
     await tx.createTicket(issued);
     return issued;
   });
@@ -348,6 +357,8 @@ export async function warAttack(ctx: ServerContext, me: Player, sub: BattleRepor
   const target = ticket.target!;
   const response = await ctx.repo.transaction(async (tx) => {
     await lockPlayers(tx, [me.id]);
+    // EXP-08: nothing is added once the report window has closed (the result is final from `warSettlesAt`).
+    if (ctx.now() > w.endsAt + WAR_REPORT_WINDOW_MS) throw fail(410, 'expired', 'pvp.too_late');
     const used = (await tx.warAttacks(w.id)).filter((a) => a.attackerId === me.id).length;
     if (used >= ctx.data.social.gangWar.attacksPerMember) throw fail(409, 'no_attacks_left', 'war.attacks_used');
     const counts = warChestAttack(result.used, result.stars, me.hallLevel, ctx.data.social.gangWar.chestMinDeployShare, ctx.data);
@@ -358,13 +369,17 @@ export async function warAttack(ctx: ServerContext, me: Player, sub: BattleRepor
     }
     // A village the server keeps spends the warriors who fought (as in an Alliance War).
     const spent = await applyServerResult(tx, ctx, me, [{ cmd: { type: 'remoteGroveBattleEnd', target, record: { at: ctx.now(), opponentName: ticket.defenderName, setup, deployments, endTick: sub.endTick }, known: result }, reason: 'gangwar:troops' }], ticket.id);
-    if (spent && !spent.ok) throw fail(400, 'bad_request', 'village.says', { detail: spent.message });
+    if (spent && !spent.ok) throw villageRefusal(spent.message);
     const after = await tx.warAttacks(w.id);
     const ours = sideTotal(await bestOn(ctx, w, side, ctx.now(), after));
     const theirs = sideTotal(await bestOn(ctx, w, other(side), ctx.now(), after));
     const res: GangWarAttackResponse = { result, ours, theirs };
     if (!(await tx.useTicket(ticket.id, res))) throw fail(409, 'conflict', 'battle.already_reported');
     return res;
+  }).catch(async (e) => {
+    // EXP-13: a refusal by the village after the re-simulation counts against the ticket too.
+    await countVillageRefusal(ctx, ticket, e);
+    throw e;
   });
   // Step 68: the next relay striker, and the defenders, hear about it.
   if (ticket.relay) notifyGang(ctx, w[side], 'Your turn in the relay', `${me.name} struck ${ticket.defenderName}: ${result.stars}★ ${Math.round(result.destruction)}%. Finish the base off from where they left it.`, me.id);
@@ -438,7 +453,8 @@ export async function claim(ctx: ServerContext, me: Player, warId: unknown): Pro
   if (!w) throw fail(404, 'not_found', 'war.no_such');
   const side = w.a.roster.some((e) => e.playerId === me.id) ? 'a' : w.b.roster.some((e) => e.playerId === me.id) ? 'b' : null;
   if (!side) throw fail(404, 'not_found', 'war.not_part');
-  if (ctx.now() < w.endsAt) throw fail(409, 'raid_not_ended', 'war.not_ended');
+  // EXP-08: the chest waits until no report can change the result any more.
+  if (ctx.now() < warSettlesAt(w)) throw fail(409, 'raid_not_ended', 'war.not_ended');
   await rateIfEnded(ctx, w);
   // Exploit audit 2026-11-20 #10: the chest is for members who fought (`chestMinAttacks`, as Alliance Wars do);
   // a squad with an alt used to collect a chest a day without attacking.

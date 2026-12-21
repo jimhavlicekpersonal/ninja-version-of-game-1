@@ -30,6 +30,8 @@ export interface GroveMemberRow {
   you: boolean;
   /** The player blocked this member (their messages and requests are hidden). */
   blocked: boolean;
+  /** Exploit audit 2026-12-20 (EXP-05): the player may remove this member (the leader, on a server that offers it). */
+  removable?: boolean;
 }
 
 export interface GroveChatRow {
@@ -115,6 +117,8 @@ export interface GroveSource {
   join(id?: string): Promise<ActionResult>;
   create(name: string): Promise<ActionResult>;
   leave(): Promise<ActionResult>;
+  /** Exploit audit 2026-12-20 (EXP-05): the leader removes a member (online only). */
+  remove(playerId: string): Promise<ActionResult>;
   send(text: string): Promise<ActionResult>;
   ask(): Promise<ActionResult>;
   donate(requestId: string, troop: string): Promise<ActionResult>;
@@ -211,6 +215,9 @@ export class LocalGroveSource implements GroveSource {
   }
   async leave(): Promise<ActionResult> {
     return { ok: false, message: 'Offline Alliances cannot be left.' };
+  }
+  async remove(): Promise<ActionResult> {
+    return { ok: false, message: 'Computer clan members cannot be removed.' };
   }
   async send(text: string): Promise<ActionResult> {
     return this.run({ type: 'chat', text });
@@ -474,7 +481,7 @@ export class RemoteGroveSource implements GroveSource {
       level: groveLevel(s.grove.xp, gd),
       xp: s.grove.xp,
       maxMembers: g?.maxMembers ?? gd.social.membersMax,
-      members: (g?.members ?? []).map((m) => ({ id: m.id, name: m.id === meId ? `${isolateName(m.name)} (you)` : m.name, role: m.role, hall: m.hallLevel, trophies: m.trophies, online: m.id === meId || now - (m.lastSeenAt ?? -Infinity) < ONLINE_WINDOW_MS, you: m.id === meId, blocked: blocked.has(m.id) })),
+      members: (g?.members ?? []).map((m) => ({ id: m.id, name: m.id === meId ? `${isolateName(m.name)} (you)` : m.name, role: m.role, hall: m.hallLevel, trophies: m.trophies, online: m.id === meId || now - (m.lastSeenAt ?? -Infinity) < ONLINE_WINDOW_MS, you: m.id === meId, blocked: blocked.has(m.id), removable: this.canRemove && m.id !== meId && m.role !== 'Leader' && (g?.you.role === 'Leader' || (g?.you.role === 'Elder' && m.role === 'Member')) })),
       // Blocked players and removed messages disappear at once (the server also leaves them out from now on).
       // API-3: the author's own message hidden by moderation stays in their list as a notice (its text is not shown).
       chat: this.chatRows
@@ -487,6 +494,11 @@ export class RemoteGroveSource implements GroveSource {
       moderation: this.moderation,
       blocked: this.blockedList.map((b) => ({ id: b.id, name: b.name })),
     };
+  }
+
+  /** The server lets a leader remove members (exploit audit 2026-12-20, EXP-05). */
+  private get canRemove(): boolean {
+    return Boolean(this.conn.server?.features.includes('alliance-remove'));
   }
 
   /** The server takes reports and blocks (servers from before roadmap step 15 do not). */
@@ -539,8 +551,9 @@ export class RemoteGroveSource implements GroveSource {
     });
   }
 
+  /** An empty name asks the server to pick one (players under 13, exploit audit 2026-12-20 EXP-10). */
   create(name: string): Promise<ActionResult> {
-    if (name.trim().length < 2) return Promise.resolve({ ok: false, message: 'Give your Alliance a name.' });
+    if (name.trim().length < 2 && !(name === '' && this.c.state.profile.ageBand === 'under13')) return Promise.resolve({ ok: false, message: 'Give your Alliance a name.' });
     return this.act(async () => {
       await this.port.createGrove(name);
       await this.conn.sync();
@@ -555,6 +568,10 @@ export class RemoteGroveSource implements GroveSource {
       this.raidView = null;
       await this.conn.sync();
     });
+  }
+
+  remove(playerId: string): Promise<ActionResult> {
+    return this.act(() => this.port.removeGroveMember(playerId));
   }
 
   send(text: string): Promise<ActionResult> {

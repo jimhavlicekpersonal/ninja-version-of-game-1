@@ -20,7 +20,7 @@ import type { ChatResponse, ChatView, DonateRequest, DonateResponse, RequestsRes
 import type { Player, Squad, SquadMember } from '../repo';
 import { requireRules } from './rules';
 import { HOUR, type ServerContext } from './context';
-import { chatIn, donateIn, postChatIn, requestsIn, requestTroopsIn } from './groves';
+import { chatIn, donateIn, generatedGroupName, postChatIn, requestsIn, requestTroopsIn, under13GroupName } from './groves';
 import { isReservedName } from '../../src/backend/net/names';
 import { fail, utcDate, requireFeature } from './errors';
 
@@ -96,7 +96,9 @@ export async function mySquad(ctx: ServerContext, me: Player): Promise<SquadResp
 export async function createSquad(ctx: ServerContext, me: Player, name: unknown): Promise<SquadResponse> {
   requireFeature(ctx, 'gangs'); // Beast Mode OPS-09
   requireRules(ctx, me);
-  const clean = cleanSquadName(name, ctx);
+  // Exploit audit 2026-12-20 (EXP-10 / SOC-4): under 13, no typed Gang name; the game makes one (Gang names need
+  // not be unique).
+  const clean = (await under13GroupName(ctx, me, name)) ? cleanSquadName(await generatedGroupName(ctx, async () => false), ctx) : cleanSquadName(name, ctx);
   if (await ctx.repo.squadOf(me.id)) throw fail(409, 'conflict', 'gang.leave_first');
   const wait = canJoinAt(ctx, me);
   if (wait) throw fail(429, 'cooldown', 'gang.found_cooldown', { date: utcDate(wait, 22) });

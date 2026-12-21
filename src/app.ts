@@ -7,6 +7,7 @@ import { BattleSession } from './gameplay/control/battleSession';
 import type { GameController } from './gameplay/control/controller';
 import type { GroveSource, RaidBattle } from './backend/social/groveSource';
 import type { Connection } from './backend/net/connection';
+import { ServerError } from './backend/net/ports';
 import type { BattleSceneInit } from './presentation/render/BattleScene';
 import { PREP_OWNER, battlePaintJobs, runSliced } from './presentation/render/battlePrepaint';
 import { releaseBuildingTextures } from './presentation/render/assets';
@@ -122,7 +123,21 @@ export class App {
           await conn.sendReportsBeforeMatch();
           await conn.ensureFreshBase();
         }
-        const m = kept ?? (await conn.port.match());
+        let fresh: Awaited<ReturnType<typeof conn.port.match>> | null = null;
+        if (!kept) {
+          try {
+            fresh = await conn.port.match();
+          } catch (e) {
+            // Exploit audit 2026-12-20 EXP-06: the match that forfeits an unreported raid takes the server village's
+            // scout with it (a lost attack), and answers "scout first". This device still holds its scout, so the
+            // Attack it just pressed sends the free first look again and asks once more, instead of a failed match.
+            if (!(e instanceof ServerError && e.parts?.some((p) => p.key === 'pvp.scout_first'))) throw e;
+            c.scout(false);
+            await conn.ensureFreshBase();
+            fresh = await conn.port.match();
+          }
+        }
+        const m = kept ?? fresh;
         if (m) {
           this.onlineMatch = kept ?? { seed: r.seed, battleSeed: typeof m.seed === 'number' ? m.seed >>> 0 : mixSeed(r.seed, 0xba771e), ticket: m.ticket, base: m.base, expiresAt: m.expiresAt, bot: 'opponent' in m ? m.opponent.kind === 'bot' : false };
           this.ticket = this.onlineMatch.ticket;

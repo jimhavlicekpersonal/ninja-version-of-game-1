@@ -105,6 +105,9 @@ for (const [label, makeRepo] of repoFactories) {
       w.advance(data.social.gangWar.battleHours * HOUR);
       expect((await refusal(ann.gangWarTicket({ target: 1 }))).status).toBe(404); // the war is over
       const id = (await ann.gangWar()).recent[0].id;
+      // Exploit audit 2026-12-20 EXP-08: chests wait for the report window (10 minutes) and a minute's margin.
+      expect((await refusal(ann.gangWarClaim(id))).code).toBe('raid_not_ended');
+      w.advance(11 * MIN);
       const c1 = await ann.gangWarClaim(id);
       const c2 = await ann.gangWarClaim(id);
       expect([c1.alreadyClaimed, c2.alreadyClaimed]).toEqual([false, true]);

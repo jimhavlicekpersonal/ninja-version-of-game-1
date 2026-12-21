@@ -56,4 +56,5 @@ describe('SAV-08: shape fingerprints next to the versions', () => {
 // Update these only together with SAVE_VERSION / PROTOCOL_VERSION (or, for an additive protocol change, with a line
 // in docs/PROTOCOL.md saying why no bump is needed).
 const SAVE_SHAPE = '24261ac431099439';
-const PROTOCOL_SURFACE = 'e827e4c20185cca6';
+// 2026-12-21: the Alliance member removal route (exploit audit EXP-05; additive, docs/PROTOCOL.md "Exploit audit 2026-12-20, social lane").
+const PROTOCOL_SURFACE = '8aef239fe5b55270';

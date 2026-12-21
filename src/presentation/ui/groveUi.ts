@@ -10,7 +10,7 @@ import { t as i18nText } from './i18n';
  * The Grove Lodge (donated troops) and raid history are village state.
  */
 import { t } from './i18n';
-import { REPORT_REASONS, type ReportReason } from '../../backend/net/protocol';
+import { ALLIANCE_REMOVE_BAN_DAYS, REPORT_REASONS, type ReportReason } from '../../backend/net/protocol';
 import type { GroveSnapshot, GroveSource, ReportTarget } from '../../backend/social/groveSource';
 import { hasContact, reinforcementCapacity, reinforcementHousing } from '../../gameplay/sim/social/grove';
 import { CONTACT_NAME_REFUSED } from '../../gameplay/sim/social/contactFilter';
@@ -187,6 +187,13 @@ export class GroveUi {
         ),
       );
     }
+    // Exploit audit 2026-12-20 (EXP-10): under 13, no typed Alliance name; the server picks one.
+    if (this.c.state.profile.ageBand === 'under13') {
+      const found = h('button', { class: 'btn sky', type: 'button', disabled: this.busy }, i18nText("ui.found_alliance_78d2ee177b"));
+      found.addEventListener('click', () => void this.run(() => this.src.create(''), redraw, false));
+      body.append(h('h3', {}, i18nText("ui.found_your_own_alliance_06e56fc063")), h('div', { class: 'actions' }, found));
+      return;
+    }
     const name = h('input', { class: 'text', type: 'text', dir: 'auto', spellcheck: 'false', placeholder: i18nText("ui.alliance_name_3c8e74cc80") }) as HTMLInputElement;
     name.addEventListener('keydown', (e) => e.stopPropagation());
     const create = h('button', { class: 'btn sky', type: 'button', disabled: this.busy }, i18nText("ui.found_alliance_78d2ee177b"));
@@ -299,12 +306,18 @@ export class GroveUi {
     snap.members.forEach((r, i) => {
       const more = snap.moderation && !r.you ? h('button', { class: 'chat-more', type: 'button', title: i18nText("ui.report_or_block_82eba729f4"), 'aria-label': i18nText("ui.report_or_block_b1e0527c7b", { arg1: isolateName(r.name) }) }, '⋯') : null;
       more?.addEventListener('click', () => this.moderate({ playerId: r.id, name: r.name }, null, r.blocked, redraw));
+      // Exploit audit 2026-12-20 (EXP-05): the leader removes a member, after a clear confirm.
+      const remove = r.removable ? h('button', { class: 'btn ghost small', type: 'button', disabled: this.busy, 'aria-label': i18nText("ui.remove_3927e8c442", { arg1: isolateName(r.name) }) }, i18nText("ui.remove_c3812fc4ac")) : null;
+      remove?.addEventListener('click', async () => {
+        const ok = await this.d.kit.confirm(i18nText("ui.remove_3927e8c442", { arg1: isolateName(r.name) }), t('alliance.remove.body', { days: ALLIANCE_REMOVE_BAN_DAYS }), i18nText("ui.remove_c3812fc4ac"), true);
+        if (ok) void this.run(() => this.src.remove(r.id), redraw, false);
+      });
       body.append(
         h(
           'div',
           { class: `log-row${r.you ? ' current' : ''}` },
           h('div', {}, h('b', {}, i18nText("ui.message_59480bd082", { arg1: i + 1, arg2: isolateName(r.you ? labelText('You') : r.name) })), h('div', { class: 'muted small' }, i18nText("ui.clan_keep_03dd7825e4", { arg1: snap.kind === 'local' && !r.you ? i18nText("ui.computer_player_f44cdb976a") : '', arg2: labelText(r.role), arg3: r.hall }))),
-          h('div', { class: 'row' }, r.blocked ? h('span', { class: 'chip blocked' }, i18nText("ui.blocked_18f2a0947f")) : null, h('span', { class: `dot ${r.online ? 'on' : ''}` }), h('span', { class: 'chip' }, icon(icons.leaf), String(r.trophies)), more),
+          h('div', { class: 'row' }, r.blocked ? h('span', { class: 'chip blocked' }, i18nText("ui.blocked_18f2a0947f")) : null, h('span', { class: `dot ${r.online ? 'on' : ''}` }), h('span', { class: 'chip' }, icon(icons.leaf), String(r.trophies)), remove, more),
         ),
       );
     });

@@ -1157,6 +1157,14 @@ export class Connection {
     const port = this.port!;
     const g = this.o.game;
     try {
+      // Exploit audit 2026-12-20 (EXP-11): a village carrying the testing sandbox's mark (free test store, time
+      // skips) never goes online, not even hello: before Settings refused a sandbox save code outside the sandbox,
+      // one loaded that way played online as a device-held village. Such a village keeps playing on this device;
+      // online play comes back once the game holds another village (a save code, a backup, a new village).
+      if (g.state.flags?.sandbox) {
+        this.setStatus('offline', 'This village was made in the testing sandbox, so it stays on this device and online play is off for it. Load another save code or start a new village to play online.');
+        return;
+      }
       if (!this.online) {
         if (this.status !== 'connecting') this.setStatus('connecting');
         const sent = Date.now();
@@ -1393,6 +1401,12 @@ export class Connection {
         const c = await port.gangWarClaim(w.id);
         g.dispatch({ type: 'claimGangChest', warId: c.warId, outcome: c.outcome, ...(c.generated ? { generated: true } : {}), ...(typeof c.starShare === 'number' ? { starShare: c.starShare } : {}) });
       } catch (e) {
+        // Exploit audit 2026-12-20 EXP-08: a war settles once its reports can no longer arrive (the end plus 11
+        // minutes); a claim before that is asked again at a later sync, not given up for this session.
+        if (e instanceof ServerError && e.code === 'raid_not_ended') {
+          this.triedGangWars.delete(w.id);
+          continue;
+        }
         if (!(e instanceof ServerError) || e.retryable) {
           this.triedGangWars.delete(w.id);
           throw e;
@@ -1413,6 +1427,10 @@ export class Connection {
         const c = await port.claimRaid(week);
         g.dispatch({ type: 'claimRaidChest', week, outcome: c.outcome, ours: c.ours, theirs: c.theirs, ...(typeof c.starShare === 'number' ? { starShare: c.starShare } : {}) });
       } catch (e) {
+        if (e instanceof ServerError && e.code === 'raid_not_ended') {
+          this.triedWeeks.delete(week); // EXP-08: settles a few minutes after the end; asked again later
+          continue;
+        }
         if (!(e instanceof ServerError) || e.retryable) {
           this.triedWeeks.delete(week);
           throw e;

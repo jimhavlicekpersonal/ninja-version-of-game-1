@@ -10,9 +10,9 @@ export class PgBattles extends PgBase implements BattleStore {
     // The base version and the ticket in one statement: retention never sees one without the other.
     await this.db.query(
       `${PUT_BASE}
-       insert into tickets (base_hash, base, created_at, id, kind, attacker_id, defender_id, defender_name, defender_trophies, expires_at, used, week, grove_id, target, seed, rules, data_version, challenge_id, war_id, relay, start_damage, scout_seed)
-       values ($1, null, $3, $4, $5, $6, $7, $8, $9, $10, false, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
-      [contentHash(t.base), JSON.stringify(t.base), t.createdAt, t.id, t.kind, t.attackerId, t.defenderId, t.defenderName, t.defenderTrophies, t.expiresAt, t.week ?? null, t.groveId ?? null, t.target ?? null, t.seed ?? null, t.rules ?? null, t.dataVersion ?? null, t.challengeId ?? null, t.warId ?? null, t.relay ?? null, t.startDamage ? JSON.stringify(t.startDamage) : null, t.scoutSeed ?? null],
+       insert into tickets (base_hash, base, created_at, id, kind, attacker_id, defender_id, defender_name, defender_trophies, expires_at, used, week, grove_id, target, seed, rules, data_version, challenge_id, war_id, relay, start_damage, scout_seed, versus)
+       values ($1, null, $3, $4, $5, $6, $7, $8, $9, $10, false, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`,
+      [contentHash(t.base), JSON.stringify(t.base), t.createdAt, t.id, t.kind, t.attackerId, t.defenderId, t.defenderName, t.defenderTrophies, t.expiresAt, t.week ?? null, t.groveId ?? null, t.target ?? null, t.seed ?? null, t.rules ?? null, t.dataVersion ?? null, t.challengeId ?? null, t.warId ?? null, t.relay ?? null, t.startDamage ? JSON.stringify(t.startDamage) : null, t.scoutSeed ?? null, t.versus ?? null],
     );
   }
 
@@ -26,8 +26,8 @@ export class PgBattles extends PgBase implements BattleStore {
     return (r.rowCount ?? 0) > 0;
   }
 
-  async startTicket(id: string, at: number, stake?: number): Promise<boolean> {
-    const r = await this.db.query('update tickets set stake = case when started_at is null then $3 else stake end, started_at = coalesce(started_at, $2) where id = $1 and used = false', [id, at, stake ?? null]);
+  async startTicket(id: string, at: number, stake?: number, army?: Record<string, number>): Promise<boolean> {
+    const r = await this.db.query('update tickets set stake = case when started_at is null then $3 else stake end, start_army = case when started_at is null then $4::jsonb else start_army end, started_at = coalesce(started_at, $2) where id = $1 and used = false', [id, at, stake ?? null, army === undefined ? null : JSON.stringify(army)]);
     return (r.rowCount ?? 0) > 0;
   }
 
@@ -119,7 +119,14 @@ export class PgBattles extends PgBase implements BattleStore {
   }
 
   async recentTargets(attackerId: string, since: number): Promise<string[]> {
-    return (await this.rows('select defender_id from attacks where attacker_id = $1 and at > $2', [attackerId, since])).map((x) => String(x.defender_id));
+    // EXP-06: a started raid counts as a raid on its defender, reported or not (a forfeit writes no attack row).
+    return (
+      await this.rows(
+        `select defender_id from attacks where attacker_id = $1 and at > $2
+         union select defender_id from tickets where attacker_id = $1 and kind = 'pvp' and started_at > $2 and defender_id is not null`,
+        [attackerId, since],
+      )
+    ).map((x) => String(x.defender_id));
   }
 
   /**

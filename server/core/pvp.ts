@@ -29,9 +29,9 @@ import type { BoardFilter, Player, Repo, Ticket } from '../repo';
 import type { ClientInfo, RulesEngine } from '../rules/registry';
 import { ResimBusyError, ResimTimeoutError, type ResimOutcome } from '../resim/resim';
 import { ApiError, HOUR, MIN, type ServerContext } from './context';
-import { applyServerResult, hasServerVillage, limiterOf, refreshBaseFromVillage, requireHeldVillage } from './village';
+import { applyServerResult, currentBase, hasServerVillage, limiterOf, lossesTaken, refreshBaseFromVillage, requireHeldVillage } from './village';
 import { capBaseLoot, layoutReset } from './baseRules';
-import { fail, detailError, busyCode, english, msg } from './errors';
+import { fail, detailError, busyCode, english, msg, type MessageCode } from './errors';
 import { importMinAccountDays } from './accountAge';
 import { rulesLabel } from '../observability';
 
@@ -52,6 +52,13 @@ export const TICKET_TTL_MS = HOUR;
  * the ticket was issued settles as practice (`defender_protected`).
  */
 export const LATE_REPORT_MS = 72 * HOUR;
+/** Gang Wars and Alliance Wars: how long after the end a battle that was under way may still be reported (its ticket lives this long). */
+export const WAR_REPORT_WINDOW_MS = 10 * MIN;
+/**
+ * Exploit audit 2026-12-20 EXP-08: room past the report window before a war's result is final (chests, ratings), for
+ * a report already inside its settlement (re-simulation) and for the clocks of other instances.
+ */
+export const WAR_SETTLE_MARGIN_MS = MIN;
 /** A ticket whose reports were refused this many times after a re-simulation is burned (re-audit: re-sim DoS). */
 export const MAX_TICKET_FAILURES = 3;
 /**
@@ -93,7 +100,8 @@ export function validateBase(base: BaseLayout, data: GameData): string | null {
   for (const b of base.buildings) {
     if (!b || typeof b !== 'object') return 'bad building';
     for (const k of Object.keys(b)) if (!BUILDING_FIELDS.has(k)) return `field not allowed: ${k}`;
-    const def = data.buildings[b.type];
+    // Exploit audit 2026-12-20 EXP-01: own keys only (a `constructor` building read the prototype and threw).
+    const def = typeof b.type === 'string' && Object.hasOwn(data.buildings, b.type) ? data.buildings[b.type] : undefined;
     if (!def || def.category === 'obstacle' || def.category === 'decor') return `unknown building ${b.type}`;
     if (typeof b.id !== 'string' || !b.id || ids.has(b.id)) return 'duplicate building id';
     ids.add(b.id);
@@ -186,7 +194,8 @@ export function validLevels(levels: unknown, hallLevel: number, data: GameData):
   if (typeof levels !== 'object') return null;
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(levels as Record<string, unknown>)) {
-    const def = data.troops[k];
+    // Exploit audit 2026-12-20 EXP-01: own keys only (`constructor` read the prototype: a TypeError, a 500).
+    const def = Object.hasOwn(data.troops, k) ? data.troops[k] : undefined;
     if (!def || typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > Math.min(troopLevelCapAt(hallLevel, data, k), def.levels.length)) return null;
     out[k] = v;
   }
@@ -218,23 +227,29 @@ export function checkArmy(sub: BattleReport, me: Player, data: GameData): { army
   const topKeep = data.hall.levels.length;
   let lodgeHousing = 0;
   for (const [k, r] of Object.entries(lodge)) {
+    // Exploit audit 2026-12-20 EXP-01: own keys only (see the army loop below).
+    if (!Object.hasOwn(data.troops, k)) throw fail(400, 'bad_request', 'army.bad_reinforcements');
     const def = data.troops[k];
     const count = Number(r?.count);
     const level = Number(r?.level);
-    if (!def || !Number.isInteger(count) || count < 0 || count > (army[k] ?? 0)) throw fail(400, 'bad_request', 'army.bad_reinforcements');
+    if (!def || !Number.isInteger(count) || count < 0 || count > (Object.hasOwn(army, k) ? army[k] : 0)) throw fail(400, 'bad_request', 'army.bad_reinforcements');
     if (!Number.isInteger(level) || level < 1 || level > Math.min(troopLevelCapAt(topKeep, data, k), def.levels.length)) throw fail(400, 'bad_request', 'army.bad_levels');
     if (count > 0) reinforcements[k] = { count, level };
     lodgeHousing += def.housing * count;
   }
   let ownHousing = 0;
   for (const [k, n] of Object.entries(army)) {
+    // Exploit audit 2026-12-20 EXP-01: `{"constructor": 0}` read the prototype, so its housing was undefined, the sum
+    // NaN, and `NaN > cap` false: the size limit was off for any army. Only the data's own warriors count.
+    if (!Object.hasOwn(data.troops, k)) throw fail(400, 'bad_request', 'army.bad');
     const def = data.troops[k];
     if (!def || !Number.isInteger(n) || n < 0) throw fail(400, 'bad_request', 'army.bad');
-    const own = n - (reinforcements[k]?.count ?? 0);
+    const own = n - (Object.hasOwn(reinforcements, k) ? reinforcements[k].count : 0);
     if (own > 0 && me.hallLevel < troopEarliestKeep(k, data)) throw fail(400, 'bad_request', 'army.troop_locked');
     ownHousing += def.housing * own;
   }
-  if (ownHousing > maxHousingAtHall(me.hallLevel, data) || lodgeHousing > maxReinforcementAt(me.hallLevel, data)) throw fail(400, 'bad_request', 'army.too_big');
+  // Written so that a sum that is not a number (NaN) is refused too, never let through.
+  if (!(ownHousing <= maxHousingAtHall(me.hallLevel, data)) || !(lodgeHousing <= maxReinforcementAt(me.hallLevel, data))) throw fail(400, 'bad_request', 'army.too_big');
   const levels = validLevels(sub.levels, me.hallLevel, data);
   if (!levels) throw fail(400, 'bad_request', 'army.bad_levels');
   // Report section 5 step 8 (SIM_RULES 5), hero choice live in SIM_RULES 11: a hero the attacker's Keep has unlocked
@@ -279,6 +294,28 @@ export function pairCapped(result: BattleResult, taken: Cost, cap: number): Batt
     if (n > 0) loot[k] = n;
   }
   return { ...result, loot };
+}
+
+/** Exploit audit 2026-12-20 EXP-07: a raid's loot, per resource no more than the defence really took (`taken`). */
+export function cappedByTaken(result: BattleResult, taken: Cost): BattleResult {
+  const loot: Cost = {};
+  for (const [k, v] of Object.entries(result.loot) as [ResourceKind, number][]) {
+    const n = Math.min(v ?? 0, Math.max(0, taken[k] ?? 0));
+    if (n > 0) loot[k] = n;
+  }
+  return { ...result, loot };
+}
+
+/** EXP-13: refusals by the attacker's village after a re-simulation (`village.says`), so they count against the ticket. */
+const villageRefusals = new WeakSet<object>();
+export function villageRefusal(message: string): ApiError {
+  const e = fail(400, 'bad_request', 'village.says', { detail: message });
+  villageRefusals.add(e);
+  return e;
+}
+/** EXP-13: count a `villageRefusal` against the ticket (after the transaction that threw it rolled back). */
+export async function countVillageRefusal(ctx: ServerContext, ticket: Ticket, e: unknown): Promise<void> {
+  if (e && typeof e === 'object' && villageRefusals.has(e)) await burnAfterFailures(ctx, ticket, e);
 }
 
 /**
@@ -355,7 +392,7 @@ export async function match(ctx: ServerContext, me: Player, client?: ClientInfo)
   await requireHeldVillage(ctx, me.id); // Beast Mode SEC-01
   const t = ctx.now();
   const { data, repo } = ctx;
-  const engine = engineForClient(ctx, client);
+  const engine = await engineForPlayer(ctx, me, client);
   // An older game only meets bases that are legal under its own rules (step 73).
   const legalFor = (p: Player) => engine.data === data || !p.base || validateBase(p.base, engine.data) === null;
   const win = hallWindow(me.hallLevel, data);
@@ -404,6 +441,12 @@ export async function match(ctx: ServerContext, me: Player, client?: ClientInfo)
   }
   // The honor (and Attack Rating) a forfeit just took is what this match uses.
   if (forfeited) me = (await repo.getPlayer(me.id)) ?? me;
+  // Exploit audit 2026-12-20 EXP-06: a forfeit is a lost attack, so it took the village's scouted opponent with it: the
+  // next opponent needs a new scout (the same answer as a village that never scouted).
+  if (forfeited && kept) {
+    const now = await repo.getVillage(me.id);
+    if (now && deserialize(now.file, data).scout?.seed === undefined) throw fail(409, 'conflict', 'pvp.scout_first');
+  }
   const exclude = [me.id, ...recent, ...mates, ...held];
   let found: Player | null = null;
   const locks = ctx.locks;
@@ -432,11 +475,17 @@ export async function match(ctx: ServerContext, me: Player, client?: ClientInfo)
     if (found) break;
   }
   let ticket: Ticket;
+  // Exploit audit 2026-12-20 EXP-12: a village the server holds is raided as it is now (collectors filled while its
+  // owner is away included), not as the raid base written at the owner's last command.
+  if (found?.base) {
+    const now = await currentBase(ctx, found);
+    if (now) found = { ...found, base: now, hallLevel: now.hallLevel ?? found.hallLevel };
+  }
   if (found?.base) {
     // Exhausted stores (balance audit 2026-11-08): each raid this village lost in the last day leaves less to take.
     const lost = await recentDefenses(ctx, found.id, t, data.raids.exhaustion?.windowHours ?? 0);
     const base = scaleBaseLoot(applyLootPenalty(capBaseLoot({ ...structuredClone(found.base), name: found.name, trophies: found.trophies }, data), me.hallLevel, data), exhaustionFactor(lost, t, data));
-    ticket = { id: ctx.uuid(), kind: 'pvp', attackerId: me.id, defenderId: found.id, defenderName: found.name, base, defenderTrophies: found.trophies, createdAt: t, expiresAt: t + TICKET_TTL_MS, used: false, seed: ctx.newSeed(), rules: ctx.rules.ticketRules(engine, client), dataVersion: engine.dataVersion, ...(scoutSeed !== undefined ? { scoutSeed } : {}) };
+    ticket = { id: ctx.uuid(), kind: 'pvp', attackerId: me.id, defenderId: found.id, defenderName: found.name, base, defenderTrophies: found.trophies, createdAt: t, expiresAt: t + TICKET_TTL_MS, used: false, seed: ctx.newSeed(), rules: ctx.rules.ticketRules(engine, client), dataVersion: engine.dataVersion, ...(scoutSeed !== undefined ? { scoutSeed } : {}), versus: 'player' };
   } else {
     // Nobody fits: a generated base with the same matchmaking math the game uses offline.
     const seed = Math.floor(ctx.random() * 4294967296) >>> 0;
@@ -574,7 +623,7 @@ export async function requireArmyOnServer(ctx: ServerContext, me: Player, army: 
   // compared with both (review R3-10: compared with the own army alone, every honest raid that brought Lodge
   // warriors was refused). The exact split is checked when the battle is applied (`checkBattleSetup`).
   const have = battleArmy(advance(deserialize(row.file, ctx.data), Math.max(row.at, ctx.now()), ctx.data).state);
-  const short = Object.entries(army).find(([t, n]) => n > 0 && (have[t] ?? 0) < n);
+  const short = Object.entries(army).find(([t, n]) => n > 0 && (Object.hasOwn(have, t) ? have[t] : 0) < n);
   if (short) throw fail(400, 'bad_request', 'pvp.fewer_troops', { warrior: ctx.data.troops[short[0]]?.name ?? short[0] });
 }
 
@@ -619,9 +668,21 @@ export async function startAttack(ctx: ServerContext, me: Player, body: { ticket
   if (ticket.startedAt === undefined && ctx.now() > ticket.expiresAt) throw fail(410, 'expired', 'pvp.scout_expired');
   // Declared stakes (protocol 11): fixed now, before the seed is sent, and only with the first start.
   const stake = ticket.startedAt === undefined && validStake(body?.stake, ctx.data, me.hallLevel) ? body!.stake as number : undefined;
-  if (!(await ctx.repo.startTicket(ticket.id, ctx.now(), stake))) throw fail(409, 'conflict', 'pvp.opponent_gone');
+  // Exploit audit 2026-12-20 EXP-06: what a server-held village has ready now is what a forfeit of this raid spends.
+  const army = ticket.startedAt === undefined ? await readyArmy(ctx, me.id) : undefined;
+  if (!(await ctx.repo.startTicket(ticket.id, ctx.now(), stake, army))) throw fail(409, 'conflict', 'pvp.opponent_gone');
   const held = ticket.startedAt === undefined ? stake : ticket.stake;
   return { started: true, ...(ticket.seed !== undefined ? { seed: ticket.seed } : {}), ...(held !== undefined ? { stake: held } : {}) };
+}
+
+/** EXP-06: a server-held village's warriors (own and Lodge) settled to now; undefined for a village on the device. */
+async function readyArmy(ctx: ServerContext, playerId: string): Promise<Record<string, number> | undefined> {
+  const row = await ctx.repo.getVillage(playerId);
+  if (!row) return undefined;
+  const all = battleArmy(advance(deserialize(row.file, ctx.data), Math.max(row.at, ctx.now()), ctx.data).state);
+  const out: Record<string, number> = {};
+  for (const [t, n] of Object.entries(all)) if (Number.isInteger(n) && n > 0) out[t] = n;
+  return out;
 }
 
 /**
@@ -657,8 +718,13 @@ export async function lockPlayers(tx: Repo, ids: (string | null | undefined)[]):
  * Settle a started raid that was never reported as a 0-star loss for its attacker: honor and, against
  * a real player's base, the Attack Rating (ledger audit A1: forfeits used to leave the rating untouched,
  * so hidden losses never reached matchmaking). The defender is untouched. Idempotent with the ticket.
+ *
+ * Exploit audit 2026-12-20 EXP-06: it is a lost attack in every other way too. The attacker's shield breaks as an
+ * attack's does, and a server-held village spends `spend` (default: the warriors that stood ready when Attack was
+ * pressed, `ticket.startArmy`) and loses its scouted opponent (`forfeitOnlineAttack`), so the next opponent takes a
+ * new scout. It used to cost honor only: at 0 honor, nothing.
  */
-export async function forfeitTicket(ctx: ServerContext, ticket: Ticket): Promise<boolean> {
+export async function forfeitTicket(ctx: ServerContext, ticket: Ticket, spend?: Record<string, number>): Promise<boolean> {
   const t = ctx.now();
   const out = await ctx.repo.transaction(async (tx) => {
     await lockPlayers(tx, [ticket.attackerId, ticket.defenderId]);
@@ -667,13 +733,20 @@ export async function forfeitTicket(ctx: ServerContext, ticket: Ticket): Promise
     const delta = -lossTrophies(me.trophies, ticket.defenderTrophies, ctx.data);
     if (!(await tx.useTicket(ticket.id, { forfeit: true, trophies: delta }))) return false;
     const trophies = Math.max(0, me.trophies + delta);
-    const patch: { trophies: number; ratings?: { attack: Rating; base: Rating } } = { trophies };
+    const attackedBefore = (me.trophies ?? 0) > 0 || (await tx.attackedBefore(me.id, ticket.id));
+    const shieldUntil = shieldAfterAttack(me.shieldUntil, t, attackedBefore, ctx.data);
+    const patch: { trophies: number; shieldUntil: number; ratings?: { attack: Rating; base: Rating } } = { trophies, shieldUntil };
     const defender = ticket.defenderId ? await tx.getPlayer(ticket.defenderId) : null;
     if (defender) {
       const rated = rateBattle(ratingsOf(me, t, ctx).attack, ratingsOf(defender, t, ctx).base, await attackPower(tx, me, ctx.data), defensePower(ticket.base, ctx.data), 0, 0, t, ctx.data.ranks.rating);
       patch.ratings = { attack: rated.attack, base: ratingsOf(me, t, ctx).base };
     }
     await tx.updatePlayer(me.id, patch);
+    if (ticket.kind === 'pvp') {
+      const army = spend ?? ticket.startArmy ?? {};
+      const done = await applyServerResult(tx, ctx, me, [{ cmd: { type: 'forfeitOnlineAttack', ticket: ticket.id, army, trophies, shieldUntil }, reason: 'attack:forfeit' }], ticket.id);
+      if (done && !done.ok) ctx.log('warn', 'forfeit not applied to the village', { ticket: ticket.id, detail: done.message });
+    }
     return { me, trophies };
   });
   if (out === false) return false;
@@ -713,6 +786,23 @@ export function engineForClient(ctx: ServerContext, client: ClientInfo | undefin
     throw fail(426, 'version_mismatch', 'version.battle_update');
   }
   return e;
+}
+
+/**
+ * Exploit audit 2026-12-20 EXP-03: the engine for this player's new ticket. The game picks its rules version (one
+ * header), so an account that has been issued tickets under some rules is refused older ones (426, as a ticket under
+ * retired rules is): a game that updated cannot go back to an archived engine whose raids were easier.
+ */
+export async function engineForPlayer(ctx: ServerContext, me: Player, client: ClientInfo | undefined): Promise<RulesEngine> {
+  const engine = engineForClient(ctx, client);
+  const rules = ctx.rules.ticketRules(engine, client);
+  const most = (await ctx.repo.getPlayer(me.id))?.maxRules ?? me.maxRules ?? 0;
+  if (rules < most) {
+    ctx.metrics.count('tk_refused_total', { reason: 'rules_downgrade', rules: rulesLabel(client?.rules, ctx.rules.supportedRules()) });
+    throw fail(426, 'version_mismatch', 'version.battle_update');
+  }
+  if (rules > most) await ctx.repo.updatePlayer(me.id, { maxRules: rules });
+  return engine;
 }
 
 /**
@@ -810,12 +900,17 @@ export async function attack(ctx: ServerContext, me: Player, sub: BattleReport):
   // Re-audit: someone else's raid shielded this defender after the ticket was issued. Paying again
   // would bypass the shield (held tickets paid the same loot three times): the battle counts as practice.
   // Checked here to skip the re-simulation, and again under the lock before anything is written.
-  const protectedNow = async () => {
+  const protectedNow = async (why: MessageCode = 'pvp.defender_shielded') => {
     await repo.useTicket(ticket.id, undefined);
     if (ticket.defenderId) await ctx.locks.release(ticket.defenderId, me.id);
-    return fail(409, 'defender_protected', 'pvp.defender_shielded');
+    return fail(409, 'defender_protected', why);
   };
   if (ticket.defenderId && (await repo.defensesFor(ticket.defenderId, ticket.createdAt, 1)).length > 0) throw await protectedNow();
+  // Exploit audit 2026-12-20 EXP-16: a real player's base whose player deleted the account after the match (the ticket
+  // keeps its base, `defenderId` is cleared) is practice, as a protected defender is. It used to settle as a generated
+  // base: the whole snapshot was paid, with neither the uploaded-base cap nor the daily pair cap.
+  const defenderGone = async () => ticket.versus === 'player' && (!ticket.defenderId || !(await repo.getPlayer(ticket.defenderId)));
+  if (await defenderGone()) throw await protectedNow('pvp.opponent_gone');
   // Re-audit: a server-held village that lacks these warriors is refused before the costly re-simulation.
   await requireArmyOnServer(ctx, me, army);
   const setup = { seed, base: ticket.base, army, levels, infiltration: true, ...(Object.keys(reinforcements).length ? { reinforcements } : {}), ...(hero ? { hero } : {}) };
@@ -828,7 +923,8 @@ export async function attack(ctx: ServerContext, me: Player, sub: BattleReport):
   if (!foughtWithWarriors(result, setup)) {
     // Once Attack was pressed, a refused no-warrior report cannot erase the
     // commitment. Settle it as a loss so it cannot be retried or hidden.
-    await forfeitTicket(ctx, ticket);
+    // EXP-06: only the free hero went in, so no warrior is spent (the report says what was sent).
+    await forfeitTicket(ctx, ticket, {});
     if (ticket.defenderId) await ctx.locks.release(ticket.defenderId, me.id);
     throw fail(409, 'no_warriors', 'pvp.no_warriors');
   }
@@ -847,6 +943,7 @@ export async function attack(ctx: ServerContext, me: Player, sub: BattleReport):
     if (ticket.defenderId && (await tx.defensesFor(ticket.defenderId, ticket.createdAt, 1)).length > 0) return 'protected' as const;
     const attacker = (await tx.getPlayer(me.id)) ?? me;
     const defender = ticket.defenderId ? await tx.getPlayer(ticket.defenderId) : null;
+    if (ticket.versus === 'player' && !defender) return 'gone' as const;
     const defTrophies = defender?.trophies ?? ticket.defenderTrophies;
     let delta = result.stars >= 1 ? winTrophies(attacker.trophies, defTrophies, data) : -lossTrophies(attacker.trophies, defTrophies, data);
     // Beast Mode SEC-01 (interim): a village kept on the device gains at most DEVICE_HONOR_PER_DAY honor a UTC day.
@@ -898,6 +995,18 @@ export async function attack(ctx: ServerContext, me: Player, sub: BattleReport):
       for (const a of todayFromMe) for (const [k, v] of Object.entries(a.result.loot ?? {}) as [ResourceKind, number][]) taken[k] = (taken[k] ?? 0) + (v ?? 0);
       paid = pairCapped(paid, taken, cap);
     }
+    // Exploit audit 2026-12-20 EXP-07: the ticket's loot is a snapshot from the match. A server-held defender that spent
+    // since then lost only what was still there, and the attacker was paid the whole snapshot (two accounts made
+    // resources from nothing). The attacker now banks at most what the defence really takes from the village now.
+    const defenseCmd = (r: BattleResult) => {
+      const defResult = kept ? { ...r, loot: {} } : r;
+      const record = { id: attackId, at: t, kind: 'defense' as const, opponentName: attacker.name, setup: { seed, base: ticket.base, army, levels, infiltration: true }, deployments, endTick: sub.endTick, result: defResult, trophies: -defLoss };
+      return { defResult, record, cmd: { type: 'applyDefense' as const, record, lost: defResult.loot, trophies: defPatch.trophies, shieldUntil: defPatch.shieldUntil ?? defender!.shieldUntil, fallen } };
+    };
+    if (defender && lootFrom === 'server-village' && !kept) {
+      const takes = await lossesTaken(tx, ctx, defender.id, defenseCmd(paid).cmd);
+      if (takes) paid = cappedByTaken(paid, takes);
+    }
     response.result = paid;
     // Marking the ticket used and storing the answer comes first: only the first report applies anything.
     if (!(await tx.useTicket(ticket.id, response))) return 'used' as const;
@@ -906,20 +1015,25 @@ export async function attack(ctx: ServerContext, me: Player, sub: BattleReport):
       { cmd: { type: 'battleEnd', record: { at: t, opponentName: ticket.defenderName, setup, deployments, endTick: sub.endTick, ticket: ticket.id, ...(stake !== undefined ? { stake } : {}) }, known: result }, reason: 'attack:troops' },
       { cmd: { type: 'settleOnlineAttack', ticket: ticket.id, result: paid, trophies: delta, playerTrophies, ...(stake !== undefined ? { stake } : {}), contractAt }, reason: lootFrom === 'server-village' ? 'attack:loot' : `attack:loot:${lootFrom}` },
     ], attackId);
-    if (mine && !mine.ok) throw fail(400, 'bad_request', 'village.says', { detail: mine.message });
+    if (mine && !mine.ok) throw villageRefusal(mine.message);
     await tx.updatePlayer(attacker.id, mePatch);
     if (defender) {
       await tx.updatePlayer(defender.id, defPatch);
       // The defender's village on the server loses what was taken, from the buildings that fell (no second simulation).
       // A missed stake: the defender keeps everything, so its record (and a game that holds its own village) shows no loss.
-      const defResult = kept ? { ...paid, loot: {} } : paid;
-      const record = { id: attackId, at: t, kind: 'defense' as const, opponentName: attacker.name, setup: { seed, base: ticket.base, army, levels, infiltration: true }, deployments, endTick: sub.endTick, result: defResult, trophies: -defLoss };
-      await applyServerResult(tx, ctx, defender, [{ cmd: { type: 'applyDefense', record, lost: defResult.loot, trophies: defPatch.trophies, shieldUntil: defPatch.shieldUntil ?? defender.shieldUntil, fallen }, reason: 'defense:loss' }], attackId);
+      const { defResult, cmd } = defenseCmd(paid);
+      await applyServerResult(tx, ctx, defender, [{ cmd, reason: 'defense:loss' }], attackId);
       await tx.addAttack({ id: attackId, at: t, attackerId: attacker.id, attackerName: attacker.name, defenderId: defender.id, seed, army, levels, ...(setup.reinforcements ? { reinforcements } : {}), ...(hero ? { hero } : {}), base: ticket.base, deployments, endTick: sub.endTick, result: defResult, infiltration: true, rules: ticket.rules ?? engine.rules, attackerTrophies: delta, defenderTrophies: -defLoss });
     }
     return { response, attacker, defender, defTrophies: defPatch.trophies };
+  }).catch(async (e) => {
+    // Exploit audit 2026-12-20 EXP-13: a report the village refuses after the re-simulation counts against the ticket
+    // like a refused re-simulation (it used to leave `failures` untouched: unlimited re-simulations per ticket).
+    await countVillageRefusal(ctx, ticket, e);
+    throw e;
   });
   if (settled === 'protected') throw await protectedNow();
+  if (settled === 'gone') throw await protectedNow('pvp.opponent_gone');
   if (settled === 'used') {
     const again = await repo.getTicket(ticket.id);
     if (again?.response !== undefined) return again.response as AttackResponse;

@@ -202,7 +202,11 @@ export function checkConfig(env: Record<string, string | undefined>): { deploy: 
     if (!env.SENTRY_DSN) warnings.push('SENTRY_DSN is not set: server errors are only in the log.');
     if (!env.METRICS_TOKEN) warnings.push('METRICS_TOKEN is not set: there is no /metrics for alerts.');
     else if (env.METRICS_TOKEN.length < 24) errors.push('METRICS_TOKEN must be at least 24 characters in production (it is guessed like a staff token).');
+    // Exploit audit 2026-12-20 EXP-03: production offers archived battle rules only when listed as released.
+    if (env.RELEASED_RULES === undefined) warnings.push('RELEASED_RULES is not set: new raids, duels and war attacks use only the live battle rules (archived rules still replay old tickets). List the archived SIM_RULES a released store build still plays, e.g. "11".');
   }
+  // EXP-03: the game names its battle rules in one header, so any archived engine offered is one a cheat can pick.
+  if (list(env.RELEASED_RULES).some((r) => !/^\d+$/.test(r))) errors.push('RELEASED_RULES must be a list of SIM_RULES numbers (e.g. "11,12").');
   // Blueprint audit 2026-11-27 (REPO-11): a root other than Apple's lets anyone holding that root's key (the test
   // fixtures' key is in the repository) sign receipts the server credits.
   const roots = list(env.APPLE_ROOT_CA_SHA256).map((x) => x.replace(/[^0-9a-f]/gi, '').toLowerCase());

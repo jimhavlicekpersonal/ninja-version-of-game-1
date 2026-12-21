@@ -60,11 +60,20 @@ export interface RegistryOptions {
   retired?: number[];
   /** Oldest game build still allowed online (MIN_CLIENT_BUILD), e.g. "1.2.0". */
   minClientBuild?: string;
+  /**
+   * Exploit audit 2026-12-20 EXP-03 (RELEASED_RULES; production sets it, empty when nothing is listed): archived
+   * SIM_RULES a released store build still plays. When given, new tickets are issued only under the live engine and
+   * these; the other archived engines only check tickets already issued under them and replays. Absent (development,
+   * tests): every archived engine that is not retired is offered, as before.
+   */
+  released?: number[];
 }
 
 export class RulesRegistry {
   readonly live: RulesEngine;
   private readonly engines: RulesEngine[];
+  /** EXP-03: the engines new tickets may be issued under (all of `engines` unless `released` was given). */
+  private readonly offered: RulesEngine[];
   readonly minClientBuild: string | undefined;
 
   constructor(live: RulesEngine, opts: RegistryOptions = {}) {
@@ -74,11 +83,13 @@ export class RulesRegistry {
     // Newest rules first; within the same rules the live engine first.
     this.engines = [live, ...(opts.archived ?? []).filter((e) => !retired.has(e.rules) && !(e.rules === live.rules && e.dataVersion === live.dataVersion))].sort((a, b) => b.rules - a.rules || Number(b.live) - Number(a.live));
     this.minClientBuild = opts.minClientBuild?.trim() || undefined;
+    const released = opts.released === undefined ? null : new Set(opts.released);
+    this.offered = released ? this.engines.filter((e) => e.live || released.has(e.rules)) : this.engines;
   }
 
-  /** Every SIM_RULES version the server accepts, newest first (`/v1/hello` `supportedRules`). */
+  /** Every SIM_RULES version a game may play new battles under, newest first (`/v1/hello` `supportedRules`). */
   supportedRules(): number[] {
-    return [...new Set(this.engines.flatMap((e) => [e.rules, ...(e.compatible ?? [])]))].sort((a, b) => b - a);
+    return [...new Set(this.offered.flatMap((e) => [e.rules, ...(e.compatible ?? [])]))].sort((a, b) => b - a);
   }
 
   /** The rules a ticket records for this game: its own when the engine serves them, so its records replay on it. */
@@ -89,13 +100,13 @@ export class RulesRegistry {
   /** The engine for this game, or null if it must update. */
   forClient(c: ClientInfo | undefined): RulesEngine | null {
     if (!c || c.rules === undefined || !Number.isFinite(c.rules)) return this.live;
-    return this.find(c.rules, c.dataVersion);
+    return this.find(c.rules, c.dataVersion, this.offered);
   }
 
   /** The engine a ticket was issued under (tickets from before protocol 8 have none: the live engine). */
   forTicket(rules: number | undefined, dataVersion: string | undefined): RulesEngine | null {
     if (rules === undefined) return this.live;
-    return this.find(rules, dataVersion);
+    return this.find(rules, dataVersion, this.engines);
   }
 
   /** Is this game build too old to play online? */
@@ -104,9 +115,9 @@ export class RulesRegistry {
     return compareBuilds(build, this.minClientBuild) < 0;
   }
 
-  private find(rules: number, dataVersion: string | undefined): RulesEngine | null {
-    let same = this.engines.filter((e) => e.rules === rules);
-    if (!same.length) same = this.engines.filter((e) => e.compatible?.includes(rules));
+  private find(rules: number, dataVersion: string | undefined, engines: RulesEngine[]): RulesEngine | null {
+    let same = engines.filter((e) => e.rules === rules);
+    if (!same.length) same = engines.filter((e) => e.compatible?.includes(rules));
     if (!same.length) return null;
     return (dataVersion && same.find((e) => e.dataVersion === dataVersion)) || same[0];
   }

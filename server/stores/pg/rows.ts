@@ -59,6 +59,7 @@ export const toPlayer = (r: Row): Player => ({
   lateReports: num(r.late_reports),
   lateReportAt: num(r.late_report_at),
   onlineSince: num(r.online_since),
+  maxRules: num(r.max_rules),
 });
 
 /** Postgres said a unique key (name or friend code) is already used. */
@@ -93,6 +94,8 @@ export const toTicket = (r: Row): Ticket => {
   if (r.started_at !== null && r.started_at !== undefined) t.startedAt = num(r.started_at);
   if (r.stake !== null && r.stake !== undefined) t.stake = num(r.stake);
   if (r.failures) t.failures = num(r.failures);
+  if (r.start_army !== null && r.start_army !== undefined) t.startArmy = r.start_army as Record<string, number>;
+  if (r.versus === 'player') t.versus = 'player';
   return t;
 };
 
@@ -111,7 +114,7 @@ export const PUT_BASE = `with put_base as (
   insert into base_versions (hash, base, created_at, last_used_at) values ($1, $2, $3, $3)
   on conflict (hash) do update set last_used_at = greatest(base_versions.last_used_at, excluded.last_used_at)
 )`;
-export const toGrove = (r: Row): Grove => ({ id: String(r.id), name: String(r.name), color: String(r.color), createdAt: num(r.created_at) });
+export const toGrove = (r: Row): Grove => ({ id: String(r.id), name: String(r.name), color: String(r.color), createdAt: num(r.created_at), ...(r.name_key == null ? {} : { nameKey: String(r.name_key) }) });
 export const toSummary = (r: Row): GroveSummaryRow => ({ ...toGrove(r), members: num(r.members), averageTrophies: Math.round(num(r.average_trophies)), lastActiveAt: num(r.last_active_at) });
 export const toMember = (r: Row): GroveMember => ({ groveId: String(r.grove_id), playerId: String(r.player_id), role: r.role as GroveMember['role'], joinedAt: num(r.joined_at), xp: num(r.xp) });
 export const toChat = (r: Row): ChatRow => ({

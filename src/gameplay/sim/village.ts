@@ -155,6 +155,12 @@ export type Command =
   | { type: 'settleOnlineAttack'; ticket: string; result?: BattleResult; trophies?: number; playerTrophies?: number; rejected?: string; stake?: number; /** P5-03: the server's time for the daily contract (absent: none). */ contractAt?: number }
   /** An interrupted battle that can no longer be banked: its deployed troops are spent, nothing is won. */
   | { type: 'abandonBattle'; record: Omit<BattleRecord, 'result' | 'id' | 'kind'> }
+  /**
+   * Exploit audit 2026-12-20 EXP-06, server only (never in PLAYER_COMMANDS): a started online raid that was never
+   * reported is a lost attack in the village too. `army` is what stood ready when Attack was pressed (the ticket's
+   * snapshot); `trophies` and `shieldUntil` are the server's values after the forfeit.
+   */
+  | { type: 'forfeitOnlineAttack'; ticket: string; army: Record<string, number>; trophies: number; shieldUntil: number }
   | { type: 'leaveLocalGrove' }
   /** Claim today's Clan Stipend payment (sim/stipend.ts). */
   | { type: 'claimStipend' }
@@ -958,6 +964,26 @@ function runCommand(s: VillageState, cmd0: Command, now: number, data: GameData)
     }
     case 'settleOnlineAttack':
       return settleOnlineAttack(s, cmd, now, data);
+    case 'forfeitOnlineAttack': {
+      // Exploit audit 2026-12-20 EXP-06: a forfeit used to cost honor only; the warriors and the scout stayed, and the
+      // same scout drew a new opponent with a new seed. Now it costs what a reported lost raid costs: the army that
+      // stood when Attack was pressed (no more than is still here), the shield, and the scouted opponent.
+      // A raid this village already recorded (reported, then forfeited by a race) is not charged twice.
+      if (typeof cmd.ticket !== 'string' || s.battleLog.some((r) => r.ticket === cmd.ticket)) return { ok: true, state: s, events: [] };
+      const have = battleArmy(s);
+      const spent: Record<string, number> = {};
+      for (const [t, n] of Object.entries(cmd.army ?? {})) {
+        if (!isTroopId(data, t) || !Number.isInteger(n) || n <= 0) continue;
+        const k = Math.min(n, Object.hasOwn(have, t) ? have[t] : 0);
+        if (k > 0) spent[t] = k;
+      }
+      spendTroops(s, spent);
+      s.trophies = Math.max(0, Math.floor(cmd.trophies));
+      s.shieldUntil = Math.min(s.shieldUntil, cmd.shieldUntil);
+      s.stats.raidsAbandoned = (s.stats.raidsAbandoned ?? 0) + 1;
+      s.scout = null;
+      return { ok: true, state: s, events: [] };
+    }
     case 'abandonBattle': {
       s.pendingBattle = null;
       // Exploit audit 2026-11-20 #13: deployments are counted against what the village really holds, not the
@@ -1162,10 +1188,15 @@ function shortfallQuote(s: VillageState, cost: Cost, data: GameData): { missing:
     // XPL-04 (P1-14): a top-up never buys a refund's debt (a negative balance, ledger audit A5). It used to buy
     // the debt too, and a cancel then refunded all of that Jade: the debt was gone for nothing. The action
     // stays refused until income repays it.
-    if ((cost[k] ?? 0) > 0 && s.resources[k] < 0) return null;
-    const need = (cost[k] ?? 0) - s.resources[k];
+    // Exploit audit 2026-12-20 EXP-02: only the resources the action costs are bought. A resource it does not
+    // cost used to count its whole debt as "missing" (0 - balance), so a top-up for a Provisions warrior bought a
+    // Coin debt and the cancel returned the Jade. That debt now stays until income repays it.
+    const c = cost[k] ?? 0;
+    if (!(c > 0)) continue;
+    if (s.resources[k] < 0) return null;
+    const need = c - s.resources[k];
     if (need > 0) {
-      if ((cost[k] ?? 0) > cap[k]) return null;
+      if (c > cap[k]) return null;
       missing[k] = need;
     }
   }

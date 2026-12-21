@@ -127,6 +127,14 @@ export class GangUi {
       }
     }
     if (d.canJoinAt) body.append(h('p', { class: 'note' }, i18nText("ui.you_left_a_gang_lately_you_can_found_o_fbfb6c47c5", { arg1: formatDuration(d.canJoinAt - this.now()) })));
+    // Exploit audit 2026-12-20 (EXP-10): under 13, no typed Gang name; the server picks one (an empty name).
+    if (this.conn.ageBand === 'under13') {
+      body.append(
+        h('h3', {}, i18nText("ui.found_a_gang_d342525f46")),
+        h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', disabled: this.busy || d.canJoinAt > 0, onclick: () => void this.run(() => this.conn.createSquad(''), i18nText("ui.gang_founded_invite_your_friends_ec02262d86")) }, i18nText("ui.found_b0ee315f4a"))),
+      );
+      return;
+    }
     const name = h('input', { class: 'text', type: 'text', dir: 'auto', placeholder: i18nText("ui.gang_name_3_24_characters_35459b0e2e"), 'aria-label': i18nText("ui.gang_name_295fbb1fdf") }) as HTMLInputElement;
     name.addEventListener('keydown', (e) => e.stopPropagation());
     body.append(

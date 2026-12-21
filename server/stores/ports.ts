@@ -286,8 +286,8 @@ export interface BattleStore {
    */
   useTicket(id: string, response?: unknown): Promise<boolean>;
   /** Mark an unused ticket started (first call wins); false when it is used or unknown. */
-  /** Mark the battle started (once); `stake` is kept only with the first start. */
-  startTicket(id: string, at: number, stake?: number): Promise<boolean>;
+  /** Mark the battle started (once); `stake` and `army` (EXP-06: the attacker's warriors at the start) are kept only with the first start. */
+  startTicket(id: string, at: number, stake?: number, army?: Record<string, number>): Promise<boolean>;
   /** Count one refused report on a ticket; returns the new count. */
   bumpTicketFailures(id: string): Promise<number>;
   /** This attacker's unused tickets of a kind (any expiry, newest first). */
@@ -314,6 +314,7 @@ export interface BattleStore {
   attackDefenderBySeed(attackerId: string, seed: number, since: number): Promise<string | null>;
   /** Last gaps 2026-11-14: whether a recorded raid on this defender since `since` had this seed (a shared defense replay). */
   defendedBySeed(defenderId: string, seed: number, since: number): Promise<boolean>;
+  /** Defenders this attacker raided since `since`: recorded raids, and (EXP-06) started raid tickets, forfeited ones included. */
   recentTargets(attackerId: string, since: number): Promise<string[]>;
   /** P3-12 review fix: whether this attacker has used a pvp ticket before (generated opponents included), other than `except`. */
   attackedBefore(attackerId: string, except: string): Promise<boolean>;
@@ -340,6 +341,15 @@ export interface SocialStore {
   addMember(m: GroveMember): Promise<boolean>;
   removeMember(groveId: string, playerId: string): Promise<void>;
   updateMember(groveId: string, playerId: string, patch: Partial<Pick<GroveMember, 'role' | 'xp'>>): Promise<void>;
+  /**
+   * Exploit audit 2026-12-20 (EXP-20): does an Alliance with members carry this name key (or, named before keys
+   * existed, this name ignoring case)? Call it under `lockPlayer('grove-name:' + key)` in the transaction that creates.
+   */
+  groveNameTaken(nameKey: string, name: string): Promise<boolean>;
+  /** EXP-05: a removed member may not join this Alliance again before `until` (one row per Alliance and player). */
+  banFromGrove(groveId: string, playerId: string, until: number): Promise<void>;
+  /** EXP-05: until when the player may not join this Alliance (0: free). */
+  groveBanUntil(groveId: string, playerId: string): Promise<number>;
   // chat
   addChat(row: Omit<ChatRow, 'seq'>): Promise<ChatRow>;
   /** Messages after the cursor, without hidden ones. */

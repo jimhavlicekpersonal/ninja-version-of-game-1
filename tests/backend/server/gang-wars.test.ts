@@ -123,6 +123,9 @@ for (const [label, makeRepo] of repoFactories) {
       await dee.gangWarAttack({ ticket: t4.ticket, seed: t4.seed, army: { hedgehog_roller: 1 }, deployments: [] });
       expect((await refusal(cy.gangWarClaim(mid.id))).code).toBe('raid_not_ended');
       w.advance(data.social.gangWar.battleHours * HOUR);
+      // Exploit audit 2026-12-20 EXP-08: the result is final (chests, ratings) after the report window and a margin.
+      expect((await refusal(ann.gangWarClaim((await ann.gangWar()).recent[0].id))).code).toBe('raid_not_ended');
+      w.advance(11 * MIN);
       const end = (await ann.gangWar()).recent[0];
       expect(end.outcome).toBe('win');
       const claim = await ann.gangWarClaim(end.id);

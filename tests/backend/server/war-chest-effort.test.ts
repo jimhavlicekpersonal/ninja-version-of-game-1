@@ -30,7 +30,7 @@ describe('war chest effort (GT-13)', () => {
     const t = await ann.raidTicket(0);
     const r = await ann.submitRaidAttack({ ticket: t.ticket, seed: t.seed, ...noTroops(t) });
     expect(r.stars).toBe(0);
-    w.setTime(w.raidEnd(week) + 1);
+    w.setTime(w.raidEnd(week) + 11 * 60_000 + 1); // EXP-08: past the report window
     expect((await ann.raid()).chests).toEqual([]);
     expect(await code(ann.claimRaid(week))).toBe('conflict');
   });

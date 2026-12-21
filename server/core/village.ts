@@ -18,7 +18,10 @@ import { villageToBase } from '../../src/gameplay/sim/defense';
 import { deserialize, serialize, type SaveFile } from '../../src/gameplay/sim/save';
 import { BATTLE_COMMANDS, economyHash, PLAYER_COMMANDS, strippedCommand } from '../../src/gameplay/sim/serverEconomy';
 import type { Resources, VillageState } from '../../src/gameplay/sim/types';
-import { applyCommand, createNewVillage, type Command } from '../../src/gameplay/sim/village';
+import { advance, applyCommand, createNewVillage, type Command } from '../../src/gameplay/sim/village';
+import { collectorAmount } from '../../src/gameplay/sim/resources';
+import type { BaseLayout } from '../../src/gameplay/sim/battle/types';
+import type { Cost, ResourceKind } from '../../src/gameplay/sim/types';
 import type { CommandBatch, CommandBatchResponse, CommandOutcome, LedgerResponse, VillageResponse } from '../../src/backend/net/protocol';
 import type { CommandLogRow, LedgerEntry, Player, Repo, VillageRow } from '../repo';
 import { ApiError, HOUR, MIN, type ServerContext } from './context';
@@ -64,6 +67,8 @@ export const MAX_BATTLE_COMMAND_BYTES = 192 * 1024;
  * CPU budget per player.
  */
 export { BATTLE_COMMANDS_PER_MINUTE };
+/** EXP-04: the ticket a server-held village's abandon without a real ticket is replayed under (no such ticket exists). */
+export const SERVER_NO_TICKET = 'server:no-ticket';
 /** Longest command type kept in the log for a refused command. */
 const MAX_LOGGED_TYPE = 40;
 
@@ -256,16 +261,21 @@ export async function applyCommands(ctx: ServerContext, me: Player, body: Partia
   };
 
   // Economy E16 (2026-11-14): an abandoned raid is left to the server's own rule (a started ticket without a
-  // report is a loss) only when its ticket is a real ticket of this player; a made-up one is dropped, so the
-  // village treats the abandon as walking away from its scouted opponent.
+  // report is a loss, `forfeitTicket`) when its ticket is a real ticket of this player.
+  // Exploit audit 2026-12-20 EXP-04: a village the server holds raids only with tickets, so any other abandon (no
+  // ticket, or a made-up one) is replayed under SERVER_NO_TICKET: its deployed warriors are spent, but it is not
+  // "walking away from the scouted opponent". That cleared the scout, so the next look was free and `match` drew a
+  // new opponent: several opponents per scout with no Next fee. The offline game (a village on the device) keeps it.
   const tickets = new Map<string, boolean>();
   const realTicketsOnly = async (repo: Repo, cmd: Command): Promise<Command> => {
-    if (cmd.type !== 'abandonBattle' || !cmd.record?.ticket) return cmd;
-    const id = String(cmd.record.ticket);
-    if (!tickets.has(id)) tickets.set(id, (await repo.getTicket(id))?.attackerId === me.id);
-    if (tickets.get(id)) return cmd;
-    const { ticket: _forged, ...record } = cmd.record;
-    return { ...cmd, record };
+    // A malformed record is left as it is: the simulation's shape check refuses it.
+    if (cmd.type !== 'abandonBattle' || !cmd.record || typeof cmd.record !== 'object') return cmd;
+    const id = cmd.record.ticket;
+    if (typeof id === 'string' && id && id !== SERVER_NO_TICKET) {
+      if (!tickets.has(id)) tickets.set(id, (await repo.getTicket(id))?.attackerId === me.id);
+      if (tickets.get(id)) return cmd;
+    }
+    return { ...cmd, record: { ...cmd.record, ticket: SERVER_NO_TICKET } };
   };
 
   // Backend A3: a batch with battle commands is replayed in a worker thread before the row is locked, then
@@ -414,6 +424,44 @@ export async function ledger(ctx: ServerContext, me: Player, limit: unknown): Pr
 export async function refreshBaseFromVillage(ctx: ServerContext, me: { id: string; name: string }): Promise<void> {
   const loaded = await load(ctx.repo, ctx, me.id, false);
   if (loaded) await refreshBase(ctx.repo, ctx, me, loaded.state, Math.max(loaded.row.at, ctx.now()));
+}
+
+/**
+ * Exploit audit 2026-12-20 EXP-12: the raid base of a village the server holds as it is now (settled to the server's
+ * clock: collectors filled since the owner's last command included). Null for a village on the device.
+ */
+export async function currentBase(ctx: ServerContext, p: { id: string; name: string }): Promise<BaseLayout | null> {
+  const loaded = await load(ctx.repo, ctx, p.id, false);
+  if (!loaded) return null;
+  const at = Math.max(loaded.row.at, ctx.now());
+  return capBaseLoot(villageToBase(advance(loaded.state, at, ctx.data).state, at, ctx.data, p.name), ctx.data);
+}
+
+/** What a village holds of one resource at `at`: storage plus what waits in its collectors. */
+function held(state: VillageState, k: ResourceKind, at: number, ctx: ServerContext): number {
+  let n = Math.max(0, state.resources[k] ?? 0);
+  for (const b of state.buildings) if (ctx.data.buildings[b.type]?.produces === k) n += collectorAmount(b, at, ctx.data);
+  return n;
+}
+
+/**
+ * Exploit audit 2026-12-20 EXP-07: what a raid's losses (`applyDefense`) would really take from a village the server
+ * holds now, per resource, collectors and storage together, without writing anything (call it inside the settlement
+ * transaction, after the players are locked). Null for a village on the device.
+ */
+export async function lossesTaken(tx: Repo, ctx: ServerContext, playerId: string, cmd: Extract<Command, { type: 'applyDefense' }>): Promise<Cost | null> {
+  const loaded = await load(tx, ctx, playerId, true);
+  if (!loaded) return null;
+  const when = Math.max(loaded.row.at, ctx.now());
+  const before = advance(loaded.state, when, ctx.data).state;
+  const r = applyCommand(structuredClone(before), cmd, when, ctx.data);
+  if (!r.ok) return {};
+  const out: Cost = {};
+  for (const k of Object.keys(cmd.lost ?? {}) as ResourceKind[]) {
+    const n = Math.round(held(before, k, when, ctx) - held(r.state, k, when, ctx));
+    if (n > 0) out[k] = n;
+  }
+  return out;
 }
 
 /** True when this player's village lives on the server. */

@@ -538,3 +538,97 @@ describe('protocol contract', () => {
     expect(await errorOf(p.call('PUT', ComplianceRoutes.consumptionConsent, { consent: true }))).toMatchObject({ status: 403, code: 'age_restricted' });
   });
 });
+
+/**
+ * Exploit audit 2026-12-20, purchases lane (`docs/PROTOCOL.md`): a receipt the server holds back is answered with an
+ * existing code that the game's adapter does not retry, so the game shows it and leaves the store transaction
+ * unfinished. Needs receipts signed by the test chain, so it always runs against this repository's own server.
+ */
+describe('protocol contract: held receipts (exploit audit 2026-12-20)', () => {
+  it('an unknown age past the cap answers 403 purchase.over_cap_held; a refund-paused account answers 409 purchase.needs_support; neither is retryable', async () => {
+    const { signJws, TEST_BUNDLE, testAppleVerifier } = await import('../fixtures/appstore/sign');
+    const { storeProductId } = await import('../../../src/gameplay/sim/monetization');
+    const app = buildServer({ repo: new MemoryRepo(), data, shared: { payments: { apple: testAppleVerifier(), google: null } } as never });
+    await app.listen({ port: 0, host: '127.0.0.1' });
+    try {
+      const local = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+      const join = async (name: string) => {
+        const c = new HttpServerAdapter(local, { tokens: memoryTokenStore(), retryDelayMs: 200 });
+        await c.register(`Contract ${name} ${tag}`);
+        await c.acceptRules({ version: COMMUNITY_RULES_VERSION });
+        return c;
+      };
+      let n = 0;
+      const receipt = (storeId: string, token: string | null) => {
+        const id = `${Date.now()}${++n}`;
+        const payload = { transactionId: id, originalTransactionId: id, bundleId: TEST_BUNDLE, productId: storeId, purchaseDate: Date.now(), type: 'Consumable', environment: 'Production', ...(token ? { appAccountToken: token } : {}) };
+        return { payload, jws: signJws(payload) };
+      };
+      const dear = [...data.store.packs].sort((a, b) => b.usd - a.usd)[0];
+      const dearStore = storeProductId(data, dear.id);
+      const unknown = await join('Unknown');
+      const capped = await errorOf(unknown.redeem({ store: 'apple', storeProductId: dearStore, receipt: receipt(dearStore, null).jws }));
+      expect(capped).toMatchObject({ status: 403, code: 'purchase_refused' });
+      expect(capped.parts?.[0]?.key).toBe('purchase.over_cap_held');
+      expect(capped.retryable).toBe(false);
+
+      const paused = await join('Paused');
+      const cheap = data.store.packs[0];
+      const cheapStore = storeProductId(data, cheap.id);
+      for (let i = 0; i < 3; i++) {
+        const intent = await paused.purchaseIntent({ store: 'apple', productId: cheap.id, under18: false });
+        const r = receipt(cheapStore, intent.accountToken);
+        await paused.redeem({ store: 'apple', storeProductId: cheapStore, receipt: r.jws });
+        const res = await fetch(`${local}${Routes.appleNotifications}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ signedPayload: signJws({ notificationType: 'REFUND', notificationUUID: `contract-${tag}-${i}`, signedDate: Date.now() + i, data: { bundleId: TEST_BUNDLE, environment: 'Production', signedTransactionInfo: signJws({ ...r.payload, revocationDate: Date.now() }) } }) }),
+        });
+        expect(res.status).toBeLessThan(300);
+      }
+      const held = await errorOf(paused.redeem({ store: 'apple', storeProductId: cheapStore, receipt: receipt(cheapStore, null).jws }));
+      expect(held).toMatchObject({ status: 409, code: 'conflict' });
+      expect(held.parts?.[0]?.key).toBe('purchase.needs_support');
+      expect(held.retryable).toBe(false);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+/**
+ * Exploit audit 2026-12-20, social lane (`docs/PROTOCOL.md`): the leader removes a member, who may not rejoin that
+ * Alliance for `ALLIANCE_REMOVE_BAN_DAYS`; Alliance names are unique; an under-13 player founds under a made name.
+ */
+describe('protocol contract: Alliance removal and names (exploit audit 2026-12-20)', () => {
+  it('POST /v1/grove/members/:id/remove, alliance.removed_wait, alliance.name_taken, under-13 founding', async () => {
+    const hello = await client().hello();
+    expect(hello.features).toContain('alliance-remove');
+    const lead = await player('Kick Leader');
+    const mate = await player('Kick Mate');
+    const g = await lead.createGrove(`Contract Kick ${tag}`);
+    await mate.joinGrove(g.id);
+    const notLeader = await errorOf(mate.removeGroveMember(lead.id));
+    expect(notLeader).toMatchObject({ status: 403, code: 'unauthorized' });
+    expect(notLeader.parts?.[0]?.key).toBe('alliance.leader_removes');
+    expect(await errorOf(lead.removeGroveMember(lead.id))).toMatchObject({ status: 404, code: 'not_found' });
+    const view = await lead.removeGroveMember(mate.id);
+    expect(view.members.map((m) => m.id)).toEqual([lead.id]);
+    expect(await mate.myGrove()).toBeNull();
+    const banned = await errorOf(mate.joinGrove(g.id));
+    expect(banned).toMatchObject({ status: 403, code: 'unauthorized' });
+    expect(banned.parts?.[0]?.key).toBe('alliance.removed_wait');
+    const taken = await errorOf(mate.createGrove(`contract_kick_${tag}`));
+    expect(taken).toMatchObject({ status: 409, code: 'conflict' });
+    expect(taken.parts?.[0]?.key).toBe('alliance.name_taken');
+    // A server in UNDER13_MODE=offline refuses under-13 players before any of this.
+    if (under13ModeOf(hello.features) === 'offline') return;
+    const kid = await player('Kick Kid');
+    expect((await kid.stateAge({ band: 'under13' })).band).toBe('under13');
+    const typed = await errorOf(kid.createGrove(`Kid Typed ${tag}`));
+    expect(typed).toMatchObject({ status: 403, code: 'age_restricted' });
+    expect(typed.parts?.[0]?.key).toBe('name.under13');
+    const made = await kid.createGrove('');
+    expect(made.name.split(' ').length).toBeGreaterThanOrEqual(2);
+  });
+});

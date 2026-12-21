@@ -26,6 +26,15 @@ import { CAMERA_SPEEDS, panSpeed, setPanSpeed, setZoomSpeed, zoomSpeed } from '.
 import { uiArt } from './feedback';
 import { statsExplainer } from './statsText';
 
+/**
+ * Exploit audit 2026-12-20 (EXP-11): a save code copied in the testing sandbox (free test store, time skips) carries
+ * the sandbox mark (`flags.sandbox`) and is loaded only in the sandbox. Outside it the real game refused nothing and
+ * played that village online as its own.
+ */
+export function sandboxCodeRefused(village: { flags?: { sandbox?: boolean } }, inSandbox: boolean): boolean {
+  return Boolean(village.flags?.sandbox) && !inSandbox;
+}
+
 /** What Settings reads and calls on the HUD. */
 export interface SettingsHost {
   readonly c: GameController;
@@ -363,6 +372,10 @@ export class SettingsUi {
       village = deserialize(decodeExportCode(code), localizedData(this.c.data));
     } catch (e) {
       this.toast(i18nMessage((e as Error).message, true), 'error');
+      return;
+    }
+    if (sandboxCodeRefused(village, this.deps.sandbox)) {
+      this.toast(t('settings.sandboxCodeRefused'), 'error');
       return;
     }
     const ok = await this.confirm(i18nText("ui.load_this_village_efcca56459"), i18nText("ui.it_will_replace_the_village_on_this_de_52ab8857c9"), i18nText("ui.replace_village_89575e2f95"), true);

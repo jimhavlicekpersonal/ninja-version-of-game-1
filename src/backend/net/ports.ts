@@ -113,6 +113,8 @@ interface GrovePort {
   createGrove(name: string): Promise<GroveView>;
   joinGrove(id: string): Promise<GroveView>;
   leaveGrove(): Promise<void>;
+  /** Exploit audit 2026-12-20 (EXP-05): the leader removes a member; they may not rejoin this Alliance for a while. */
+  removeGroveMember(playerId: string): Promise<GroveView>;
   /** Null when the player is not in a Grove. */
   myGrove(): Promise<GroveView | null>;
   chat(after?: string): Promise<ChatResponse>;

@@ -21,6 +21,8 @@ export abstract class MemoryBase {
   attacks: Stored<AttackRecord>[] = [];
   groves = new Map<string, Grove>();
   memberRows: GroveMember[] = [];
+  /** EXP-05: `${groveId}\u0000${playerId}` → until. */
+  groveBans = new Map<string, number>();
   chatRows: ChatRow[] = [];
   requestRows = new Map<string, TroopRequest>();
   donations: Donation[] = [];

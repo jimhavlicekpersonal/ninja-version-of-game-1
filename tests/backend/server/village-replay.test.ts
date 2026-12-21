@@ -157,14 +157,17 @@ describe('E16 (2026-11-14): an abandoned raid on a server-held village', () => {
     command: { type: 'abandonBattle', record: { at: w.now(), opponentName: 'x', ticket, setup: { seed: 7, base: { ...baseAt(1), trophies: 500 }, army: { hedgehog_roller: warriors }, infiltration: true }, deployments: [{ tick: 0, troop: 'hedgehog_roller', x: 0, y: 0 }] } } as never,
   });
 
-  it('a made-up ticket is dropped: walking away from the scouted opponent is a lost attack', async () => {
+  // Exploit audit 2026-12-20 EXP-04 changed this: a made-up ticket (or none) used to be dropped, so the abandon was
+  // "walking away from the scouted opponent" and cleared the scout: a free reroll each time. A server-held village
+  // raids only with tickets, so the abandon now only spends the warriors it sent; the scout (and honor) stay.
+  it('a made-up ticket: the warriors sent are spent, the scouted opponent stays (EXP-04)', async () => {
     const w = world();
     const ann = await held(w, 'Ann');
     const r = await ann.sendCommands({ device: 'device-e16-ann', stateHash: '', commands: [abandon(w, 'made-up-ticket')] });
     expect(r.results).toEqual([{ seq: 1, ok: true }]);
     const st = deserialize((await w.repo.getVillage(ann.id))!.file, data);
-    expect(st.scout).toBeNull();
-    expect(st.trophies).toBeLessThan(500);
+    expect(st.scout).toEqual({ seed: 42 });
+    expect(st.trophies).toBe(500);
     expect(st.army.hedgehog_roller).toBe(4);
   });
 
@@ -179,10 +182,11 @@ describe('E16 (2026-11-14): an abandoned raid on a server-held village', () => {
     let st = deserialize((await w.repo.getVillage(ben.id))!.file, data);
     expect(st.scout).toEqual({ seed: 42 });
     expect(st.trophies).toBe(500);
-    // Someone else's ticket counts as made up.
+    // Someone else's ticket counts as made up (EXP-04: the scout stays all the same).
     await ben.sendCommands({ device: 'device-e16-ben', stateHash: '', commands: [{ ...abandon(w, 'cats-ticket', 4), seq: 2 }] });
     st = deserialize((await w.repo.getVillage(ben.id))!.file, data);
-    expect(st.scout).toBeNull();
+    expect(st.scout).toEqual({ seed: 42 });
+    expect(st.trophies).toBe(500);
   });
 });
 

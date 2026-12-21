@@ -121,6 +121,7 @@ export class MemoryPlayers extends MemoryBase implements PlayerStore {
     this.attacks = this.attacks.filter((a) => a.defenderId !== id);
     for (const a of this.attacks) if (a.attackerId === id) Object.assign(a, { attackerId: D.id, attackerName: D.name });
     this.memberRows = this.memberRows.filter((m) => m.playerId !== id);
+    for (const k of [...this.groveBans.keys()]) if (k.endsWith(`\u0000${id}`)) this.groveBans.delete(k); // EXP-05
     const notices = noticesNaming(name);
     this.chatRows = this.chatRows.filter((c) => c.playerId !== id && !(c.kind === 'system' && c.playerId === null && notices(c.text)));
     const giftNote = ` to ${name}.`;

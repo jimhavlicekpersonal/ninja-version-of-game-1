@@ -1,9 +1,10 @@
-import { presetChatId } from '../../src/backend/net/protocol';
+import { ALLIANCE_REMOVE_BAN_DAYS, presetChatId } from '../../src/backend/net/protocol';
 /** Real Groves: membership, filtered chat, troop requests and donations. */
 import { filterText } from '../../src/gameplay/sim/social/grove';
 import { CONTACT_REMOVED, enforceChat } from './contactFilter';
 import { isolateName } from '../../src/gameplay/sim/social/names';
 import { troopLevelCapAt, troopLevelOf } from '../../src/gameplay/sim/research';
+import { reinforcementCapacity, reinforcementHousing } from '../../src/gameplay/sim/social/grove';
 import { deserialize } from '../../src/gameplay/sim/save';
 import type { ChatResponse, ChatView, DonateRequest, DonateResponse, GroveSummary, GroveView, GrovesResponse, InboxResponse, MemberView, RequestView, RequestsResponse } from '../../src/backend/net/protocol';
 import type { ChatRow, Grove, Player, TroopRequest } from '../repo';
@@ -15,8 +16,8 @@ import { checkChatAllowed, ageBandOf } from './age';
 import { withholdForReader } from './compliance';
 import { maxReinforcementAt } from './pvp';
 import { applyServerResult, hasServerVillage, requireHeldVillage } from './village';
-import { detailError, fail, requireFeature } from './errors';
-import { isReservedName } from '../../src/backend/net/names';
+import { detailError, fail, requireFeature, utcDate } from './errors';
+import { isReservedName, nameSkeleton } from '../../src/backend/net/names';
 
 
 /** Longest chat message accepted (the game's input allows 160 characters). */
@@ -33,6 +34,40 @@ export const ALLIANCE_QUIET_LEAVE_MINUTES = 10;
 export const BROWSE_ACTIVE_DAYS = 14;
 /** Most chat rows one answer carries; a cursor pages forward through the rest (API-1: none are dropped). */
 export const CHAT_PAGE = 100;
+/**
+ * Exploit audit 2026-12-20 (EXP-05 / SOC-3): a member the leader removed may not join that Alliance again for
+ * `ALLIANCE_REMOVE_BAN_DAYS` (protocol.ts, 7; any other Alliance at once). Long enough that a squatter cannot simply
+ * rejoin, short enough that a removal in a quarrel is not for ever (docs/DECISIONS.md, "Exploit audit 2026-12-20
+ * fixes: social lane").
+ */
+const DAY = 24 * HOUR;
+
+/** EXP-19 / SOC-8: a warrior id the data really has (`constructor`, `__proto__`, `toString` are not warriors). */
+function troopDef(ctx: ServerContext, troop: unknown) {
+  return typeof troop === 'string' && Object.hasOwn(ctx.data.troops, troop) ? ctx.data.troops[troop] : undefined;
+}
+
+/**
+ * EXP-10 / SOC-4: an under-13 player founds an Alliance or Gang only under a name the game makes (a typed name could
+ * carry personal details, as a typed player name could). Free of `taken` (tried a few times; the caller re-checks).
+ */
+export async function generatedGroupName(ctx: ServerContext, taken: (name: string) => Promise<boolean>): Promise<string> {
+  const n = ctx.data.social.groveNames;
+  let name = '';
+  for (let i = 0; i < 12; i++) {
+    name = `${n.first[Math.floor(ctx.random() * n.first.length)]} ${n.second[Math.floor(ctx.random() * n.second.length)]}`;
+    if (i >= 8) name = `${name} ${Math.floor(ctx.random() * 90) + 10}`;
+    if (!isReservedName(name) && !(await taken(name))) return name;
+  }
+  return name;
+}
+
+/** A typed group name from an under-13 player is refused (an empty one means "make one for me"). */
+export async function under13GroupName(ctx: ServerContext, me: Player, name: unknown): Promise<boolean> {
+  if ((await ageBandOf(ctx.repo, me.id)) !== 'under13') return false;
+  if (String(name ?? '').trim()) throw fail(403, 'age_restricted', 'name.under13'); // the text a typed player name gets
+  return true;
+}
 
 /** Refuse a join or a new Alliance while the player's rejoin wait runs (API-1). */
 function checkRejoinWait(ctx: ServerContext, me: Player): void {
@@ -99,14 +134,22 @@ export async function createGrove(ctx: ServerContext, me: Player, name: unknown)
   requireRules(ctx, me);
   if (await ctx.repo.getMembership(me.id)) throw fail(409, 'already_in_grove', 'alliance.leave_first');
   checkRejoinWait(ctx, me);
-  const clean = chosenName(name, ctx);
+  // EXP-10: under 13, no typed name; the game makes one.
+  const clean = (await under13GroupName(ctx, me, name)) ? await generatedGroupName(ctx, (n) => ctx.repo.groveNameTaken(nameSkeleton(n), n)) : chosenName(name, ctx);
   // Blueprint audit 2026-11-27 (API-7): the reserved words (and their digit look-alikes) player and Gang names get.
   if (isReservedName(clean)) throw detailError(400, 'bad_request', 'That name is reserved.');
   const colors = ctx.data.social.colors;
-  const grove: Grove = { id: ctx.uuid(), name: clean, color: colors[Math.floor(ctx.random() * colors.length)], createdAt: ctx.now() };
-  await ctx.repo.createGrove(grove);
-  if (!(await ctx.repo.addMember({ groveId: grove.id, playerId: me.id, role: 'Leader', joinedAt: ctx.now(), xp: 0 }))) throw fail(409, 'already_in_grove', 'alliance.leave_first');
-  await ctx.repo.updatePlayer(me.id, { groveId: grove.id });
+  const nameKey = nameSkeleton(clean);
+  const grove: Grove = { id: ctx.uuid(), name: clean, color: colors[Math.floor(ctx.random() * colors.length)], createdAt: ctx.now(), nameKey };
+  await ctx.repo.transaction(async (tx) => {
+    // EXP-20 / SOC-9: one Alliance (with members) per name skeleton, checked under the name's lock so two founders
+    // of one name cannot both pass.
+    await tx.lockPlayer(`grove-name:${nameKey}`);
+    if (await tx.groveNameTaken(nameKey, clean)) throw fail(409, 'conflict', 'alliance.name_taken');
+    await tx.createGrove(grove);
+    if (!(await tx.addMember({ groveId: grove.id, playerId: me.id, role: 'Leader', joinedAt: ctx.now(), xp: 0 }))) throw fail(409, 'already_in_grove', 'alliance.leave_first');
+    await tx.updatePlayer(me.id, { groveId: grove.id });
+  });
   await system(ctx, grove.id, `${isolateName(me.name)} founded ${isolateName(grove.name)}!`);
   return groveView(ctx, { ...me, groveId: grove.id }, grove);
 }
@@ -118,6 +161,9 @@ export async function joinGrove(ctx: ServerContext, me: Player, id: string): Pro
   if (!grove) throw fail(404, 'not_found', 'alliance.missing');
   const rows = await ctx.repo.members(grove.id);
   if (!rows.length) throw fail(404, 'not_found', 'alliance.empty');
+  // EXP-05: a member the leader removed waits out the ban for this Alliance.
+  const banned = await ctx.repo.groveBanUntil(grove.id, me.id);
+  if (banned > ctx.now()) throw fail(403, 'unauthorized', 'alliance.removed_wait', { date: utcDate(banned, 22) });
   if (rows.length >= maxMembers(ctx)) throw fail(409, 'full', 'alliance.full');
   await ctx.repo.transaction(async (tx) => {
     // Beast Mode SEC-13 (L1): counted again under the Alliance's lock, so parallel joins cannot overfill it.
@@ -147,6 +193,37 @@ export async function leaveGrove(ctx: ServerContext, me: Player, opts: { quiet?:
       if (p) await system(ctx, grove.id, `${isolateName(p.name)} is the new leader.`);
     }
   }
+}
+
+/**
+ * POST /v1/grove/members/:id/remove (exploit audit 2026-12-20, EXP-05 / SOC-3): the leader removes a member (an
+ * Elder, if one is ever named, removes Members only). The removed player keeps everything of their own, may join
+ * any other Alliance at once, and may not join this one for `ALLIANCE_REMOVE_BAN_DAYS`. Their open troop request
+ * closes, as when they leave.
+ */
+export async function removeMember(ctx: ServerContext, me: Player, playerId: unknown): Promise<GroveView> {
+  const { grove, role } = await requireGrove(ctx, me);
+  if (role !== 'Leader' && role !== 'Elder') throw fail(403, 'unauthorized', 'alliance.leader_removes');
+  const id = String(playerId ?? '');
+  if (!id || id === me.id) throw fail(404, 'not_found', 'alliance.not_in_yours');
+  const target = await ctx.repo.transaction(async (tx) => {
+    // The seat lock joins take (SEC-13), so a removal and a join or leave do not cross.
+    await tx.lockPlayer(`grove:${grove.id}`);
+    const rows = await tx.members(grove.id);
+    const mine = rows.find((r) => r.playerId === me.id);
+    const them = rows.find((r) => r.playerId === id);
+    if (!mine || (mine.role !== 'Leader' && mine.role !== 'Elder')) throw fail(403, 'unauthorized', 'alliance.leader_removes');
+    if (!them) throw fail(404, 'not_found', 'alliance.not_in_yours');
+    if (them.role === 'Leader' || (mine.role === 'Elder' && them.role !== 'Member')) throw fail(403, 'unauthorized', 'alliance.leader_removes');
+    await tx.removeMember(grove.id, id);
+    await tx.updatePlayer(id, { groveId: null });
+    await tx.closeRequestsOf(id);
+    await tx.banFromGrove(grove.id, id, ctx.now() + ALLIANCE_REMOVE_BAN_DAYS * DAY);
+    return tx.getPlayer(id);
+  });
+  if (target) await system(ctx, grove.id, `${isolateName(target.name)} was removed from the Alliance.`);
+  ctx.metrics.count('tk_alliance_removals_total', {});
+  return groveView(ctx, me, grove);
 }
 
 /** The player's Grove, or null when they are not in one. */
@@ -191,7 +268,6 @@ export async function postChatIn(ctx: ServerContext, me: Player, scopeId: string
   requireRules(ctx, me);
   // Under 13 (re-audit): the fixed phrases only, never free text.
   await checkChatAllowed(ctx, me, raw);
-  if ((await ctx.repo.recentChatCount(me.id, ctx.now() - MIN)) >= ctx.data.social.chatPerMinute) throw fail(429, 'cooldown', 'chat.slow');
   // Chat is always filtered (also for players who are not under 18); the server's stronger contact check
   // (backend batch 2026-11-13, C25 / UK OSA) replaces a message that writes a link or contact around it.
   // Since 2026-11-14 the shared filterText replaces it already (the device does the same); enforceChat finds nothing more.
@@ -199,8 +275,22 @@ export async function postChatIn(ctx: ServerContext, me: Player, scopeId: string
   // API-2: a message of only invisible or override characters is empty once they are removed.
   if (!enforced.text.trim()) throw fail(400, 'bad_request', 'chat.empty');
   if (enforced.removed || enforced.text === CONTACT_REMOVED) ctx.metrics.count('tk_chat_contacts_removed_total', {});
-  const row = await ctx.repo.addChat({ id: ctx.uuid(), groveId: grove.id, at: ctx.now(), playerId: me.id, name: me.name, text: enforced.text, kind: 'chat', ...((await ageBandOf(ctx.repo, me.id)) === 'under13' ? {presetId: presetChatId(String(raw))} : {}) });
+  const preset = (await ageBandOf(ctx.repo, me.id)) === 'under13' ? { presetId: presetChatId(String(raw)) } : {};
+  const id = ctx.uuid();
+  // Exploit audit 2026-12-20 (EXP-09 / SOC-1): the per-minute count and the write under one player lock, so
+  // parallel posts cannot all pass a count made before any of them was written (Alliance and Gang chat alike).
+  const row = await ctx.repo.transaction(async (tx) => {
+    await tx.lockPlayer(`chat:${me.id}`);
+    if ((await tx.recentChatCount(me.id, ctx.now() - MIN)) >= ctx.data.social.chatPerMinute) throw fail(429, 'cooldown', 'chat.slow');
+    return tx.addChat({ id, groveId: grove.id, at: ctx.now(), playerId: me.id, name: me.name, text: enforced.text, kind: 'chat', ...preset });
+  });
   return chatView(row);
+}
+
+/** Free room in the Lodge of a village the server holds (EXP-17). */
+function lodgeRoom(ctx: ServerContext, file: unknown): number {
+  const s = deserialize(file, ctx.data);
+  return Math.max(0, reinforcementCapacity(s, ctx.data) - reinforcementHousing(s, ctx.data));
 }
 
 function requestView(r: TroopRequest, me: Player): RequestView {
@@ -232,14 +322,26 @@ export async function requestTroopsIn(ctx: ServerContext, me: Player, scopeId: s
   await requireHeldVillage(ctx, me.id); // Beast Mode SEC-01
   const grove = { id: scopeId };
   const t = ctx.now();
-  const last = await ctx.repo.lastRequestAt(me.id);
-  if (last && t < last + ctx.data.social.requestCooldownMinutes * MIN) throw fail(429, 'cooldown', 'alliance.ask_soon');
-  const size = Math.min(Math.floor(Number(capacity) || 0), maxReinforcement(me.hallLevel, ctx));
-  if (size <= 0) throw fail(400, 'bad_request', 'alliance.lodge_first');
-  await ctx.repo.closeRequestsOf(me.id);
-  const r: TroopRequest = { id: ctx.uuid(), groveId: grove.id, playerId: me.id, name: me.name, at: t, size, filled: 0, open: true };
-  await ctx.repo.addRequest(r);
-  await ctx.repo.addChat({ id: ctx.uuid(), groveId: grove.id, at: t, playerId: me.id, name: me.name, text: `Could anyone spare ${size} housing of warriors?`, kind: 'request' });
+  const requestId = ctx.uuid();
+  const lineId = ctx.uuid();
+  // Exploit audit 2026-12-20 (EXP-14 / SOC-2): the cooldown, "one open request" and the write under one player
+  // lock, so parallel requests open one.
+  const r = await ctx.repo.transaction(async (tx) => {
+    await tx.lockPlayer(`troop-request:${me.id}`);
+    const last = await tx.lastRequestAt(me.id);
+    if (last && t < last + ctx.data.social.requestCooldownMinutes * MIN) throw fail(429, 'cooldown', 'alliance.ask_soon');
+    let size = Math.min(Math.floor(Number(capacity) || 0), maxReinforcement(me.hallLevel, ctx));
+    // EXP-17 / SOC-6: a Lodge the server holds asks for its own free room, not the asker's word (a gift beyond it
+    // would be lost). A village on the device keeps the asked size (the server cannot see its Lodge).
+    const held = await tx.getVillage(me.id);
+    if (held) size = Math.min(size, lodgeRoom(ctx, held.file));
+    if (size <= 0) throw fail(400, 'bad_request', 'alliance.lodge_first');
+    await tx.closeRequestsOf(me.id);
+    const row: TroopRequest = { id: requestId, groveId: grove.id, playerId: me.id, name: me.name, at: t, size, filled: 0, open: true };
+    await tx.addRequest(row);
+    await tx.addChat({ id: lineId, groveId: grove.id, at: t, playerId: me.id, name: me.name, text: `Could anyone spare ${size} housing of warriors?`, kind: 'request' });
+    return row;
+  });
   return requestView(r, me);
 }
 
@@ -256,7 +358,7 @@ export async function donateIn(ctx: ServerContext, me: Player, scopeId: string, 
   const r = await ctx.repo.getRequest(String(requestId));
   if (!r || r.groveId !== grove.id || !r.open || ctx.now() - r.at > ctx.data.social.requestLifetimeHours * HOUR) throw fail(404, 'not_found', 'alliance.request_gone');
   if (r.playerId === me.id) throw fail(400, 'bad_request', 'alliance.own_request');
-  const def = ctx.data.troops[req?.troop];
+  const def = troopDef(ctx, req?.troop);
   const count = Math.floor(Number(req?.count) || 0);
   const level = Math.floor(Number(req?.level) || 1);
   if (!def || count <= 0) throw fail(400, 'bad_request', 'alliance.pick_warrior');
@@ -273,6 +375,10 @@ export async function donateIn(ctx: ServerContext, me: Player, scopeId: string, 
     // level was checked only against the Keep, so level-1 warriors arrived at the Keep's cap).
     const donorRow = await tx.getVillage(me.id);
     if (donorRow && level > troopLevelOf(deserialize(donorRow.file, ctx.data), req.troop)) throw fail(400, 'bad_request', 'army.bad_level');
+    // EXP-17 / SOC-6: a receiver the server holds takes only what fits its Lodge; a gift that does not fit is refused
+    // before the donor's army is spent (it would be lost).
+    const receiverRow = await tx.getVillage(r.playerId);
+    if (receiverRow && housing > lodgeRoom(ctx, receiverRow.file)) throw fail(409, 'full', 'alliance.request_full');
     const filled = await tx.fillRequest(r.id, housing);
     if (!filled) throw fail(409, 'full', 'alliance.request_full');
     // A donor whose village the server keeps gives warriors from that real army.

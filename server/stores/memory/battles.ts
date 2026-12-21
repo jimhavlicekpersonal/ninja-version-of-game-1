@@ -32,12 +32,13 @@ export class MemoryBattles extends MemoryBase implements BattleStore {
     if (response !== undefined) t.response = clone(response);
     return true;
   }
-  async startTicket(id: string, at: number, stake?: number): Promise<boolean> {
+  async startTicket(id: string, at: number, stake?: number, army?: Record<string, number>): Promise<boolean> {
     const t = this.tickets.get(id);
     if (!t || t.used) return false;
     if (t.startedAt === undefined) {
       t.startedAt = at;
       if (stake !== undefined) t.stake = stake;
+      if (army !== undefined) t.startArmy = clone(army);
     }
     return true;
   }
@@ -114,7 +115,10 @@ export class MemoryBattles extends MemoryBase implements BattleStore {
       .map((a) => this.withBase(a));
   }
   async recentTargets(attackerId: string, since: number): Promise<string[]> {
-    return this.attacks.filter((a) => a.attackerId === attackerId && a.at > since).map((a) => a.defenderId);
+    const raided = this.attacks.filter((a) => a.attackerId === attackerId && a.at > since).map((a) => a.defenderId);
+    // EXP-06: a started raid counts as a raid on its defender, reported or not (a forfeit writes no attack row).
+    for (const t of this.tickets.values()) if (t.kind === 'pvp' && t.attackerId === attackerId && t.defenderId && t.startedAt !== undefined && t.startedAt > since) raided.push(t.defenderId);
+    return raided;
   }
   async prune(c: PruneCutoffs): Promise<PruneResult> {
     const attacks = this.attacks.length;

@@ -99,6 +99,7 @@ export class PgPlayers extends PgBase implements PlayerStore {
       lateReports: 'late_reports',
       lateReportAt: 'late_report_at',
       onlineSince: 'online_since',
+      maxRules: 'max_rules',
     };
     const sets: string[] = [];
     const vals: unknown[] = [];
@@ -222,6 +223,7 @@ export class PgPlayers extends PgBase implements PlayerStore {
       await q('delete from attacks where defender_id = $1', [id]);
       await q(`update attacks set attacker_id = $2, record = record || jsonb_build_object('attackerId', $2::text, 'attackerName', $3::text) where attacker_id = $1`, [id, D.id, D.name]);
       await q('delete from grove_members where player_id = $1', [id]);
+      await q('delete from grove_bans where player_id = $1', [id]); // EXP-05, migration 0053
       await q('delete from grove_chat where player_id = $1', [id]);
       // Legacy plain names and names wrapped in bidi isolates are both removed.
       const notices = nameNoticePatterns(name);
