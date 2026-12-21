@@ -1736,3 +1736,19 @@ Ledger: `docs/audit/exploits-2026-12-20/PROGRESS.md` (one row per finding, each 
 | EXP-11 | Sandbox codes loaded into the real game | fixed | refused outside the sandbox; a marked village stays offline | `settings-sandbox-code.dom.test.ts`, `sandbox-village-offline.test.ts` | happy-dom only, no browser or device |
 | EXP-21, EXP-22, EXP-23, EXP-24 | Receipts credited while paused, without an age, as an unconfirmed Google product, or reinstated by the file's product | fixed | support holds at redeem; unknown age gets the under-18 cap; `productsv2` confirmation; reinstate by the server row | `exploits-2026-12-20-purchases.test.ts`, `purchases.test.ts` | Fake store APIs only; owner: one license-tester purchase on a signed build |
 | Run | | | | `npm test` 393 files, 2,991 passed, 6 expected fails; lint, build, `typecheck:server`, `server:build` clean; every fault-asserting probe in `evidence/` now fails | Postgres, Redis, the worker-thread re-simulator, real stores, devices not run |
+
+### 2026-12-21 exploit audit 2026-12-20: risks follow-up and Postgres run, commit `c62817b` on `claude/sharp-allen-h9z5cs`
+
+Continues the record above. Outcomes per risk: `docs/audit/exploits-2026-12-20/README.md`, "Risks follow-up"; protocol notes `docs/PROTOCOL.md`, decisions `docs/DECISIONS.md` (same date). No save, `SIM_RULES` or migration change.
+
+| Item | What | Status | Change | Verification | Limits |
+|---|---|---|---|---|---|
+| R-A | A repeat raid by the same attacker re-shielded the defender (shield trading between two accounts) | fixed | one shield per attacker and defender per UTC day (`pvp.ts`) | `exploits-2026-12-20-pvp.test.ts` "Risk R-A" (fails without the fix: a fresh 24-hour shield) | A real player raiding the same defender twice in a day no longer re-shields it |
+| R-C | Two Alliances could be paired every week | fixed | `REMATCH_WEEKS` 3 in `ensurePairing` | `exploits-2026-12-20-social.test.ts` "Risk R-C" (fails without the fix) | Still paired when nobody else is free |
+| Friend codes | Drawn from `Math.random` (predictable) | fixed | `secureRandom` is the server's default `random` | `exploits-2026-12-20-risks.test.ts` | Format unchanged (6 characters, 300 lookups a day) |
+| Sign-in notices | Linking or unlinking told nobody | fixed | `account.signin_linked` / `signin_unlinked` notices | `links.test.ts` (both stores); `i18n:check` 50 languages | Machine translations: native review (OWN-26) |
+| Alliance list | No route rule on a substring scan | fixed | `groveList` 60/min | `exploits-2026-12-20-risks.test.ts` | |
+| Chat filter | "snap: name", "tg name_09", "the bird app" passed | fixed | short app names with a handle mark or handle | `chat-contacts.test.ts` (dodges and ordinary talk) | Word lists, not understanding: new spellings will appear |
+| N4 | App Store `quantity` not read; several units credited as one | fixed | read; quantity > 1 held for support (both stores) | `exploits-2026-12-20-purchases.test.ts` "Risk N4" | Fake App Store receipts only |
+| Postgres | The fixes' store code and migrations 0052/0053 had not run | run | the audit's three server test files run on both stores | Full `npm test` with `TEST_DATABASE_URL`/`TEST_REDIS_URL` (Postgres 16.15, Redis): 397 files, 3,258 passed, 6 expected fails, 1 skipped; lint, build, `typecheck:server`, `server:build` clean | Local single instance, test-sized data |
+| Not done | N1 (debt blocks every purchase: owner decision), N3 (missed App Store refund notice: needs production API keys), "owner is online" guard (design), statistics padding (anonymous by design) | open | | | Listed in the audit README |
